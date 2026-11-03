@@ -40,4 +40,4 @@ http://localhost:3000 에서 엔진 미리보기 화면이 열립니다.
 | `src/app` | 화면 주소(라우트) | |
 | `tests` | 테스트 | |
 
-엔진 구조와 규칙은 [`src/engine/README.md`](src/engine/README.md)에 있습니다.
+엔진 구조와 규칙은 [`src/engine/README.md`](src/engine/README.md)에, 지금까지의 진행 상황과 알려진 문제는 [`docs/PROGRESS.md`](docs/PROGRESS.md)에 있습니다.
