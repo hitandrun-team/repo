@@ -33,6 +33,20 @@ describe("엔진 미리보기 화면 상태", () => {
     expect(state.replayCheck).toBe("same");
   });
 
+  it("훈련하면 바로 전 능력치를 기억해서 ▲ 변화량을 보여 줄 수 있다", () => {
+    const created = run([
+      { type: "edit", input: { name: "미리보기" } },
+      { type: "create", seed: "change" },
+    ]);
+    expect(created.changeFrom).toBeNull();
+
+    const trained = previewReducer(created, { type: "act", action: { type: "train", attribute: "contact" } });
+    const before = (trained.changeFrom as Record<string, number>).contact;
+    const after = (trained.game!.player.attributes as Record<string, number>).contact;
+    expect(before).toBe((created.game!.player.attributes as Record<string, number>).contact);
+    expect(after).toBeGreaterThan(before);
+  });
+
   it("할 수 없는 행동은 상태를 그대로 두고 이유를 보여 준다", () => {
     const created = run([
       { type: "edit", input: { name: "미리보기" } },

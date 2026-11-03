@@ -36,7 +36,11 @@ export function EnginePreview() {
         />
       ) : (
         <>
-          <PlayerPanel game={game} onAct={(action) => dispatch({ type: "act", action })} />
+          <PlayerPanel
+            game={game}
+            changeFrom={state.changeFrom}
+            onAct={(action) => dispatch({ type: "act", action })}
+          />
           <PhaseActions
             game={game}
             onAct={(action) => dispatch({ type: "act", action })}

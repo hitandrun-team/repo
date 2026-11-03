@@ -39,8 +39,9 @@ export function PhaseActions({ game, onAct, onAuto }: Props) {
       <section className={styles.decision}>
         <strong>은퇴 권고</strong>
         <p>만 {game.age}세 시즌이 끝났어요. 구단이 은퇴를 권했어요. 계속 뛰면 노쇠 폭이 커져요.</p>
+        {/* 어느 쪽도 부추기지 않도록 두 선택지를 같은 강도로 둔다 */}
         <div className={styles.actions}>
-          <button type="button" className={styles.primary} onClick={() => onAct({ type: "retirement_decision", retire: true })}>
+          <button type="button" onClick={() => onAct({ type: "retirement_decision", retire: true })}>
             은퇴한다
           </button>
           <button type="button" onClick={() => onAct({ type: "retirement_decision", retire: false })}>
@@ -56,8 +57,13 @@ export function PhaseActions({ game, onAct, onAuto }: Props) {
     <section className={styles.actionBar}>
       {isHub && (
         <p className={styles.hint}>
-          남은 훈련 {game.trainingsLeft}회
-          {game.phase === "allstar" && ` · 특별 훈련 ${game.specialTrainingsLeft}회`}
+          남은 훈련 <strong>{game.trainingsLeft}회</strong>
+          {game.phase === "allstar" && (
+            <>
+              {" "}
+              · 특별 훈련 <strong>{game.specialTrainingsLeft}회</strong>
+            </>
+          )}
         </p>
       )}
       <div className={styles.actions}>

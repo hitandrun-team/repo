@@ -113,7 +113,7 @@ export function SeasonTable({ game }: { game: GameState }) {
               const p = regularPitching(row);
               return (
                 <tr key={row.key} className={row.current ? styles.rowCurrent : row.key === "total" ? styles.rowTotal : undefined}>
-                  <td>{row.year}</td>
+                  <th scope="row">{row.year}</th>
                   <td>{row.age ?? ""}</td>
                   <td>{row.level ? LEVEL_LABELS[row.level] : ""}</td>
                   <td>{row.ovr ?? ""}</td>

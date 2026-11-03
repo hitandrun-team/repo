@@ -9,26 +9,51 @@ import {
   THROWING_HAND_LABELS,
 } from "@/content/labels";
 import { findTeam } from "@/content/teams";
-import { STATUS_KEYS, attributeKeys, currentContract, getAttribute, type Action, type GameState } from "@/engine";
+import {
+  FATIGUE_PENALTY_FROM,
+  STATUS_KEYS,
+  attributeKeys,
+  currentContract,
+  getAttribute,
+  type Action,
+  type Attribute,
+  type GameState,
+} from "@/engine";
 import { formatSalary } from "@/lib/stats";
 import styles from "./preview.module.css";
 
 type Props = {
   game: GameState;
+  changeFrom: GameState["player"]["attributes"] | null;
   onAct: (action: Action) => void;
 };
 
-export function PlayerPanel({ game, onAct }: Props) {
+// 상승 ▲(빨강)·하락 ▼(파랑). 색만으로 구분하지 않도록 기호와 숫자를 함께 쓴다
+function Change({ amount }: { amount: number }) {
+  if (amount === 0) return <span className={styles.change} />;
+  const up = amount > 0;
+  return (
+    <span className={`${styles.change} ${up ? styles.up : styles.down}`} aria-label={`${up ? "상승" : "하락"} ${Math.abs(amount)}`}>
+      {up ? "▲" : "▼"}
+      {Math.abs(amount)}
+    </span>
+  );
+}
+
+export function PlayerPanel({ game, changeFrom, onAct }: Props) {
   const { player } = game;
   const active = game.careerStatus === "active" && !game.pendingDecision;
   const isHub = game.phase === "preseason" || game.phase === "allstar";
   const canTrain = active && isHub && game.trainingsLeft > 0;
   const canSpecial = active && game.phase === "allstar" && game.specialTrainingsLeft > 0;
+  // 가을야구 배지는 진출이 확정된 시즌 결산 화면에서만 붙인다
+  const postseasonConfirmed = game.phase === "wrap_up" && game.season.postseason;
+  const previous = changeFrom as Record<Attribute, number> | null;
 
   return (
     <section className={styles.card}>
       <div className={styles.profile}>
-        <div>
+        <div className={styles.identity}>
           <p className={styles.overline}>
             {game.year}년 · {game.seasonNo}년 차 · {PHASE_LABELS[game.phase]}
           </p>
@@ -39,12 +64,14 @@ export function PlayerPanel({ game, onAct }: Props) {
             {BATTING_HAND_LABELS[player.bats]} · {findTeam(player.school)?.name} 출신
           </p>
           <p className={styles.meta}>
-            {findTeam(game.teamCode)?.name} ·{" "}
-            <span className={game.level === "first_team" ? styles.levelFirst : styles.levelFutures}>
-              {LEVEL_LABELS[game.level]}
-            </span>{" "}
-            · 만 {game.age}세
+            {findTeam(game.teamCode)?.name} · 만 {game.age}세 · 연봉 {formatSalary(currentContract(game).salary)}
           </p>
+          <div className={styles.badges}>
+            <span className={game.level === "first_team" ? styles.badgeFirst : styles.badgeFutures}>
+              {LEVEL_LABELS[game.level]}
+            </span>
+            {postseasonConfirmed && <span className={styles.badgeSpecial}>가을야구</span>}
+          </div>
         </div>
         <div className={styles.ovr}>
           <span>OVR</span>
@@ -66,6 +93,7 @@ export function PlayerPanel({ game, onAct }: Props) {
                 <span className={styles.barFill} style={{ width: `${value}%` }} />
               </span>
               <span className={styles.barValue}>{value}</span>
+              <Change amount={previous ? value - previous[attribute] : 0} />
               {isHub && (
                 <span className={styles.trainButtons}>
                   <button type="button" disabled={!canTrain} onClick={() => onAct({ type: "train", attribute })}>
@@ -74,6 +102,7 @@ export function PlayerPanel({ game, onAct }: Props) {
                   {game.phase === "allstar" && (
                     <button
                       type="button"
+                      className={styles.special}
                       disabled={!canSpecial}
                       onClick={() => onAct({ type: "special_training", attribute })}
                     >
@@ -89,17 +118,20 @@ export function PlayerPanel({ game, onAct }: Props) {
 
       <h3 className={styles.sectionTitle}>상태</h3>
       <ul className={styles.statusGrid}>
-        {STATUS_KEYS.map((key) => (
-          <li key={key}>
-            <span>{STATUS_LABELS[key]}</span>
-            <strong>{Math.round(game.status[key])}</strong>
-          </li>
-        ))}
+        {STATUS_KEYS.map((key) => {
+          // 피로도는 클수록 나쁜 지표다. 엔진이 경기력을 깎기 시작하는 값을 넘으면 경고한다
+          const tired = key === "fatigue" && game.status.fatigue > FATIGUE_PENALTY_FROM;
+          return (
+            <li key={key} className={tired ? styles.statusWarn : undefined}>
+              <span>{STATUS_LABELS[key]}</span>
+              <strong>{Math.round(game.status[key])}</strong>
+              {tired && <small>경기력 저하</small>}
+            </li>
+          );
+        })}
       </ul>
 
-      <p className={styles.money}>
-        보유 자금 {formatSalary(game.money)} · 올해 연봉 {formatSalary(currentContract(game).salary)}
-      </p>
+      <p className={styles.money}>보유 자금 {formatSalary(game.money)}</p>
     </section>
   );
 }
