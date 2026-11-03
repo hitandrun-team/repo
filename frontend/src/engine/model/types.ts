@@ -1,0 +1,172 @@
+import type {
+  BatterArchetype,
+  BatterAttribute,
+  BatterPosition,
+  BattingHand,
+  CareerStatus,
+  ContractType,
+  Level,
+  Phase,
+  PitcherArchetype,
+  PitcherAttribute,
+  PitcherPosition,
+  PlayerType,
+  PotentialGrade,
+  RetireReason,
+  Split,
+  StatusKey,
+  ThrowingHand,
+} from "./values";
+
+// 선수 생성 화면에서 사용자가 고르는 값 (GAME_RULES 3.1)
+export type CreationInput = {
+  name: string;
+  playerType: PlayerType;
+  position: BatterPosition | PitcherPosition;
+  archetype: BatterArchetype | PitcherArchetype;
+  throws: ThrowingHand;
+  bats: BattingHand;
+};
+
+// 유형에 따라 포지션·아키타입·능력치 종류가 달라서 둘로 나눈다.
+export type BatterProfile = {
+  playerType: "batter";
+  position: BatterPosition;
+  archetype: BatterArchetype;
+  attributes: Record<BatterAttribute, number>;
+};
+
+export type PitcherProfile = {
+  playerType: "pitcher";
+  position: PitcherPosition;
+  archetype: PitcherArchetype;
+  attributes: Record<PitcherAttribute, number>;
+};
+
+export type Player = (BatterProfile | PitcherProfile) & {
+  name: string;
+  throws: ThrowingHand;
+  bats: BattingHand;
+  school: string;
+  potential: PotentialGrade;
+  // 잠재력으로 정해진 최대 OVR (GAME_RULES 3.3)
+  potentialCap: number;
+};
+
+export type Status = Record<StatusKey, number>;
+
+// ERD season_batting_stats와 같은 칸
+export type BattingLine = {
+  games: number;
+  pa: number;
+  ab: number;
+  hits: number;
+  doubles: number;
+  triples: number;
+  hr: number;
+  rbi: number;
+  runs: number;
+  sb: number;
+  bb: number;
+  so: number;
+};
+
+// ERD season_pitching_stats와 같은 칸 + er(자책점).
+// ERA 계산에 er이 필요한데 ERD에는 아직 없다 (FE.md 💬E1). 실책을 다루지 않으므로 지금은 실점과 같다.
+export type PitchingLine = {
+  games: number;
+  gs: number;
+  wins: number;
+  losses: number;
+  saves: number;
+  holds: number;
+  outs: number;
+  hitsAllowed: number;
+  hrAllowed: number;
+  bbAllowed: number;
+  so: number;
+  runsAllowed: number;
+  er: number;
+};
+
+export type SplitLines = {
+  batting?: Partial<Record<Split, BattingLine>>;
+  pitching?: Partial<Record<Split, PitchingLine>>;
+};
+
+export type TeamRecord = { wins: number; losses: number };
+
+export type Contract = {
+  type: ContractType;
+  teamCode: string;
+  startSeason: number;
+  endSeason: number;
+  salary: number;
+};
+
+// 끝난 시즌 하나 (ERD career_seasons + 구간별 기록)
+export type SeasonRecord = SplitLines & {
+  seasonNo: number;
+  year: number;
+  age: number;
+  teamCode: string;
+  level: Level;
+  ovrEnd: number;
+  team: TeamRecord;
+  postseason: boolean;
+  salary: number;
+};
+
+// 진행 중인 시즌
+export type SeasonProgress = SplitLines & {
+  team: TeamRecord;
+  postseason: boolean;
+  // 투수 선발 로테이션에서 이 선수의 순서 (0~4)
+  rotationSlot: number;
+};
+
+export type PendingDecision = "retirement" | null;
+
+// 엔진의 현재 상태 전체. 로컬 세이브와 서버의 career_saves.snapshot에 그대로 들어간다.
+export type GameState = {
+  formatVersion: 1;
+  engineVersion: string;
+  rulesVersion: string;
+  seed: string;
+  // 난수를 어디까지 뽑았는지. 이게 있어야 이어 하기와 처음부터 다시 계산한 결과가 같다.
+  rngState: number;
+
+  player: Player;
+  status: Status;
+  ovr: number;
+
+  careerStatus: CareerStatus;
+  retireReason: RetireReason | null;
+
+  seasonNo: number;
+  year: number;
+  age: number;
+  phase: Phase;
+
+  teamCode: string;
+  level: Level;
+  money: number;
+  contracts: Contract[];
+
+  trainingsLeft: number;
+  specialTrainingsLeft: number;
+  retirementRefusals: number;
+  pendingDecision: PendingDecision;
+
+  season: SeasonProgress;
+  history: SeasonRecord[];
+};
+
+export type TrainingTarget = BatterAttribute | PitcherAttribute;
+
+// 사용자의 선택 하나. 선택 기록(career_saves.actions)에는 이것들이 순서대로 쌓인다.
+export type Action =
+  | { type: "train"; attribute: TrainingTarget }
+  | { type: "special_training"; attribute: TrainingTarget }
+  | { type: "advance" }
+  | { type: "retirement_decision"; retire: boolean };

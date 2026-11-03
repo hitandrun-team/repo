@@ -1,0 +1,105 @@
+// 값의 한국어 이름. 저장은 영어 값으로 하고 화면에 보일 때만 이 이름을 쓴다.
+
+import type {
+  Attribute,
+  BatterArchetype,
+  BatterPosition,
+  BattingHand,
+  Level,
+  Phase,
+  PitcherArchetype,
+  PitcherPosition,
+  PlayerType,
+  RetireReason,
+  Split,
+  StatusKey,
+  ThrowingHand,
+} from "@/engine/model/values";
+
+export const PLAYER_TYPE_LABELS: Record<PlayerType, string> = {
+  batter: "타자",
+  pitcher: "투수",
+};
+
+export const POSITION_LABELS: Record<BatterPosition | PitcherPosition, string> = {
+  C: "포수",
+  "1B": "1루수",
+  "2B": "2루수",
+  "3B": "3루수",
+  SS: "유격수",
+  LF: "좌익수",
+  CF: "중견수",
+  RF: "우익수",
+  SP: "선발투수",
+  RP: "불펜투수",
+};
+
+export const ARCHETYPE_LABELS: Record<BatterArchetype | PitcherArchetype, string> = {
+  contact: "컨택형",
+  power: "파워형",
+  speed: "주루형",
+  // GAME_RULES 3.2 표기는 "(수비형)"이다. 이름 확정 전까지 능력치에 맞춰 선구안형으로 둔다 (FE.md 💬G5)
+  plate_discipline: "선구안형",
+  fastball: "강속구형",
+  breaking: "변화구 특화형",
+  control: "제구형",
+  management: "경기 운영형",
+};
+
+export const ATTRIBUTE_LABELS: Record<Attribute, string> = {
+  contact: "컨택",
+  power: "파워",
+  defense: "수비",
+  speed: "스피드",
+  plate_discipline: "선구안",
+  durability: "내구성",
+  velocity: "구속",
+  control: "제구",
+  stuff: "구위",
+  breaking_ball: "변화구",
+  game_management: "경기 운영",
+};
+
+export const STATUS_LABELS: Record<StatusKey, string> = {
+  condition: "컨디션",
+  morale: "사기",
+  popularity: "인기",
+  stamina: "체력",
+  fatigue: "피로도",
+};
+
+export const PHASE_LABELS: Record<Phase, string> = {
+  preseason: "스프링캠프",
+  first_half: "전반기",
+  allstar: "올스타 브레이크",
+  second_half: "후반기",
+  postseason: "포스트시즌",
+  wrap_up: "시즌 결산",
+};
+
+export const SPLIT_LABELS: Record<Split, string> = {
+  first_half: "전반기",
+  second_half: "후반기",
+  postseason: "포스트시즌",
+};
+
+export const LEVEL_LABELS: Record<Level, string> = {
+  first_team: "1군",
+  futures: "퓨처스",
+};
+
+export const RETIRE_REASON_LABELS: Record<RetireReason, string> = {
+  forced_age: "만 45세 의무 은퇴",
+  voluntary: "자진 은퇴",
+};
+
+export const THROWING_HAND_LABELS: Record<ThrowingHand, string> = {
+  right: "우투",
+  left: "좌투",
+};
+
+export const BATTING_HAND_LABELS: Record<BattingHand, string> = {
+  right: "우타",
+  left: "좌타",
+  switch: "스위치",
+};

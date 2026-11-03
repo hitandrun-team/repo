@@ -1,17 +1,49 @@
+/* 색은 CSS 변수로만 쓴다. 다크 모드는 변수 값만 바꾸면 된다 (FE.md 2장) */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f6f7f5;
+  --surface: #ffffff;
+  --surface-muted: #f0f2ef;
+  --text: #1c211e;
+  --text-muted: #5f6b64;
+  --border: #dde2dd;
+  --accent: #1b7f5a;
+  --accent-strong: #146347;
+  --accent-soft: #e3f2eb;
+  --warn: #b25e09;
+  --warn-soft: #fdf0e1;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --radius: 12px;
+  --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR",
+    sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #111513;
+    --surface: #1a1f1c;
+    --surface-muted: #222924;
+    --text: #e8ece9;
+    --text-muted: #9aa69f;
+    --border: #2e3631;
+    --accent: #3dbb88;
+    --accent-strong: #5fd3a2;
+    --accent-soft: #1d3329;
+    --warn: #f0a14a;
+    --warn-soft: #3a2a17;
+    --danger: #f2796f;
+    --danger-soft: #3b1f1c;
+  }
+
+  html {
+    color-scheme: dark;
   }
 }
 
-html {
-  height: 100%;
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
 html,
@@ -21,29 +53,17 @@ body {
 }
 
 body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--font);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
-}
-
-a {
+button,
+input,
+select {
+  font: inherit;
   color: inherit;
-  text-decoration: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
 }
