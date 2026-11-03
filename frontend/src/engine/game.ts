@@ -1,0 +1,145 @@
+import { PRO_TEAMS } from "@/content/teams";
+import { AGING, ECONOMY, INITIAL_STATUS, POSTSEASON, TRAINING } from "@/content/tuning";
+import { EngineError } from "./errors";
+import { ENGINE_VERSION, FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RULES_VERSION, START_AGE } from "./model/rules";
+import type { Action, CreationInput, GameState } from "./model/types";
+import { calculateOvr } from "./player/attributes";
+import { createPlayer, validateCreationInput } from "./player/createPlayer";
+import { train } from "./progression/training";
+import { createRng, pick, seedToState, type Rng } from "./rng/rng";
+import {
+  finishSeason,
+  levelFor,
+  newSeasonProgress,
+  playSplit,
+  qualifiesForPostseason,
+  retire,
+  salaryFor,
+  startNextSeason,
+} from "./season/seasonSimulator";
+import { statusAtAllstar } from "./season/status";
+
+// 엔진의 진입점. 모든 진행은 "현재 상태 + 선택 → 다음 상태" 하나로 처리한다.
+// 같은 시드와 같은 선택 기록이면 언제 다시 계산해도 같은 결과가 나온다.
+
+export function createGame(seed: string, input: CreationInput): GameState {
+  const errors = validateCreationInput(input);
+  if (errors.length > 0) throw new EngineError(errors.join(" "));
+
+  const rng = createRng(seedToState(seed));
+  const player = createPlayer(input, rng);
+  const teamCode = pick(rng, PRO_TEAMS).code;
+  const ovr = calculateOvr(player);
+  const level = levelFor(ovr);
+  const season = newSeasonProgress(rng);
+
+  return {
+    formatVersion: 1,
+    engineVersion: ENGINE_VERSION,
+    rulesVersion: RULES_VERSION,
+    seed,
+    rngState: rng.state,
+    player,
+    status: { ...INITIAL_STATUS },
+    ovr,
+    careerStatus: "active",
+    retireReason: null,
+    seasonNo: 1,
+    year: ECONOMY.startYear,
+    age: START_AGE,
+    phase: "preseason",
+    teamCode,
+    level,
+    money: ECONOMY.startMoney,
+    contracts: [{ type: "rookie", teamCode, startSeason: 1, endSeason: 1, salary: salaryFor(ovr, level) }],
+    trainingsLeft: TRAINING.perHub,
+    specialTrainingsLeft: 0,
+    retirementRefusals: 0,
+    pendingDecision: null,
+    season,
+    history: [],
+  };
+}
+
+// 허브에서 다음으로 넘어가면 그 사이의 진행 단계 경기를 한 번에 치른다.
+// 스프링캠프 → (전반기 72경기) → 올스타 브레이크 → (후반기 72경기, 포스트시즌) → 시즌 결산 → 다음 시즌
+function advance(draft: GameState, rng: Rng): void {
+  if (draft.pendingDecision === "retirement") {
+    throw new EngineError("은퇴 권고에 먼저 답해 주세요.");
+  }
+  switch (draft.phase) {
+    case "preseason":
+      playSplit(draft, "first_half", GAMES_PER_HALF, rng);
+      draft.status = statusAtAllstar(draft.status);
+      draft.phase = "allstar";
+      draft.trainingsLeft = TRAINING.perHub;
+      draft.specialTrainingsLeft = TRAINING.specialAtAllstar;
+      return;
+    case "allstar":
+      playSplit(draft, "second_half", GAMES_PER_HALF, rng);
+      draft.season.postseason = qualifiesForPostseason(draft);
+      if (draft.season.postseason) playSplit(draft, "postseason", POSTSEASON.games, rng);
+      finishSeason(draft);
+      draft.phase = "wrap_up";
+      draft.trainingsLeft = 0;
+      draft.specialTrainingsLeft = 0;
+      return;
+    case "wrap_up":
+      if (draft.age + 1 >= FORCED_RETIREMENT_AGE) {
+        retire(draft, "forced_age");
+        return;
+      }
+      startNextSeason(draft, rng);
+      return;
+    default:
+      throw new EngineError("지금 단계에서는 진행할 수 없습니다.");
+  }
+}
+
+// 은퇴 권고에 대한 답: "은퇴한다" 또는 "더 뛸 수 있다" (GAME_RULES 2.4)
+function decideRetirement(draft: GameState, wantsToRetire: boolean): void {
+  if (draft.pendingDecision !== "retirement") {
+    throw new EngineError("지금은 은퇴 권고가 없습니다.");
+  }
+  if (wantsToRetire) {
+    retire(draft, "voluntary");
+    return;
+  }
+  draft.retirementRefusals++;
+  if (draft.retirementRefusals === 1) {
+    draft.status = { ...draft.status, morale: Math.min(100, draft.status.morale + AGING.refusalMoraleBonus) };
+  }
+  draft.pendingDecision = null;
+}
+
+export function step(state: GameState, action: Action): GameState {
+  if (state.careerStatus === "retired") {
+    throw new EngineError("은퇴한 커리어는 더 진행할 수 없습니다.");
+  }
+  // 원본은 건드리지 않고 복사본(draft)을 고친 뒤 돌려준다
+  const draft = structuredClone(state);
+  const rng = createRng(state.rngState);
+
+  switch (action.type) {
+    case "train":
+      train(draft, action.attribute, rng, false);
+      break;
+    case "special_training":
+      train(draft, action.attribute, rng, true);
+      break;
+    case "advance":
+      advance(draft, rng);
+      break;
+    case "retirement_decision":
+      decideRetirement(draft, action.retire);
+      break;
+  }
+
+  draft.rngState = rng.state;
+  return draft;
+}
+
+// 시드와 선택 기록만으로 커리어를 처음부터 다시 만든다 (버그 재현, 세이브 검사)
+export function replay(seed: string, input: CreationInput, actions: Action[]): GameState {
+  return actions.reduce(step, createGame(seed, input));
+}

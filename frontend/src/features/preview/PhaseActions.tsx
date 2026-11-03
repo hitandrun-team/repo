@@ -1,0 +1,76 @@
+import { RETIRE_REASON_LABELS } from "@/content/labels";
+import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, type Action, type GameState } from "@/engine";
+import styles from "./preview.module.css";
+
+type Props = {
+  game: GameState;
+  onAct: (action: Action) => void;
+  onAuto: (stopAt: "wrap_up" | "decision") => void;
+};
+
+function advanceLabel(game: GameState): string {
+  switch (game.phase) {
+    case "preseason":
+      return `전반기 ${GAMES_PER_HALF}경기 치르기`;
+    case "allstar":
+      return `후반기 ${GAMES_PER_HALF}경기 치르기`;
+    case "wrap_up":
+      return game.age + 1 >= FORCED_RETIREMENT_AGE ? "은퇴하기 (만 45세)" : "다음 시즌 시작";
+    default:
+      return "다음 단계";
+  }
+}
+
+export function PhaseActions({ game, onAct, onAuto }: Props) {
+  if (game.careerStatus === "retired") {
+    return (
+      <section className={styles.notice}>
+        <strong>커리어 종료</strong>
+        <p>
+          {game.retireReason ? RETIRE_REASON_LABELS[game.retireReason] : "은퇴"} · 만 {game.age}세 ·{" "}
+          {game.history.length}시즌
+        </p>
+      </section>
+    );
+  }
+
+  if (game.pendingDecision === "retirement") {
+    return (
+      <section className={styles.decision}>
+        <strong>은퇴 권고</strong>
+        <p>만 {game.age}세 시즌이 끝났어요. 구단이 은퇴를 권했어요. 계속 뛰면 노쇠 폭이 커져요.</p>
+        <div className={styles.actions}>
+          <button type="button" className={styles.primary} onClick={() => onAct({ type: "retirement_decision", retire: true })}>
+            은퇴한다
+          </button>
+          <button type="button" onClick={() => onAct({ type: "retirement_decision", retire: false })}>
+            더 뛸 수 있다
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const isHub = game.phase === "preseason" || game.phase === "allstar";
+  return (
+    <section className={styles.actionBar}>
+      {isHub && (
+        <p className={styles.hint}>
+          남은 훈련 {game.trainingsLeft}회
+          {game.phase === "allstar" && ` · 특별 훈련 ${game.specialTrainingsLeft}회`}
+        </p>
+      )}
+      <div className={styles.actions}>
+        <button type="button" className={styles.primary} onClick={() => onAct({ type: "advance" })}>
+          {advanceLabel(game)}
+        </button>
+        <button type="button" onClick={() => onAuto("wrap_up")}>
+          시즌 결산까지 자동 진행
+        </button>
+        <button type="button" onClick={() => onAuto("decision")}>
+          은퇴 권고까지 자동 진행
+        </button>
+      </div>
+    </section>
+  );
+}
