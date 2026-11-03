@@ -67,6 +67,7 @@ export function formatInnings(outs: number): string {
 
 // 금액은 만원 단위로 저장한다 (임시, FE.md 💬E14). 15000 → 1억 5,000만 원
 export function formatSalary(manwon: number): string {
+  if (manwon === 0) return "0원";
   const eok = Math.floor(manwon / 10000);
   const rest = manwon % 10000;
   if (eok === 0) return `${rest.toLocaleString("ko-KR")}만 원`;

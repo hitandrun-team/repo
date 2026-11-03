@@ -1,18 +1,38 @@
-/* 색은 CSS 변수로만 쓴다. 다크 모드는 변수 값만 바꾸면 된다 (FE.md 2장) */
+/* 색은 이 파일의 CSS 변수만 쓴다 (단일 출처). 컴포넌트에 헥스 색을 직접 적지 않는다.
+   팔레트: Dugout Teal — 따뜻한 중성색 + 차분한 청록 메인 + 특별한 순간에만 쓰는 브론즈 서브.
+   비율 목표: 중성 60 / 메인 30 / 서브 10 (면적이 아니라 시각적 중요도 기준) */
 :root {
-  --bg: #f6f7f5;
-  --surface: #ffffff;
-  --surface-muted: #f0f2ef;
-  --text: #1c211e;
-  --text-muted: #5f6b64;
-  --border: #dde2dd;
-  --accent: #1b7f5a;
-  --accent-strong: #146347;
-  --accent-soft: #e3f2eb;
-  --warn: #b25e09;
-  --warn-soft: #fdf0e1;
-  --danger: #b42318;
-  --danger-soft: #fdecea;
+  /* 중성 */
+  --bg: #f5f4f1;
+  --surface: #fcfbf8;
+  --surface-muted: #efece6;
+  --border: #d7d1c7;
+  /* 입력칸처럼 테두리가 곧 모양인 곳 (배경 대비 3:1 이상) */
+  --border-strong: #8f887b;
+  --text: #262522;
+  --text-muted: #676257;
+
+  /* 메인: 차분한 청록 */
+  --accent: #2e6f6a;
+  --accent-strong: #255b57;
+  --accent-soft: #dcebe8;
+  --on-accent: #f8fcfb;
+
+  /* 서브: 특별한 순간의 브론즈 */
+  --sub: #b07a3a;
+  --sub-strong: #7a521f;
+  --sub-soft: #f1e6d7;
+  --on-sub: #1f1811;
+
+  /* 상태·피드백. 상승 ▲ 빨강, 하락 ▼ 파랑 (기호와 숫자를 항상 함께 표시) */
+  --up: #c64242;
+  --down: #2f67b2;
+  --warn: #825b16;
+  --warn-soft: #f4e8cf;
+  --danger: #933e3e;
+  --danger-soft: #f6dede;
+
+  --shadow: 0 1px 2px rgb(38 37 34 / 0.05);
   --radius: 12px;
   --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR",
     sans-serif;
@@ -20,19 +40,32 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111513;
-    --surface: #1a1f1c;
-    --surface-muted: #222924;
-    --text: #e8ece9;
-    --text-muted: #9aa69f;
-    --border: #2e3631;
-    --accent: #3dbb88;
-    --accent-strong: #5fd3a2;
-    --accent-soft: #1d3329;
-    --warn: #f0a14a;
-    --warn-soft: #3a2a17;
-    --danger: #f2796f;
-    --danger-soft: #3b1f1c;
+    --bg: #171816;
+    --surface: #1f211f;
+    --surface-muted: #262925;
+    --border: #3a3e39;
+    --border-strong: #71766e;
+    --text: #ece9e2;
+    --text-muted: #b7b1a4;
+
+    --accent: #5fa79f;
+    --accent-strong: #78b7b0;
+    --accent-soft: #223532;
+    --on-accent: #0f1716;
+
+    --sub: #d2a261;
+    --sub-strong: #e0b57b;
+    --sub-soft: #3a2e1f;
+    --on-sub: #1b140d;
+
+    --up: #e36b6b;
+    --down: #6ca5f0;
+    --warn: #d8a14e;
+    --warn-soft: #3b301d;
+    --danger: #d97a7a;
+    --danger-soft: #3f2525;
+
+    --shadow: none;
   }
 
   html {
@@ -66,4 +99,19 @@ input,
 select {
   font: inherit;
   color: inherit;
+}
+
+/* 키보드로 이동할 때만 보이는 포커스 표시 */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

@@ -20,6 +20,8 @@ export type PreviewState = {
   // 커리어를 만들 때 쓴 입력과 시드. 선택 기록과 함께 있으면 언제든 다시 계산할 수 있다
   createdWith: CreationInput | null;
   game: GameState | null;
+  // 바로 전 진행 직전의 능력치. 화면에서 ▲▼ 변화량을 보여 줄 때만 쓴다
+  changeFrom: GameState["player"]["attributes"] | null;
   actions: Action[];
   message: string | null;
   replayCheck: "same" | "different" | null;
@@ -37,6 +39,7 @@ export const INITIAL_PREVIEW: PreviewState = {
   input: { name: "", playerType: "batter", position: "SS", archetype: "contact", throws: "right", bats: "right" },
   createdWith: null,
   game: null,
+  changeFrom: null,
   actions: [],
   message: null,
   replayCheck: null,
@@ -85,6 +88,7 @@ export function previewReducer(state: PreviewState, event: PreviewEvent): Previe
           ...state,
           createdWith: state.input,
           game: createGame(event.seed, state.input),
+          changeFrom: null,
           actions: [],
           message: null,
           replayCheck: null,
@@ -94,13 +98,20 @@ export function previewReducer(state: PreviewState, event: PreviewEvent): Previe
         return {
           ...state,
           game: step(state.game, event.action),
+          changeFrom: state.game.player.attributes,
           actions: [...state.actions, event.action],
           message: null,
           replayCheck: null,
         };
       case "auto":
         if (!state.game) return state;
-        return { ...state, ...runAuto(state.game, state.actions, event.stopAt), message: null, replayCheck: null };
+        return {
+          ...state,
+          ...runAuto(state.game, state.actions, event.stopAt),
+          changeFrom: state.game.player.attributes,
+          message: null,
+          replayCheck: null,
+        };
       case "verify": {
         if (!state.game || !state.createdWith) return state;
         const replayed = replay(state.game.seed, state.createdWith, state.actions);

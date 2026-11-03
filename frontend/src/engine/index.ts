@@ -6,6 +6,7 @@ export { EngineError } from "./errors";
 export { validateCreationInput, NAME_MAX_LENGTH } from "./player/createPlayer";
 export { attributeKeys, getAttribute } from "./player/attributes";
 export { currentContract } from "./season/seasonSimulator";
+export { FATIGUE_PENALTY_FROM } from "./match/performance";
 export { sumBattingLines, sumPitchingLines } from "./model/lines";
 export * from "./model/values";
 export * from "./model/rules";

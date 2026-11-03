@@ -5,6 +5,9 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+// 피로도가 이 값을 넘으면 경기력이 떨어지기 시작한다. 화면의 피로 경고도 이 값을 쓴다.
+export const FATIGUE_PENALTY_FROM = 40;
+
 // 상태가 경기력에 주는 영향 (GAME_RULES 3.6). 모든 능력치에 더하는 보정값 하나로 바꾼다.
 // 컨디션·사기·체력이 낮거나 피로가 쌓이면 손해. 인기는 경기력에 영향이 없다.
 export function statusShift(status: Status): number {
@@ -12,7 +15,7 @@ export function statusShift(status: Status): number {
     (status.condition - 70) * 0.08 +
     (status.morale - 60) * 0.05 +
     (status.stamina - 80) * 0.04 -
-    Math.max(0, status.fatigue - 40) * 0.12;
+    Math.max(0, status.fatigue - FATIGUE_PENALTY_FROM) * 0.12;
   return clamp(shift, -10, 4);
 }
 

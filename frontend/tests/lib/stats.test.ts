@@ -52,6 +52,7 @@ describe("표시 형식", () => {
   });
 
   it("연봉은 만원 단위", () => {
+    expect(formatSalary(0)).toBe("0원");
     expect(formatSalary(3000)).toBe("3,000만 원");
     expect(formatSalary(10000)).toBe("1억 원");
     expect(formatSalary(15000)).toBe("1억 5,000만 원");
