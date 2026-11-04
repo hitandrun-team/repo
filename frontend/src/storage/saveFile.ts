@@ -1,0 +1,283 @@
+// 세이브의 형식과 검사. 로컬 저장과 파일 가져오기가 함께 쓴다.
+// 세이브는 사용자가 고칠 수 있는 외부 데이터라서, 이 스키마를 통과한 것만 게임에 넣는다 (FE.md 9장).
+// GameState 구조를 바꾸면 스키마가 타입 검사에서 걸린다. 그때 SAVE_VERSION을 올리고 migrateSave를 추가한다.
+
+import { z } from "zod";
+import { ATTRIBUTE } from "@/content/tuning";
+import {
+  BATTER_ARCHETYPES,
+  BATTER_ATTRIBUTES,
+  BATTER_POSITIONS,
+  BATTING_HANDS,
+  CAREER_STATUSES,
+  CONTRACT_TYPES,
+  GAMES_PER_HALF,
+  LEVELS,
+  NAME_MAX_LENGTH,
+  PHASES,
+  PITCHER_ARCHETYPES,
+  PITCHER_ATTRIBUTES,
+  PITCHER_POSITIONS,
+  PLAYER_TYPES,
+  POTENTIAL_GRADES,
+  RETIRE_REASONS,
+  THROWING_HANDS,
+  type Action,
+  type BattingLine,
+  type CreationInput,
+  type GameState,
+  type PitchingLine,
+} from "@/engine";
+import { SAVE_VERSION, migrateSave } from "./migrate";
+
+export type SaveFile = {
+  saveVersion: typeof SAVE_VERSION;
+  savedAt: string;
+  // 시드와 함께 커리어를 처음부터 다시 계산하는 재료
+  createdWith: CreationInput;
+  actions: Action[];
+  state: GameState;
+};
+
+export type SaveResult = { ok: true; save: SaveFile } | { ok: false; message: string };
+
+const count = z.int().min(0).max(1_000_000);
+const code = z.string().min(1).max(64);
+const statusValue = z.number().min(0).max(100);
+const attributeValue = z.int().min(ATTRIBUTE.min).max(ATTRIBUTE.max);
+
+const battingLine: z.ZodType<BattingLine> = z
+  .object({
+    games: count,
+    pa: count,
+    ab: count,
+    hits: count,
+    doubles: count,
+    triples: count,
+    hr: count,
+    rbi: count,
+    runs: count,
+    sb: count,
+    bb: count,
+    so: count,
+  })
+  .refine(
+    (line) =>
+      line.games <= GAMES_PER_HALF &&
+      line.ab <= line.pa &&
+      line.hits <= line.ab &&
+      line.doubles + line.triples + line.hr <= line.hits,
+    "타격 기록의 범위가 맞지 않습니다.",
+  );
+
+const pitchingLine: z.ZodType<PitchingLine> = z
+  .object({
+    games: count,
+    gs: count,
+    wins: count,
+    losses: count,
+    saves: count,
+    holds: count,
+    outs: count,
+    hitsAllowed: count,
+    hrAllowed: count,
+    bbAllowed: count,
+    so: count,
+    runsAllowed: count,
+    er: count,
+  })
+  .refine(
+    (line) =>
+      line.games <= GAMES_PER_HALF &&
+      line.gs <= line.games &&
+      line.hrAllowed <= line.hitsAllowed &&
+      line.er <= line.runsAllowed,
+    "투구 기록의 범위가 맞지 않습니다.",
+  );
+
+const splitLines = {
+  batting: z
+    .object({
+      first_half: battingLine.optional(),
+      second_half: battingLine.optional(),
+      postseason: battingLine.optional(),
+    })
+    .optional(),
+  pitching: z
+    .object({
+      first_half: pitchingLine.optional(),
+      second_half: pitchingLine.optional(),
+      postseason: pitchingLine.optional(),
+    })
+    .optional(),
+};
+
+const teamRecord = z.object({ wins: count, losses: count });
+
+const injuryRecord = z.object({
+  code,
+  gameNumber: count,
+  games: count,
+  seasonEnding: z.boolean().optional(),
+});
+
+const seasonCommon = {
+  ...splitLines,
+  team: teamRecord,
+  postseason: z.boolean(),
+  injuries: z.array(injuryRecord).max(200),
+  gamesMissed: count,
+};
+
+const seasonRecord = z.object({
+  ...seasonCommon,
+  seasonNo: count,
+  year: count,
+  age: count,
+  teamCode: code,
+  level: z.enum(LEVELS),
+  ovrEnd: count,
+  salary: count,
+});
+
+const seasonProgress = z.object({
+  ...seasonCommon,
+  rotationSlot: count,
+});
+
+const playerCommon = {
+  name: z.string().min(1).max(NAME_MAX_LENGTH),
+  throws: z.enum(THROWING_HANDS),
+  bats: z.enum(BATTING_HANDS),
+  school: code,
+  potential: z.enum(POTENTIAL_GRADES),
+  potentialCap: count,
+};
+
+const player = z.discriminatedUnion("playerType", [
+  z.object({
+    ...playerCommon,
+    playerType: z.literal("batter"),
+    position: z.enum(BATTER_POSITIONS),
+    archetype: z.enum(BATTER_ARCHETYPES),
+    attributes: z.object({
+      contact: attributeValue,
+      power: attributeValue,
+      defense: attributeValue,
+      speed: attributeValue,
+      plate_discipline: attributeValue,
+      durability: attributeValue,
+    }),
+  }),
+  z.object({
+    ...playerCommon,
+    playerType: z.literal("pitcher"),
+    position: z.enum(PITCHER_POSITIONS),
+    archetype: z.enum(PITCHER_ARCHETYPES),
+    attributes: z.object({
+      velocity: attributeValue,
+      control: attributeValue,
+      stuff: attributeValue,
+      breaking_ball: attributeValue,
+      game_management: attributeValue,
+      durability: attributeValue,
+    }),
+  }),
+]);
+
+const gameState: z.ZodType<GameState> = z.object({
+  formatVersion: z.literal(1),
+  engineVersion: z.string().max(20),
+  rulesVersion: z.string().max(20),
+  seed: z.string().min(1).max(100),
+  rngState: z.int().min(0).max(0xffffffff),
+  player,
+  status: z.object({
+    condition: statusValue,
+    morale: statusValue,
+    popularity: statusValue,
+    stamina: statusValue,
+    fatigue: statusValue,
+  }),
+  ovr: count,
+  injury: z.object({ code, gamesLeft: count }).nullable(),
+  careerStatus: z.enum(CAREER_STATUSES),
+  retireReason: z.enum(RETIRE_REASONS).nullable(),
+  seasonNo: count,
+  year: count,
+  age: count,
+  phase: z.enum(PHASES),
+  teamCode: code,
+  level: z.enum(LEVELS),
+  money: count,
+  contracts: z
+    .array(
+      z.object({
+        type: z.enum(CONTRACT_TYPES),
+        teamCode: code,
+        startSeason: count,
+        endSeason: count,
+        salary: count,
+      }),
+    )
+    .min(1)
+    .max(200),
+  trainingsLeft: count,
+  specialTrainingsLeft: count,
+  retirementRefusals: count,
+  pendingDecision: z.literal("retirement").nullable(),
+  season: seasonProgress,
+  history: z.array(seasonRecord).max(100),
+});
+
+const creationInput: z.ZodType<CreationInput> = z.object({
+  name: z.string().min(1).max(NAME_MAX_LENGTH),
+  playerType: z.enum(PLAYER_TYPES),
+  position: z.enum([...BATTER_POSITIONS, ...PITCHER_POSITIONS]),
+  archetype: z.enum([...BATTER_ARCHETYPES, ...PITCHER_ARCHETYPES]),
+  throws: z.enum(THROWING_HANDS),
+  bats: z.enum(BATTING_HANDS),
+});
+
+const trainingTarget = z.union([z.enum(BATTER_ATTRIBUTES), z.enum(PITCHER_ATTRIBUTES)]);
+
+const action: z.ZodType<Action> = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("train"), attribute: trainingTarget }),
+  z.object({ type: z.literal("special_training"), attribute: trainingTarget }),
+  z.object({ type: z.literal("advance") }),
+  z.object({ type: z.literal("retirement_decision"), retire: z.boolean() }),
+]);
+
+export const saveFileSchema: z.ZodType<SaveFile> = z
+  .object({
+    saveVersion: z.literal(SAVE_VERSION),
+    savedAt: z.string().max(40),
+    createdWith: creationInput,
+    actions: z.array(action).max(5000),
+    state: gameState,
+  })
+  .refine(
+    (save) => save.createdWith.playerType === save.state.player.playerType,
+    "선수 유형이 세이브 안에서 서로 다릅니다.",
+  );
+
+export function createSave(createdWith: CreationInput, actions: Action[], state: GameState): SaveFile {
+  return { saveVersion: SAVE_VERSION, savedAt: new Date().toISOString(), createdWith, actions, state };
+}
+
+// 글자로 된 세이브를 읽어서 검사한다. 어떤 입력이 와도 에러를 던지지 않고 이유를 돌려준다
+export function parseSave(text: string): SaveResult {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, message: "세이브 파일을 읽을 수 없어요." };
+  }
+
+  const migrated = migrateSave(raw);
+  if (!migrated.ok) return migrated;
+
+  const parsed = saveFileSchema.safeParse(migrated.value);
+  if (!parsed.success) return { ok: false, message: "세이브 내용이 올바르지 않아요." };
+  return { ok: true, save: parsed.data };
+}
