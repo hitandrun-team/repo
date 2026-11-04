@@ -13,10 +13,11 @@ import {
   PITCHER_ARCHETYPES,
   PITCHER_POSITIONS,
   PLAYER_TYPES,
+  START_AGE,
   THROWING_HANDS,
   type CreationInput,
 } from "@/engine";
-import styles from "./preview.module.css";
+import styles from "@/components/game.module.css";
 
 type Props = {
   input: CreationInput;
@@ -39,7 +40,7 @@ export function CreationForm({ input, onChange, onCreate }: Props) {
       }}
     >
       <h2 className={styles.cardTitle}>선수 만들기</h2>
-      <p className={styles.hint}>만 19세 고졸 신인으로 시작해요. 출신 학교와 잠재력은 무작위로 정해져요.</p>
+      <p className={styles.hint}>만 {START_AGE}세 고졸 신인으로 시작해요. 출신 학교와 잠재력은 무작위로 정해져요.</p>
 
       <fieldset className={styles.field}>
         <legend>선수 유형</legend>
@@ -112,7 +113,7 @@ export function CreationForm({ input, onChange, onCreate }: Props) {
         <input
           value={input.name}
           maxLength={NAME_MAX_LENGTH}
-          placeholder="선수 이름"
+          placeholder="한글, 영문, 숫자 2~12글자"
           onChange={(event) => onChange({ name: event.target.value })}
         />
       </label>

@@ -2,7 +2,7 @@ import { ECONOMY, FIRST_TEAM_OVR, POSTSEASON, SIM, TRAINING } from "@/content/tu
 import { matchRole, simulateMatch, withoutPlayer } from "../match/matchSimulator";
 import { addBattingLines, addPitchingLines, emptyBattingLine, emptyPitchingLine } from "../model/lines";
 import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RETIREMENT_RECOMMEND_AGE } from "../model/rules";
-import type { Contract, GameState, SeasonProgress } from "../model/types";
+import type { Contract, GameLogEntry, GameState, SeasonProgress } from "../model/types";
 import type { Level, RetireReason, Split } from "../model/values";
 import { applyAging } from "../progression/aging";
 import { rollInjury } from "../progression/injury";
@@ -41,13 +41,14 @@ export function currentContract(state: GameState): Contract {
   return state.contracts[state.contracts.length - 1];
 }
 
-// 한 기록 구간(전반기·후반기·포스트시즌)의 경기를 모두 치른다
-export function playSplit(draft: GameState, split: Split, games: number, rng: Rng): void {
+// 한 기록 구간(전반기·후반기·포스트시즌)의 경기를 모두 치른다. 경기별 기록은 log에 쌓는다
+export function playSplit(draft: GameState, split: Split, games: number, rng: Rng, log: GameLogEntry[]): void {
   let batting = emptyBattingLine();
   let pitching = emptyPitchingLine();
 
   for (let i = 0; i < games; i++) {
     const gameNumber = SPLIT_START[split] + i;
+    const missed = draft.injury !== null;
     // 부상 중이면 결장한다. 기록은 남지 않고 피로만 회복된다 (GAME_RULES 5.2)
     const result = draft.injury
       ? withoutPlayer(rng)
@@ -67,17 +68,28 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
     }
     draft.status = statusAfterGame(rng, draft.status, result, draft.level);
 
+    let injury = null;
     if (draft.injury) {
       draft.season.gamesMissed++;
       draft.injury.gamesLeft--;
       if (draft.injury.gamesLeft === 0) draft.injury = null;
     } else if (result.appeared) {
-      const injury = rollInjury(rng, draft.player, draft.status.fatigue, matchRole(result), gameNumber + 1);
+      injury = rollInjury(rng, draft.player, draft.status.fatigue, matchRole(result), gameNumber + 1);
       if (injury) {
         draft.season.injuries.push(injury);
         draft.injury = { code: injury.code, gamesLeft: injury.games };
       }
     }
+
+    log.push({
+      gameNumber: gameNumber + 1,
+      split,
+      teamWon: result.teamWon,
+      missed,
+      injury,
+      batting: result.batting,
+      pitching: result.pitching,
+    });
   }
 
   if (draft.player.playerType === "batter") {

@@ -1,0 +1,39 @@
+.toggle {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  background: var(--surface-muted);
+  border-radius: 8px;
+}
+
+.toggle .option,
+.toggle .active {
+  min-height: 32px;
+  padding: 3px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.toggle .option {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.toggle .active {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .toggle .option,
+  .toggle .active {
+    min-height: 30px;
+    padding: 2px 7px;
+    font-size: 12px;
+  }
+}

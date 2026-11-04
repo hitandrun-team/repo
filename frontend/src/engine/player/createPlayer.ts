@@ -20,14 +20,19 @@ import {
 } from "../model/values";
 import { intBetween, pick, weightedPick, type Rng } from "../rng/rng";
 
+export const NAME_MIN_LENGTH = 2;
 export const NAME_MAX_LENGTH = 12;
+// 한글, 영문, 숫자, 띄어쓰기만 쓸 수 있다
+export const NAME_PATTERN = /^[가-힣a-zA-Z0-9 ]+$/;
 
 // 생성 화면의 입력을 검사한다. 문제가 없으면 빈 배열을 돌려준다.
 export function validateCreationInput(input: CreationInput): string[] {
   const errors: string[] = [];
   const name = input.name.trim();
   if (name.length === 0) errors.push("이름을 입력해 주세요.");
-  if (name.length > NAME_MAX_LENGTH) errors.push(`이름은 ${NAME_MAX_LENGTH}자 이하로 입력해 주세요.`);
+  else if (name.length < NAME_MIN_LENGTH) errors.push(`이름은 ${NAME_MIN_LENGTH}글자 이상으로 입력해 주세요.`);
+  else if (name.length > NAME_MAX_LENGTH) errors.push(`이름은 ${NAME_MAX_LENGTH}글자 이하로 입력해 주세요.`);
+  else if (!NAME_PATTERN.test(name)) errors.push("이름에는 한글, 영문, 숫자만 쓸 수 있어요.");
 
   if (input.playerType === "batter") {
     if (!isBatterPosition(input.position)) errors.push("타자 포지션을 골라 주세요.");
@@ -53,6 +58,10 @@ function initialAttributes<K extends Attribute>(
 ): Record<K, number> {
   const attributes = {} as Record<K, number>;
   for (const key of keys) {
+    if (key === "durability") {
+      attributes[key] = ATTRIBUTE.initialDurability + intBetween(rng, -ATTRIBUTE.durabilityNoise, ATTRIBUTE.durabilityNoise);
+      continue;
+    }
     const bonus = key === primary ? ATTRIBUTE.primaryBonus : key === secondary ? ATTRIBUTE.secondaryBonus : 0;
     attributes[key] = ATTRIBUTE.initial + bonus + intBetween(rng, -ATTRIBUTE.initialNoise, ATTRIBUTE.initialNoise);
   }

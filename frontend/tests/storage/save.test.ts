@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createGame, step, type Action, type GameState } from "@/engine";
-import { INITIAL_PREVIEW, previewReducer } from "@/features/preview/previewReducer";
+import { INITIAL_STORE, gameReducer } from "@/store/gameReducer";
 import { SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
 import { createSave, parseSave, type SaveFile } from "@/storage/saveFile";
 import { MAX_SAVE_BYTES, exportSave, importSave } from "@/storage/transfer";
@@ -132,6 +132,8 @@ describe("세이브 검사 (FE.md 9장)", () => {
     expect(parseEdited((raw) => (raw.state.status.fatigue = -1)).ok).toBe(false);
     expect(parseEdited((raw) => (raw.state.history[0].batting.first_half.hits = 9999)).ok).toBe(false);
     expect(parseEdited((raw) => (raw.state.player.name = "가".repeat(100))).ok).toBe(false);
+    expect(parseEdited((raw) => (raw.state.player.name = "<b>해킹</b>")).ok).toBe(false);
+    expect(parseEdited((raw) => (raw.createdWith.name = "김")).ok).toBe(false);
   });
 
   it("없는 값 목록과 없는 행동을 막는다", () => {
@@ -175,33 +177,33 @@ describe("내보내기와 가져오기", () => {
   });
 });
 
-describe("미리보기 화면에서 불러오기", () => {
+describe("화면에서 불러오기", () => {
   it("불러온 뒤에도 시드와 선택 기록으로 다시 계산할 수 있고, 이어서 진행된다", () => {
     // 실제 흐름과 같게 글자로 저장했다가 읽어 온 세이브로 확인한다 (검사를 거치면 칸 순서가 바뀐다)
     const parsed = parseSave(JSON.stringify(seasonSave()));
     if (!parsed.ok) throw new Error("불러오기 실패");
     const { save } = parsed;
 
-    const restored = previewReducer(INITIAL_PREVIEW, { type: "restore", save });
+    const restored = gameReducer(INITIAL_STORE, { type: "restore", save });
     expect(restored.ready).toBe(true);
     expect(restored.game).toEqual(save.state);
 
-    const verified = previewReducer(restored, { type: "verify" });
+    const verified = gameReducer(restored, { type: "verify" });
     expect(verified.replayCheck).toBe("same");
 
-    const next = previewReducer(restored, { type: "act", action: nextAction(save.state) });
+    const next = gameReducer(restored, { type: "act", action: nextAction(save.state) });
     expect(next.game?.seasonNo).toBe(2);
   });
 
   it("다른 엔진 버전의 세이브는 재계산 대신 안내만 한다", () => {
     const save = seasonSave();
     const old = { ...save, state: { ...save.state, engineVersion: "0.0.1" } };
-    const restored = previewReducer(INITIAL_PREVIEW, { type: "restore", save: old });
-    expect(previewReducer(restored, { type: "verify" }).replayCheck).toBe("other_engine");
+    const restored = gameReducer(INITIAL_STORE, { type: "restore", save: old });
+    expect(gameReducer(restored, { type: "verify" }).replayCheck).toBe("other_engine");
   });
 
   it("저장된 게임이 없으면 새 선수 화면으로 간다", () => {
-    const state = previewReducer(INITIAL_PREVIEW, { type: "ready", message: null });
+    const state = gameReducer(INITIAL_STORE, { type: "ready", message: null });
     expect(state.ready).toBe(true);
     expect(state.game).toBeNull();
   });

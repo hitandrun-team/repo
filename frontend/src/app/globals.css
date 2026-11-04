@@ -33,44 +33,43 @@
   --danger-soft: #f6dede;
 
   --shadow: 0 1px 2px rgb(38 37 34 / 0.05);
+  --overlay: rgb(38 37 34 / 0.7);
   --radius: 12px;
+  color-scheme: light;
   --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR",
     sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #171816;
-    --surface: #1f211f;
-    --surface-muted: #262925;
-    --border: #3a3e39;
-    --border-strong: #71766e;
-    --text: #ece9e2;
-    --text-muted: #b7b1a4;
+/* 기본은 라이트. 다크는 사용자가 버튼으로 고를 때만 적용한다 (lib/theme.ts) */
+:root[data-theme="dark"] {
+  --bg: #171816;
+  --surface: #1f211f;
+  --surface-muted: #262925;
+  --border: #3a3e39;
+  --border-strong: #71766e;
+  --text: #ece9e2;
+  --text-muted: #b7b1a4;
 
-    --accent: #5fa79f;
-    --accent-strong: #78b7b0;
-    --accent-soft: #223532;
-    --on-accent: #0f1716;
+  --accent: #5fa79f;
+  --accent-strong: #78b7b0;
+  --accent-soft: #223532;
+  --on-accent: #0f1716;
 
-    --sub: #d2a261;
-    --sub-strong: #e0b57b;
-    --sub-soft: #3a2e1f;
-    --on-sub: #1b140d;
+  --sub: #d2a261;
+  --sub-strong: #e0b57b;
+  --sub-soft: #3a2e1f;
+  --on-sub: #1b140d;
 
-    --up: #e36b6b;
-    --down: #6ca5f0;
-    --warn: #d8a14e;
-    --warn-soft: #3b301d;
-    --danger: #d97a7a;
-    --danger-soft: #3f2525;
+  --up: #e36b6b;
+  --down: #6ca5f0;
+  --warn: #d8a14e;
+  --warn-soft: #3b301d;
+  --danger: #d97a7a;
+  --danger-soft: #3f2525;
 
-    --shadow: none;
-  }
-
-  html {
-    color-scheme: dark;
-  }
+  --shadow: none;
+  --overlay: rgb(0 0 0 / 0.75);
+  color-scheme: dark;
 }
 
 * {
@@ -79,10 +78,11 @@
   padding: 0;
 }
 
+/* hidden은 스크롤 영역을 새로 만들어서 sticky(머리글, 진행 버튼 고정)를 막는다. clip은 잘라내기만 한다 */
 html,
 body {
   max-width: 100vw;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {

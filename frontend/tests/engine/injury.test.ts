@@ -12,7 +12,7 @@ import {
   type CreationInput,
   type GameState,
 } from "@/engine";
-import { injuryChance } from "@/engine/progression/injury";
+import { effectiveFatigue, injuryChance } from "@/engine/progression/injury";
 import { BATTER, RELIEVER, STARTER, playCareer, playToWrapUp } from "./helpers";
 
 // 한 시즌을 치른다. train이 false면 훈련을 쓰지 않는다
@@ -43,6 +43,14 @@ describe("부상 확률 (GAME_RULES 3.6)", () => {
     expect(injuryChance(30, 80, "batter")).toBeLessThan(injuryChance(30, 40, "batter"));
   });
 
+  it("피로와 내구성을 합친 유효 피로로 계산한다", () => {
+    const { referenceDurability: base, durabilityOffset } = INJURY;
+    expect(effectiveFatigue(40, base)).toBe(40);
+    expect(effectiveFatigue(40, base + 20)).toBe(40 - 20 * durabilityOffset);
+    // 내구성이 높은 선수는 피로가 조금 더 쌓여도 같은 위험이다
+    expect(injuryChance(40 + 20 * durabilityOffset, base + 20, "batter")).toBeCloseTo(injuryChance(40, base, "batter"), 10);
+  });
+
   it("피로가 fatigueDoubling만큼 오르면 2배가 된다", () => {
     const ratio = injuryChance(30 + INJURY.fatigueDoubling, 50, "batter") / injuryChance(30, 50, "batter");
     expect(ratio).toBeCloseTo(2, 5);
@@ -62,17 +70,17 @@ describe("부상과 결장", () => {
   it("훈련을 다 쓰면 쉴 때보다 훨씬 자주 다친다", () => {
     const rested = injuriesPerSeason(BATTER, false);
     const trained = injuriesPerSeason(BATTER, true);
-    expect(rested).toBeLessThan(0.45);
-    expect(trained).toBeGreaterThan(0.8);
-    expect(trained).toBeLessThan(1.5);
+    expect(rested).toBeLessThan(0.3);
+    expect(trained).toBeGreaterThan(0.5);
+    expect(trained).toBeLessThan(1);
     expect(trained).toBeGreaterThan(rested * 2.5);
   });
 
   it("선발·불펜도 시즌당 부상이 지나치게 많지 않다", () => {
     for (const input of [STARTER, RELIEVER]) {
       const rate = injuriesPerSeason(input, true);
-      expect(rate).toBeGreaterThan(0.3);
-      expect(rate).toBeLessThan(1.6);
+      expect(rate).toBeGreaterThan(0.25);
+      expect(rate).toBeLessThan(1.2);
     }
   });
 
