@@ -1,6 +1,7 @@
 import {
   BATTER_ARCHETYPES,
   BATTER_POSITIONS,
+  ENGINE_VERSION,
   EngineError,
   PITCHER_ARCHETYPES,
   PITCHER_POSITIONS,
@@ -12,10 +13,14 @@ import {
   type CreationInput,
   type GameState,
 } from "@/engine";
+import { deepEqual } from "@/lib/deepEqual";
+import type { SaveFile } from "@/storage/saveFile";
 
 // 엔진 미리보기 화면의 상태. 화면은 사용자 행동을 이벤트로 보내고, 계산은 전부 엔진(step)이 한다.
 
 export type PreviewState = {
+  // 브라우저 저장소를 읽기 전에는 화면을 그리지 않는다 (새 선수 폼이 잠깐 보이는 것을 막는다)
+  ready: boolean;
   input: CreationInput;
   // 커리어를 만들 때 쓴 입력과 시드. 선택 기록과 함께 있으면 언제든 다시 계산할 수 있다
   createdWith: CreationInput | null;
@@ -24,10 +29,13 @@ export type PreviewState = {
   changeFrom: GameState["player"]["attributes"] | null;
   actions: Action[];
   message: string | null;
-  replayCheck: "same" | "different" | null;
+  replayCheck: "same" | "different" | "other_engine" | null;
 };
 
 export type PreviewEvent =
+  | { type: "ready"; message: string | null }
+  | { type: "restore"; save: SaveFile }
+  | { type: "notice"; message: string }
   | { type: "edit"; input: Partial<CreationInput> }
   | { type: "create"; seed: string }
   | { type: "act"; action: Action }
@@ -36,6 +44,7 @@ export type PreviewEvent =
   | { type: "reset" };
 
 export const INITIAL_PREVIEW: PreviewState = {
+  ready: false,
   input: { name: "", playerType: "batter", position: "SS", archetype: "contact", throws: "right", bats: "right" },
   createdWith: null,
   game: null,
@@ -81,6 +90,21 @@ function runAuto(game: GameState, actions: Action[], stopAt: "wrap_up" | "decisi
 export function previewReducer(state: PreviewState, event: PreviewEvent): PreviewState {
   try {
     switch (event.type) {
+      case "ready":
+        return { ...state, ready: true, message: event.message };
+      case "restore":
+        return {
+          ...state,
+          ready: true,
+          createdWith: event.save.createdWith,
+          game: event.save.state,
+          changeFrom: null,
+          actions: event.save.actions,
+          message: null,
+          replayCheck: null,
+        };
+      case "notice":
+        return { ...state, message: event.message };
       case "edit":
         return { ...state, input: editInput(state.input, event.input), message: null };
       case "create":
@@ -114,12 +138,13 @@ export function previewReducer(state: PreviewState, event: PreviewEvent): Previe
         };
       case "verify": {
         if (!state.game || !state.createdWith) return state;
+        // 만든 뒤 엔진이 바뀐 세이브는 공식이 달라서 다시 계산해도 같은 값이 나오지 않는다
+        if (state.game.engineVersion !== ENGINE_VERSION) return { ...state, replayCheck: "other_engine" };
         const replayed = replay(state.game.seed, state.createdWith, state.actions);
-        const same = JSON.stringify(replayed) === JSON.stringify(state.game);
-        return { ...state, replayCheck: same ? "same" : "different" };
+        return { ...state, replayCheck: deepEqual(replayed, state.game) ? "same" : "different" };
       }
       case "reset":
-        return { ...INITIAL_PREVIEW, input: state.input };
+        return { ...INITIAL_PREVIEW, ready: true, input: state.input };
     }
   } catch (error) {
     return withError(state, error);
