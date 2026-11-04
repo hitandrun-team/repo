@@ -27,7 +27,7 @@ createGame(시드, 생성 입력)
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `game.ts` | 진입점: `createGame`, `step`, `replay` |
+| `game.ts` | 진입점: `createGame`, `step`, `stepWithLog`(진행 화면용 경기별 기록을 함께 돌려줌), `replay` |
 | `model/values.ts` | 값 목록 (포지션, 아키타입, 능력치, 단계, 기록 구간 등) |
 | `model/types.ts` | 상태·기록·선택의 타입 (`GameState`가 세이브에 그대로 들어간다) |
 | `model/rules.ts` | GAME_RULES 확정 숫자 (시작 나이, 은퇴 나이, 경기 수) |
@@ -35,7 +35,7 @@ createGame(시드, 생성 입력)
 | `player/` | 선수 생성, OVR 계산, 잠재력 상한 |
 | `match/` | MatchSimulator: 경기 하나의 결과와 선수 기록 |
 | `season/` | SeasonSimulator: 구간별 경기 진행, 결산, 다음 시즌, 상태 변화 |
-| `progression/` | 훈련, 나이에 따른 성장·노쇠, 부상 확률 |
+| `progression/` | 성장 공식(`growth.ts`), 훈련, 자연 성장과 황혼기 감소, 부상 확률 |
 | `autoPilot.ts` | 자동 진행에 쓰는 기본 선택 (화면의 자동 진행 버튼, 테스트) |
 
 ## 아직 임시인 것
@@ -48,4 +48,6 @@ createGame(시드, 생성 입력)
 - 포스트시즌 진출: 1군이고 팀 승률 5할 이상 (💬G6)
 - 훈련은 허브에서만, 허브당 2회 (💬G4)
 - 부상 확률·기간, 시즌을 넘기는 부상은 시즌 아웃 (💬G7)
+- 잠재력이 성장 속도에 영향을 주는 공식 (GAME_RULES 3.3·4.1과 다름, 💬G8)
+- 시작 나이 18세 (GAME_RULES는 19세, 💬G9), 내구성의 나이 감소 (💬G10)
 - 아직 없는 기능: 아이템 상점, 이벤트, 수상, FA·트레이드, WAR

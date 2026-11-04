@@ -8,17 +8,22 @@ import {
   createGame,
   replay,
   step,
+  stepWithLog,
   suggestAction,
   type Action,
   type CreationInput,
+  type GameLogEntry,
   type GameState,
 } from "@/engine";
 import { deepEqual } from "@/lib/deepEqual";
 import type { SaveFile } from "@/storage/saveFile";
 
-// 엔진 미리보기 화면의 상태. 화면은 사용자 행동을 이벤트로 보내고, 계산은 전부 엔진(step)이 한다.
+// 게임 화면 전체가 함께 쓰는 상태. 화면은 사용자 행동을 이벤트로 보내고, 계산은 전부 엔진(step)이 한다.
 
-export type PreviewState = {
+// 진행 팝업이 보여 줄 내용. 결과는 이미 계산돼서 저장됐고, 팝업은 그것을 천천히 보여 주기만 한다
+export type Playback = { before: GameState; log: GameLogEntry[] };
+
+export type GameStore = {
   // 브라우저 저장소를 읽기 전에는 화면을 그리지 않는다 (새 선수 폼이 잠깐 보이는 것을 막는다)
   ready: boolean;
   input: CreationInput;
@@ -27,12 +32,13 @@ export type PreviewState = {
   game: GameState | null;
   // 바로 전 진행 직전의 능력치. 화면에서 ▲▼ 변화량을 보여 줄 때만 쓴다
   changeFrom: GameState["player"]["attributes"] | null;
+  playback: Playback | null;
   actions: Action[];
   message: string | null;
   replayCheck: "same" | "different" | "other_engine" | null;
 };
 
-export type PreviewEvent =
+export type GameEvent =
   | { type: "ready"; message: string | null }
   | { type: "restore"; save: SaveFile }
   | { type: "notice"; message: string }
@@ -40,15 +46,17 @@ export type PreviewEvent =
   | { type: "create"; seed: string }
   | { type: "act"; action: Action }
   | { type: "auto"; stopAt: "wrap_up" | "decision" }
+  | { type: "playback_end" }
   | { type: "verify" }
   | { type: "reset" };
 
-export const INITIAL_PREVIEW: PreviewState = {
+export const INITIAL_STORE: GameStore = {
   ready: false,
   input: { name: "", playerType: "batter", position: "SS", archetype: "contact", throws: "right", bats: "right" },
   createdWith: null,
   game: null,
   changeFrom: null,
+  playback: null,
   actions: [],
   message: null,
   replayCheck: null,
@@ -57,7 +65,7 @@ export const INITIAL_PREVIEW: PreviewState = {
 // 한 번에 너무 오래 돌지 않게 막는 안전장치 (한 시즌은 10걸음 안팎)
 const AUTO_STEP_LIMIT = 400;
 
-function withError(state: PreviewState, error: unknown): PreviewState {
+function withError(state: GameStore, error: unknown): GameStore {
   if (error instanceof EngineError) return { ...state, message: error.message };
   throw error;
 }
@@ -87,7 +95,7 @@ function runAuto(game: GameState, actions: Action[], stopAt: "wrap_up" | "decisi
   return { game: current, actions: log };
 }
 
-export function previewReducer(state: PreviewState, event: PreviewEvent): PreviewState {
+export function gameReducer(state: GameStore, event: GameEvent): GameStore {
   try {
     switch (event.type) {
       case "ready":
@@ -117,16 +125,21 @@ export function previewReducer(state: PreviewState, event: PreviewEvent): Previe
           message: null,
           replayCheck: null,
         };
-      case "act":
+      case "act": {
         if (!state.game) return state;
+        const { state: game, log } = stepWithLog(state.game, event.action);
         return {
           ...state,
-          game: step(state.game, event.action),
+          game,
+          playback: log.length > 0 ? { before: state.game, log } : null,
           changeFrom: state.game.player.attributes,
           actions: [...state.actions, event.action],
           message: null,
           replayCheck: null,
         };
+      }
+      case "playback_end":
+        return { ...state, playback: null };
       case "auto":
         if (!state.game) return state;
         return {
@@ -144,7 +157,7 @@ export function previewReducer(state: PreviewState, event: PreviewEvent): Previe
         return { ...state, replayCheck: deepEqual(replayed, state.game) ? "same" : "different" };
       }
       case "reset":
-        return { ...INITIAL_PREVIEW, ready: true, input: state.input };
+        return { ...INITIAL_STORE, ready: true, input: state.input };
     }
   } catch (error) {
     return withError(state, error);

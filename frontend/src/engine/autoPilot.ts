@@ -1,15 +1,20 @@
 import { BATTER_FOCUS, PITCHER_FOCUS } from "@/content/tuning";
 import type { Action, GameState, TrainingTarget } from "./model/types";
 import { attributeKeys, getAttribute } from "./player/attributes";
+import { developmentLimit } from "./progression/growth";
 
 // 사용자 대신 고르는 기본 선택. "자동 진행" 버튼과 테스트에서 쓴다.
-// 주 능력치를 먼저 키우고, 90을 넘으면 가장 낮은 능력치를 키운다.
+// 주·보조 능력치를 기준선까지 키우고, 그다음 내구성을 뺀 가장 낮은 능력치를 키운다.
 export function suggestTraining(state: GameState): TrainingTarget {
   const player = state.player;
-  const primary =
-    player.playerType === "batter" ? BATTER_FOCUS[player.archetype][0] : PITCHER_FOCUS[player.archetype][0];
-  if (getAttribute(player, primary) < 90) return primary;
-  return [...attributeKeys(player)].sort((a, b) => getAttribute(player, a) - getAttribute(player, b))[0];
+  const focus: TrainingTarget[] =
+    player.playerType === "batter" ? BATTER_FOCUS[player.archetype] : PITCHER_FOCUS[player.archetype];
+  const limit = developmentLimit(state.age, player.potentialCap);
+  const belowLimit = focus.find((attribute) => getAttribute(player, attribute) < limit);
+  if (belowLimit) return belowLimit;
+  return [...attributeKeys(player)]
+    .filter((attribute) => attribute !== "durability")
+    .sort((a, b) => getAttribute(player, a) - getAttribute(player, b))[0];
 }
 
 // 남은 훈련을 다 쓰고 다음 단계로 간다. 은퇴 권고에는 retireAt 나이 이상이면 은퇴, 아니면 계속.

@@ -8,7 +8,7 @@ describe("커리어 전체와 은퇴 (GAME_RULES 2.4)", () => {
     expect(retired.careerStatus).toBe("retired");
     expect(retired.retireReason).toBe("forced_age");
     expect(retired.age).toBe(FORCED_RETIREMENT_AGE - 1);
-    // 19세부터 44세까지 26시즌
+    // 시작 나이부터 44세까지 뛰고 45세가 되기 전에 은퇴한다
     expect(retired.history).toHaveLength(FORCED_RETIREMENT_AGE - START_AGE);
     expect(retired.history.map((season) => season.seasonNo)).toEqual(
       Array.from({ length: retired.history.length }, (_, i) => i + 1),

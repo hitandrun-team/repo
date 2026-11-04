@@ -1,5 +1,5 @@
-import { EnginePreview } from "@/features/preview/EnginePreview";
+import { HomeScreen } from "@/features/home/HomeScreen";
 
-export default function Home() {
-  return <EnginePreview />;
+export default function Page() {
+  return <HomeScreen />;
 }

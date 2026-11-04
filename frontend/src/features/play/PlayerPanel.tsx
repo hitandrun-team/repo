@@ -21,7 +21,7 @@ import {
   type GameState,
 } from "@/engine";
 import { formatSalary } from "@/lib/stats";
-import styles from "./preview.module.css";
+import styles from "@/components/game.module.css";
 
 type Props = {
   game: GameState;

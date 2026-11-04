@@ -14,6 +14,8 @@ import {
   GAMES_PER_HALF,
   LEVELS,
   NAME_MAX_LENGTH,
+  NAME_MIN_LENGTH,
+  NAME_PATTERN,
   PHASES,
   PITCHER_ARCHETYPES,
   PITCHER_ATTRIBUTES,
@@ -43,6 +45,7 @@ export type SaveResult = { ok: true; save: SaveFile } | { ok: false; message: st
 
 const count = z.int().min(0).max(1_000_000);
 const code = z.string().min(1).max(64);
+const playerName = z.string().min(NAME_MIN_LENGTH).max(NAME_MAX_LENGTH).regex(NAME_PATTERN);
 const statusValue = z.number().min(0).max(100);
 const attributeValue = z.int().min(ATTRIBUTE.min).max(ATTRIBUTE.max);
 
@@ -146,7 +149,7 @@ const seasonProgress = z.object({
 });
 
 const playerCommon = {
-  name: z.string().min(1).max(NAME_MAX_LENGTH),
+  name: playerName,
   throws: z.enum(THROWING_HANDS),
   bats: z.enum(BATTING_HANDS),
   school: code,
@@ -231,7 +234,7 @@ const gameState: z.ZodType<GameState> = z.object({
 });
 
 const creationInput: z.ZodType<CreationInput> = z.object({
-  name: z.string().min(1).max(NAME_MAX_LENGTH),
+  name: playerName,
   playerType: z.enum(PLAYER_TYPES),
   position: z.enum([...BATTER_POSITIONS, ...PITCHER_POSITIONS]),
   archetype: z.enum([...BATTER_ARCHETYPES, ...PITCHER_ARCHETYPES]),

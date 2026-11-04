@@ -52,6 +52,9 @@ export const ATTRIBUTE = {
   secondaryBonus: 7,
   // 초기 능력치에 더하는 무작위 폭 (±)
   initialNoise: 2,
+  // 내구성은 훈련으로 잘 안 변해서 높게 시작하고 나이가 들수록 줄어든다
+  initialDurability: 80,
+  durabilityNoise: 5,
 };
 
 // OVR = 능력치 가중 평균. 포지션별 가중치는 GAME_RULES 12.1 TBD
@@ -80,7 +83,7 @@ export const LEAGUE_OVR: Record<Level, number> = {
 };
 
 // 시즌을 시작할 때 이 OVR 이상이면 1군. 소속 이동은 시즌 사이에만 일어난다 (FE.md 💬E5 (나))
-export const FIRST_TEAM_OVR = 55;
+export const FIRST_TEAM_OVR = 60;
 
 export const INITIAL_STATUS: Status = {
   condition: 70,
@@ -95,34 +98,81 @@ export const TRAINING = {
   perHub: 2,
   specialAtAllstar: 1,
   gain: 2,
-  specialGain: 4,
+  // 특별 훈련은 아키타입 보너스 없이 이 값이 그대로 쓰인다
+  specialGain: 3.5,
+  // 아키타입별 훈련 효율. 주·보조 능력치와 나머지가 뚜렷이 2배 안팎으로 차이 난다
   primaryEfficiency: 1.5,
-  secondaryEfficiency: 1.25,
+  secondaryEfficiency: 1.3,
+  otherEfficiency: 0.75,
+  durabilityEfficiency: 0.3,
   fatigue: 6,
 };
 
-// 나이에 따른 자연 성장과 노쇠
+// 성장 공식: 성장량 = 기본값 × 나이 배율 × 잠재력 배율 × 기준선 배율
+// 시뮬레이션으로 맞춘 목표: 전성기 S 약 89, B 약 86, D 약 77, 훈련을 안 하면 68 안팎, 1군 데뷔 21세 전후
+export const GROWTH = {
+  // 나이가 upTo세 이하일 때의 배율
+  ageMultipliers: [
+    { upTo: 22, multiplier: 1.3 },
+    { upTo: 26, multiplier: 1.1 },
+    { upTo: 29, multiplier: 0.9 },
+    { upTo: 32, multiplier: 0.6 },
+    { upTo: 35, multiplier: 0.35 },
+    { upTo: 99, multiplier: 0.15 },
+  ],
+  // 잠재력 배율 = (최대 OVR - 현재 OVR) ÷ roomReference. 상한에 가까울수록 성장이 느려진다
+  roomReference: 20,
+  minRoomMultiplier: 0.1,
+  maxRoomMultiplier: 1.4,
+  // 시즌이 바뀔 때 내구성을 뺀 능력치가 저절로 오르는 양 (배율 적용 전)
+  naturalGrowth: 1.5,
+  naturalGrowthUntil: 28,
+  // 나이별 성장 기준선: 시작값에서 (최대 OVR + limitMargin)까지 developmentYears에 걸쳐 올라간다.
+  // 기준선을 넘은 능력치는 limitSoftness만큼 넘으면 minLimitMultiplier까지 성장이 느려진다
+  limitStart: 52,
+  limitMargin: 8,
+  developmentYears: 11,
+  limitSoftness: 10,
+  minLimitMultiplier: 0.15,
+};
+
+// 황혼기: 감소량 = (나이 - declineFrom + 1) × declinePerYear × 능력치별 비율
 export const AGING = {
-  growthUntil: 26,
-  growthPerSeason: 3, // 무작위 능력치 몇 개가 1씩 오르는지
-  declineFrom: 32,
-  declinePerYear: 0.6, // (나이 - 31) × 이 값만큼 모든 능력치가 떨어진다
+  declineFrom: 33,
+  declinePerYear: 0.5,
+  // 내구성은 다른 능력치보다 일찍, 천천히 줄어든다: (나이 - declineFrom + 1) × declinePerYear
+  durability: { declineFrom: 26, declinePerYear: 0.25 },
+  // 몸을 쓰는 능력은 빨리, 경험으로 쌓는 능력은 늦게 떨어진다
+  attributeRates: {
+    contact: 1,
+    power: 1,
+    defense: 1.1,
+    speed: 1.5,
+    plate_discipline: 0.6,
+    velocity: 1.4,
+    control: 0.8,
+    stuff: 1.1,
+    breaking_ball: 0.8,
+    game_management: 0.5,
+    durability: 0, // 위의 durability 규칙을 따른다
+  },
   refusalDeclineBonus: 0.5, // 은퇴 권고를 거절할 때마다 노쇠 폭 증가 (GAME_RULES 2.4)
   refusalMoraleBonus: 15, // 처음 거절하면 사기 상승 (GAME_RULES 2.4)
 };
 
 // GAME_RULES 3.6: 피로가 높으면 부상 확률이 오르고, 내구성이 높으면 내려간다.
 // 경기에 나갈 때마다 확률을 굴려서, 걸리면 정해진 경기 수만큼 결장한다.
-// 시뮬레이션으로 맞춘 목표: 훈련을 쉬면 3~4시즌에 한 번, 다 쓰면 거의 매 시즌 한 번 다친다.
+// 시뮬레이션으로 맞춘 목표: 훈련을 쉬면 6시즌쯤에 한 번, 다 쓰면 3시즌에 두 번쯤 다친다.
 export const INJURY = {
   // 피로 referenceFatigue, 내구성 referenceDurability인 타자의 경기당 부상 확률
-  baseChance: 0.007,
+  baseChance: 0.0055,
   referenceFatigue: 30,
-  referenceDurability: 50,
-  // 피로가 이만큼 오르면 확률이 2배가 된다
+  referenceDurability: 65,
+  // 유효 피로 = 피로 - (내구성 - referenceDurability) × durabilityOffset
+  // 내구성이 높으면 피로가 덜 쌓인 것처럼, 낮으면 더 쌓인 것처럼 계산한다
+  durabilityOffset: 0.25,
+  // 유효 피로가 이만큼 오르면 확률이 2배가 된다
   fatigueDoubling: 8,
-  // 내구성이 이만큼 오르면 확률이 절반이 된다
-  durabilityHalving: 40,
   maxChance: 0.15,
   // 한 번 나갈 때의 부담. 선발은 등판이 적은 대신 한 경기의 부담이 크다
   roleMultiplier: { batter: 1, starter: 3.5, reliever: 1.5 },
@@ -160,25 +210,25 @@ export const SIM = {
     single: 0.165,
   },
   // 능력치가 League OVR보다 이만큼 높으면 해당 결과가 2배(나쁜 결과는 절반)가 된다. 클수록 완만하다.
-  // 평균 선수 타율 약 .260, 능력치 95 안팎의 스타 약 .350이 나오도록 맞췄다.
+  // 훈련을 다 쓰는 선수의 1군 평균 타율 약 .300, 상위 5% 시즌 약 .345, 평균자책점 약 3.4가 나오도록 맞췄다.
   batterScales: {
-    bb: 45,
-    so: 50,
+    bb: 90,
+    so: 110,
     soByDiscipline: 120,
-    hr: 26,
+    hr: 44,
     triple: 30,
-    double: 60,
-    single: 100,
+    double: 120,
+    single: 220,
     singleBySpeed: 200,
   },
   pitcherScales: {
-    kByStuff: 70,
-    kByVelocity: 90,
-    bb: 45,
-    hrByStuff: 26,
+    kByStuff: 160,
+    kByVelocity: 210,
+    bb: 110,
+    hrByStuff: 56,
     hrByManagement: 80,
-    hitsByBreaking: 70,
-    hitsByStuff: 100,
+    hitsByBreaking: 190,
+    hitsByStuff: 250,
   },
   runsPerGame: 4.5,
   // 리그 평균 타자의 경기당 타점 (측정값). 동료 득점 = runsPerGame - 이 값이라서,

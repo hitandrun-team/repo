@@ -15,6 +15,24 @@ describe("선수 생성 입력 검사", () => {
     expect(validateCreationInput({ ...BATTER, name: "   " })).toHaveLength(1);
   });
 
+  it("이름은 2글자 이상이어야 한다", () => {
+    expect(validateCreationInput({ ...BATTER, name: "김" })).toEqual(["이름은 2글자 이상으로 입력해 주세요."]);
+    expect(validateCreationInput({ ...BATTER, name: " 김 " })).toHaveLength(1);
+    expect(validateCreationInput({ ...BATTER, name: "김히" })).toEqual([]);
+  });
+
+  it("이름에 특수문자를 쓸 수 없다", () => {
+    for (const name of ["김히트!", "<script>", "홍@길동", "ㅋㅋㅋ", "김_히트", "이름😀"]) {
+      expect(validateCreationInput({ ...BATTER, name })).toEqual(["이름에는 한글, 영문, 숫자만 쓸 수 있어요."]);
+    }
+  });
+
+  it("한글, 영문, 숫자, 띄어쓰기는 쓸 수 있다", () => {
+    for (const name of ["김히트", "Kim Hit", "홍길동2"]) {
+      expect(validateCreationInput({ ...BATTER, name })).toEqual([]);
+    }
+  });
+
   it("타자가 투수 포지션을, 투수가 타자 아키타입을 고르면 막는다", () => {
     expect(validateCreationInput({ ...BATTER, position: "SP" })).toHaveLength(1);
     expect(validateCreationInput({ ...STARTER, archetype: "power" })).toHaveLength(1);
@@ -30,7 +48,7 @@ describe("선수 생성", () => {
     expect(createGame("same-seed", BATTER)).toEqual(createGame("same-seed", BATTER));
   });
 
-  it("만 19세, 1시즌 스프링캠프에서 시작한다 (GAME_RULES 1.2, 2.1)", () => {
+  it("1시즌 스프링캠프에서 시작 나이로 시작한다", () => {
     const state = createGame("start", STARTER);
     expect(state.age).toBe(START_AGE);
     expect(state.seasonNo).toBe(1);
@@ -67,9 +85,10 @@ describe("선수 생성", () => {
     expect(Math.max(...averages) - Math.min(...averages)).toBeLessThanOrEqual(3);
   });
 
-  it("주 능력치가 가장 높게 시작한다", () => {
+  it("내구성을 빼면 주 능력치가 가장 높게 시작한다", () => {
     const state = createGame("focus", { ...BATTER, archetype: "power" });
-    const attributes = state.player.attributes as Record<string, number>;
-    expect(Math.max(...Object.values(attributes))).toBe(attributes.power);
+    const { durability, ...skills } = state.player.attributes as Record<string, number>;
+    expect(Math.max(...Object.values(skills))).toBe(skills.power);
+    expect(durability).toBeGreaterThan(skills.power);
   });
 });

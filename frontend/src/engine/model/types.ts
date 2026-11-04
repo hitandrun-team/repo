@@ -136,6 +136,20 @@ export type SeasonProgress = SplitLines & {
   gamesMissed: number;
 };
 
+// 경기 하나의 기록. 진행 화면에서 보여 주는 용도라 세이브에는 넣지 않는다 (구간 합계만 저장한다)
+export type GameLogEntry = SplitGame & {
+  // 시즌 몇 번째 경기인지 (1부터)
+  gameNumber: number;
+  split: Split;
+  teamWon: boolean;
+  // 부상으로 빠진 경기
+  missed: boolean;
+  // 이 경기에서 다쳤다면 그 부상
+  injury: InjuryRecord | null;
+};
+
+type SplitGame = { batting?: BattingLine; pitching?: PitchingLine };
+
 export type PendingDecision = "retirement" | null;
 
 // 엔진의 현재 상태 전체. 로컬 세이브와 서버의 career_saves.snapshot에 그대로 들어간다.

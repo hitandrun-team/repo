@@ -13,7 +13,7 @@ import {
   slg,
   whip,
 } from "@/lib/stats";
-import styles from "./preview.module.css";
+import styles from "@/components/game.module.css";
 
 type Row = SplitLines & {
   key: string;

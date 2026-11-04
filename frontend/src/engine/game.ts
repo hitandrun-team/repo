@@ -2,7 +2,7 @@ import { PRO_TEAMS } from "@/content/teams";
 import { AGING, ECONOMY, INITIAL_STATUS, POSTSEASON, TRAINING } from "@/content/tuning";
 import { EngineError } from "./errors";
 import { ENGINE_VERSION, FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RULES_VERSION, START_AGE } from "./model/rules";
-import type { Action, CreationInput, GameState } from "./model/types";
+import type { Action, CreationInput, GameLogEntry, GameState } from "./model/types";
 import { calculateOvr } from "./player/attributes";
 import { createPlayer, validateCreationInput } from "./player/createPlayer";
 import { train } from "./progression/training";
@@ -64,22 +64,22 @@ export function createGame(seed: string, input: CreationInput): GameState {
 
 // 허브에서 다음으로 넘어가면 그 사이의 진행 단계 경기를 한 번에 치른다.
 // 스프링캠프 → (전반기 72경기) → 올스타 브레이크 → (후반기 72경기, 포스트시즌) → 시즌 결산 → 다음 시즌
-function advance(draft: GameState, rng: Rng): void {
+function advance(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
   if (draft.pendingDecision === "retirement") {
     throw new EngineError("은퇴 권고에 먼저 답해 주세요.");
   }
   switch (draft.phase) {
     case "preseason":
-      playSplit(draft, "first_half", GAMES_PER_HALF, rng);
+      playSplit(draft, "first_half", GAMES_PER_HALF, rng, log);
       draft.status = statusAtAllstar(draft.status);
       draft.phase = "allstar";
       draft.trainingsLeft = TRAINING.perHub;
       draft.specialTrainingsLeft = TRAINING.specialAtAllstar;
       return;
     case "allstar":
-      playSplit(draft, "second_half", GAMES_PER_HALF, rng);
+      playSplit(draft, "second_half", GAMES_PER_HALF, rng, log);
       draft.season.postseason = qualifiesForPostseason(draft);
-      if (draft.season.postseason) playSplit(draft, "postseason", POSTSEASON.games, rng);
+      if (draft.season.postseason) playSplit(draft, "postseason", POSTSEASON.games, rng, log);
       finishSeason(draft);
       draft.phase = "wrap_up";
       draft.trainingsLeft = 0;
@@ -113,13 +113,15 @@ function decideRetirement(draft: GameState, wantsToRetire: boolean): void {
   draft.pendingDecision = null;
 }
 
-export function step(state: GameState, action: Action): GameState {
+// step과 같고, 이번 행동으로 치른 경기별 기록도 함께 돌려준다. 진행 화면에서 쓴다
+export function stepWithLog(state: GameState, action: Action): { state: GameState; log: GameLogEntry[] } {
   if (state.careerStatus === "retired") {
     throw new EngineError("은퇴한 커리어는 더 진행할 수 없습니다.");
   }
   // 원본은 건드리지 않고 복사본(draft)을 고친 뒤 돌려준다
   const draft = structuredClone(state);
   const rng = createRng(state.rngState);
+  const log: GameLogEntry[] = [];
 
   switch (action.type) {
     case "train":
@@ -129,7 +131,7 @@ export function step(state: GameState, action: Action): GameState {
       train(draft, action.attribute, rng, true);
       break;
     case "advance":
-      advance(draft, rng);
+      advance(draft, rng, log);
       break;
     case "retirement_decision":
       decideRetirement(draft, action.retire);
@@ -137,7 +139,11 @@ export function step(state: GameState, action: Action): GameState {
   }
 
   draft.rngState = rng.state;
-  return draft;
+  return { state: draft, log };
+}
+
+export function step(state: GameState, action: Action): GameState {
+  return stepWithLog(state, action).state;
 }
 
 // 시드와 선택 기록만으로 커리어를 처음부터 다시 만든다 (버그 재현, 세이브 검사)

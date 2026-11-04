@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { RETIRE_REASON_LABELS } from "@/content/labels";
 import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, type Action, type GameState } from "@/engine";
-import styles from "./preview.module.css";
+import styles from "@/components/game.module.css";
 
 type Props = {
   game: GameState;
@@ -30,6 +31,11 @@ export function PhaseActions({ game, onAct, onAuto }: Props) {
           {game.retireReason ? RETIRE_REASON_LABELS[game.retireReason] : "은퇴"} · 만 {game.age}세 ·{" "}
           {game.history.length}시즌
         </p>
+        <div className={styles.actions}>
+          <Link href="/career" className={styles.primaryLink}>
+            커리어 요약 보기
+          </Link>
+        </div>
       </section>
     );
   }
@@ -71,10 +77,10 @@ export function PhaseActions({ game, onAct, onAuto }: Props) {
           {advanceLabel(game)}
         </button>
         <button type="button" onClick={() => onAuto("wrap_up")}>
-          시즌 결산까지 자동 진행
+          결산까지 자동
         </button>
         <button type="button" onClick={() => onAuto("decision")}>
-          은퇴 권고까지 자동 진행
+          은퇴 권고까지 자동
         </button>
       </div>
     </section>
