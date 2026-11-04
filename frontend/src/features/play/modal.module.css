@@ -1,0 +1,259 @@
+.dialog {
+  margin: auto;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 내용이 길면 칸이 줄어드는 대신 팝업 전체가 스크롤된다 */
+.dialog > * {
+  flex-shrink: 0;
+}
+
+.dialog::backdrop {
+  background: var(--overlay);
+}
+
+.title {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.track {
+  height: 10px;
+  background: var(--surface-muted);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.1s linear;
+}
+
+.progress {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 사건이 쌓여도 팝업 크기가 크게 흔들리지 않게 최소 높이를 둔다. 긴 문구는 잘리지 않고 줄을 바꾼다 */
+.highlights {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 172px;
+}
+
+.highlights li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.highlights li span {
+  flex-shrink: 0;
+  width: 44px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.waiting {
+  color: var(--text-muted);
+}
+
+.normal {
+  background: var(--surface-muted);
+}
+
+.special {
+  background: var(--sub-soft);
+  color: var(--sub-strong);
+  font-weight: 600;
+}
+
+.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.highlights .special span,
+.highlights .danger span {
+  color: inherit;
+  font-weight: 400;
+}
+
+/* 팀 순위 */
+.rank {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank strong {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.rank span {
+  color: var(--text-muted);
+}
+
+.rank .tag {
+  margin-left: auto;
+  font-weight: 600;
+  color: inherit;
+}
+
+.rankAccent {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.rankSpecial {
+  background: var(--sub-soft);
+  color: var(--sub-strong);
+}
+
+/* 이벤트 */
+.event {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 172px;
+  padding: 12px;
+  border: 1px solid var(--sub);
+  border-radius: 8px;
+  background: var(--sub-soft);
+}
+
+.event h3 {
+  font-size: 16px;
+}
+
+.event p {
+  font-size: 14px;
+}
+
+.eventTag {
+  font-size: 12px;
+  color: var(--sub-strong);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
+}
+
+.options button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: auto;
+  min-height: 56px;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.options small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* 시즌 결산 */
+.overline {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.awards {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.awards li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--sub-soft);
+  color: var(--sub-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.awards span {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.money {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 14px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.subtitle {
+  font-size: 15px;
+}
+
+/* 표가 길어도 스크롤 없이 닫을 수 있게 팝업 아래에 붙인다 */
+.stickyActions {
+  position: sticky;
+  bottom: -20px;
+  margin: 0 -20px -20px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.dialog .teamName {
+  text-align: left;
+}
+
+.cutLine td,
+.cutLine th {
+  border-bottom: 2px solid var(--accent);
+}
+
+@media (max-width: 560px) {
+  .options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

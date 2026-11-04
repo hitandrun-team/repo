@@ -13,12 +13,12 @@ import {
   type GameState,
 } from "@/engine";
 import { effectiveFatigue, injuryChance } from "@/engine/progression/injury";
-import { BATTER, RELIEVER, STARTER, playCareer, playToWrapUp } from "./helpers";
+import { BATTER, RELIEVER, STARTER, advance, playCareer, playToWrapUp } from "./helpers";
 
 // 한 시즌을 치른다. train이 false면 훈련을 쓰지 않는다
 function season(seed: string, input: CreationInput, train: boolean): GameState {
   let state = createGame(seed, input);
-  while (state.phase !== "wrap_up") state = step(state, train ? suggestAction(state) : { type: "advance" });
+  while (state.phase !== "wrap_up") state = train ? step(state, suggestAction(state)) : advance(state);
   return state;
 }
 
@@ -107,13 +107,13 @@ describe("부상과 결장", () => {
   });
 
   it("시즌이 끝나면 시즌 아웃으로 기록하고, 다음 시즌으로 넘기지 않는다", () => {
-    const allstar = step(createGame("season-out", BATTER), { type: "advance" });
+    const allstar = advance(createGame("season-out", BATTER));
     const hurt: GameState = {
       ...allstar,
       injury: { code: "knee_ligament", gamesLeft: 100 },
       season: { ...allstar.season, injuries: [{ code: "knee_ligament", gameNumber: 72, games: 100 }] },
     };
-    const wrapUp = step(hurt, { type: "advance" });
+    const wrapUp = advance(hurt);
     const record = wrapUp.history[0];
 
     expect(wrapUp.injury).toBeNull();

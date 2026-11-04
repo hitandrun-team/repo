@@ -1,8 +1,8 @@
 // 비율 지표 계산과 표시 형식 (FE.md 7.6).
 // DB와 엔진에는 횟수만 있고, 비율은 항상 이 함수들로 계산한다. 서버가 돌려주는 통산 횟수에도 같은 함수를 쓴다.
 
-import type { BattingLine, PitchingLine, SplitLines } from "@/engine";
-import { sumBattingLines, sumPitchingLines } from "@/engine";
+import { sumBattingLines, sumPitchingLines } from "@/engine/model/lines";
+import type { BattingLine, PitchingLine, SplitLines } from "@/engine/model/types";
 
 // 분모가 0이면 null. 화면에는 "-"로 보인다.
 function ratio(numerator: number, denominator: number): number | null {

@@ -67,7 +67,10 @@ describe("게임 화면 상태", () => {
     const trained = gameReducer(created, { type: "act", action: { type: "train", attribute: "contact" } });
     expect(trained.playback).toBeNull();
 
-    const played = gameReducer(trained, { type: "act", action: { type: "advance" } });
+    let played = gameReducer(trained, { type: "act", action: { type: "advance" } });
+    while (played.game?.pendingEvent) {
+      played = gameReducer(played, { type: "act", action: { type: "event_choice", option: 0 } });
+    }
     expect(played.playback?.log).toHaveLength(72);
     expect(played.playback?.before).toBe(trained.game);
     expect(played.game?.phase).toBe("allstar");
@@ -75,7 +78,26 @@ describe("게임 화면 상태", () => {
     expect(gameReducer(played, { type: "playback_end" }).playback).toBeNull();
   });
 
-  it("자동 진행은 팝업 없이 바로 끝난다", () => {
+  it("이벤트에 답해도 팝업이 이어지고, 시작 전 상태와 ▲ 기준을 유지한다", () => {
+    for (let i = 0; i < 200; i++) {
+      const created = run([
+        { type: "edit", input: { name: "시험선수" } },
+        { type: "create", seed: `popup-event-${i}` },
+      ]);
+      const paused = gameReducer(created, { type: "act", action: { type: "advance" } });
+      if (!paused.game?.pendingEvent) continue;
+
+      const count = paused.playback?.log.length ?? 0;
+      const resumed = gameReducer(paused, { type: "act", action: { type: "event_choice", option: 0 } });
+      expect(resumed.playback?.before).toBe(created.game);
+      expect(resumed.playback?.log.length).toBeGreaterThan(count);
+      expect(resumed.changeFrom).toBe(paused.changeFrom);
+      return;
+    }
+    throw new Error("이벤트를 찾지 못했습니다.");
+  });
+
+  it("자동 진행은 경기 팝업 없이 바로 시즌 결산 팝업을 띄운다", () => {
     const state = run([
       { type: "edit", input: { name: "시험선수" } },
       { type: "create", seed: "auto-no-popup" },
@@ -83,6 +105,34 @@ describe("게임 화면 상태", () => {
     ]);
     expect(state.game?.phase).toBe("wrap_up");
     expect(state.playback).toBeNull();
+    expect(state.seasonSummary).toBe(true);
+    expect(gameReducer(state, { type: "summary_close" }).seasonSummary).toBe(false);
+  });
+
+  it("후반기 팝업을 닫으면 시즌 결산 팝업이 뜨고, 전반기 뒤에는 뜨지 않는다", () => {
+    let state = run([
+      { type: "edit", input: { name: "시험선수" } },
+      { type: "create", seed: "summary" },
+    ]);
+    const play = () => {
+      state = gameReducer(state, { type: "act", action: { type: "advance" } });
+      while (state.game?.pendingEvent) {
+        state = gameReducer(state, { type: "act", action: { type: "event_choice", option: 0 } });
+      }
+      state = gameReducer(state, { type: "playback_end" });
+    };
+
+    play();
+    expect(state.game?.phase).toBe("allstar");
+    expect(state.seasonSummary).toBe(false);
+
+    play();
+    expect(state.game?.phase).toBe("wrap_up");
+    expect(state.seasonSummary).toBe(true);
+
+    state = gameReducer(state, { type: "act", action: { type: "advance" } });
+    expect(state.game?.phase).toBe("preseason");
+    expect(state.seasonSummary).toBe(false);
   });
 
   it("은퇴 권고까지 자동 진행하면 만 40세 결산에서 멈춘다", () => {

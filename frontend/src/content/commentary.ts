@@ -17,6 +17,7 @@ export const COMMENTARY = {
   postseasonStart: "포스트시즌 시작",
   injury: "{name} · {count}경기 결장",
   comeback: "부상에서 복귀",
+  firstPlace: "리그 1위 등극",
 };
 
 export function fillCommentary(template: string, values: Record<string, string | number>): string {

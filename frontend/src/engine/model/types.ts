@@ -1,4 +1,5 @@
 import type {
+  Attribute,
   BatterArchetype,
   BatterAttribute,
   BatterPosition,
@@ -96,6 +97,29 @@ export type SplitLines = {
 
 export type TeamRecord = { wins: number; losses: number };
 
+// 리그 순위표 한 줄. strength는 이번 시즌 구단 전력이고, 다른 구단끼리의 승부에만 쓴다 (GAME_RULES 5.3)
+export type Standing = TeamRecord & { teamCode: string; strength: number };
+
+// 지금 순위. gap은 비교 대상(target위) 구단과의 경기 차다
+export type RankStatus = { rank: number; target: number; gap: number };
+
+// 아이템·이벤트·수상이 함께 쓰는 효과 형식 (FE.md 8장)
+export type Effect = {
+  // 능력치 성장량. 훈련처럼 나이와 잠재력에 따라 줄어든다. 음수는 그대로 깎인다
+  attributes?: Partial<Record<Attribute, number>>;
+  // 아키타입의 주 능력치 성장량. 타자와 투수가 함께 쓰는 이벤트에 쓴다
+  focus?: number;
+  status?: Partial<Status>;
+  money?: number;
+  trainings?: number;
+};
+
+// 지금 답을 기다리는 이벤트. gameNumber는 시즌 몇 번째 경기 뒤에 일어났는지 (1부터)
+export type PendingEvent = { code: string; gameNumber: number };
+
+// 답을 마친 이벤트. option은 고른 선택지의 순서다
+export type EventRecord = PendingEvent & { option: number; success: boolean };
+
 // 시즌 기록에 남는 부상. gameNumber는 시즌 몇 번째 경기에서 다쳤는지 (1부터), games는 실제로 빠진 경기 수.
 // seasonEnding은 치료가 끝나기 전에 시즌이 끝났다는 표시다 (시즌 아웃)
 export type InjuryRecord = { code: string; gameNumber: number; games: number; seasonEnding?: boolean };
@@ -121,9 +145,14 @@ export type SeasonRecord = SplitLines & {
   ovrEnd: number;
   team: TeamRecord;
   postseason: boolean;
+  // 정규시즌 최종 순위. 세이브 형식 v1에서 넘어온 시즌은 모른다
+  rank: number | null;
   salary: number;
   injuries: InjuryRecord[];
   gamesMissed: number;
+  // 받은 상과 산 아이템의 코드
+  awards: string[];
+  items: string[];
 };
 
 // 진행 중인 시즌
@@ -134,6 +163,9 @@ export type SeasonProgress = SplitLines & {
   rotationSlot: number;
   injuries: InjuryRecord[];
   gamesMissed: number;
+  standings: Standing[];
+  events: EventRecord[];
+  items: string[];
 };
 
 // 경기 하나의 기록. 진행 화면에서 보여 주는 용도라 세이브에는 넣지 않는다 (구간 합계만 저장한다)
@@ -146,6 +178,8 @@ export type GameLogEntry = SplitGame & {
   missed: boolean;
   // 이 경기에서 다쳤다면 그 부상
   injury: InjuryRecord | null;
+  // 이 경기가 끝난 뒤의 팀 순위
+  rank: RankStatus;
 };
 
 type SplitGame = { batting?: BattingLine; pitching?: PitchingLine };
@@ -183,6 +217,8 @@ export type GameState = {
   specialTrainingsLeft: number;
   retirementRefusals: number;
   pendingDecision: PendingDecision;
+  // 이벤트에 답할 때까지 경기가 멈춘다. 이때 phase는 first_half 또는 second_half다
+  pendingEvent: PendingEvent | null;
 
   season: SeasonProgress;
   history: SeasonRecord[];
@@ -194,5 +230,7 @@ export type TrainingTarget = BatterAttribute | PitcherAttribute;
 export type Action =
   | { type: "train"; attribute: TrainingTarget }
   | { type: "special_training"; attribute: TrainingTarget }
+  | { type: "buy_item"; item: string }
   | { type: "advance" }
+  | { type: "event_choice"; option: number }
   | { type: "retirement_decision"; retire: boolean };

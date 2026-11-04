@@ -22,6 +22,7 @@ type Row = SplitLines & {
   level: Level | null;
   ovr: number | null;
   team: TeamRecord | null;
+  rank: number | null;
   postseason: boolean;
   salary: number | null;
   gamesMissed: number;
@@ -44,6 +45,7 @@ function rowsOf(game: GameState): Row[] {
       age: game.age,
       level: game.level,
       ovr: game.ovr,
+      rank: null,
       salary: null,
       current: true,
     });
@@ -65,6 +67,7 @@ export function SeasonTable({ game }: { game: GameState }) {
     level: null,
     ovr: null,
     team: null,
+    rank: null,
     postseason: false,
     salary: null,
     gamesMissed: rows.reduce((sum, row) => sum + row.gamesMissed, 0),
@@ -84,6 +87,7 @@ export function SeasonTable({ game }: { game: GameState }) {
               <th>소속</th>
               <th>OVR</th>
               <th>팀</th>
+              <th>순위</th>
               <th>경기</th>
               <th>결장</th>
               {isBatter ? (
@@ -124,6 +128,7 @@ export function SeasonTable({ game }: { game: GameState }) {
                     {row.team ? `${row.team.wins}-${row.team.losses}` : ""}
                     {row.postseason && <span className={styles.ps}>PS</span>}
                   </td>
+                  <td>{row.rank ? `${row.rank}위` : ""}</td>
                   <td>{isBatter ? b.games : p.games}</td>
                   <td>{row.gamesMissed}</td>
                   {isBatter ? (

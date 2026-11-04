@@ -3,6 +3,7 @@
 import { EmptyCareer } from "@/components/EmptyCareer";
 import { StatCards } from "@/components/StatCards";
 import styles from "@/components/game.module.css";
+import { findAward } from "@/content/awards";
 import { findInjuryName } from "@/content/injuries";
 import { POSITION_LABELS, RETIRE_REASON_LABELS } from "@/content/labels";
 import { findTeam } from "@/content/teams";
@@ -19,6 +20,7 @@ function Totals({ game }: { game: GameState }) {
   const missed = history.reduce((sum, season) => sum + season.gamesMissed, 0);
   const earnings = history.reduce((sum, season) => sum + season.salary, 0);
   const bestOvr = Math.max(...history.map((season) => season.ovrEnd));
+  const awards = history.reduce((sum, season) => sum + season.awards.length, 0);
 
   return (
     <section className={styles.card}>
@@ -37,8 +39,37 @@ function Totals({ game }: { game: GameState }) {
         </>
       )}
       <p className={styles.money}>
-        {history.length}시즌 · 최고 OVR {bestOvr} · 통산 연봉 {formatSalary(earnings)} · 부상 {injuries}회, {missed}경기 결장
+        {history.length}시즌 · 최고 OVR {bestOvr} · 통산 연봉 {formatSalary(earnings)} · 수상 {awards}회 · 부상 {injuries}회,{" "}
+        {missed}경기 결장
       </p>
+    </section>
+  );
+}
+
+// 같은 상은 묶어서 몇 번, 어느 해에 받았는지 보여 준다
+function AwardHistory({ game }: { game: GameState }) {
+  const years = new Map<string, number[]>();
+  for (const season of game.history) {
+    for (const code of season.awards) {
+      const name = findAward(code)?.name ?? code;
+      years.set(name, [...(years.get(name) ?? []), season.year]);
+    }
+  }
+  if (years.size === 0) return null;
+
+  return (
+    <section className={styles.card}>
+      <h2 className={styles.sectionTitle}>수상 이력</h2>
+      <ul className={styles.awards}>
+        {[...years].map(([name, list]) => (
+          <li key={name}>
+            <strong>
+              {name} {list.length}회
+            </strong>
+            <span>{list.join(", ")}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -105,6 +136,7 @@ export function CareerScreen() {
         <p className={styles.hint}>첫 시즌이 끝나면 통산 기록이 쌓여요.</p>
       )}
       <SeasonTable game={game} />
+      <AwardHistory game={game} />
       <InjuryHistory game={game} />
     </>
   );

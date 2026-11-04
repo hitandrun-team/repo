@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createGame, step, type Action, type GameState } from "@/engine";
+import { createGame, step, type Action, type GameLogEntry, type GameState } from "@/engine";
 import { INITIAL_STORE, gameReducer } from "@/store/gameReducer";
 import { SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
 import { createSave, parseSave, type SaveFile } from "@/storage/saveFile";
 import { MAX_SAVE_BYTES, exportSave, importSave } from "@/storage/transfer";
-import { BATTER, RELIEVER, STARTER, nextAction, playCareer, playToWrapUp } from "../engine/helpers";
+import { BATTER, RELIEVER, STARTER, advance, nextAction, playCareer, playToWrapUp } from "../engine/helpers";
 
 function memoryStorage(): SaveStorage & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -44,7 +44,7 @@ function parseEdited(edit: (raw: any) => void) { // eslint-disable-line @typescr
 // 올스타 브레이크를 넘겨서 치료 중인 상태
 function injuredAtAllstar(): GameState {
   for (let i = 0; i < 500; i++) {
-    const state = step(createGame(`allstar-injury-${i}`, BATTER), { type: "advance" });
+    const state = advance(createGame(`allstar-injury-${i}`, BATTER));
     if (state.injury) return state;
   }
   throw new Error("치료 중인 상태를 찾지 못했습니다.");
@@ -156,6 +156,82 @@ describe("세이브 검사 (FE.md 9장)", () => {
       expect(result.save).not.toHaveProperty("evil");
       expect(result.save.state).not.toHaveProperty("evil");
     }
+  });
+});
+
+describe("옛 세이브 (형식 v1)", () => {
+  // v2에서 생긴 칸을 지워 v1 세이브를 만든다
+  function saveV1(): string {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 1;
+    delete raw.state.pendingEvent;
+    for (const key of ["standings", "events", "items"]) delete raw.state.season[key];
+    for (const season of raw.state.history) {
+      for (const key of ["rank", "awards", "items"]) delete season[key];
+    }
+    return JSON.stringify(raw);
+  }
+
+  it("v1 세이브를 불러오면 지금 형식으로 바꾼다", () => {
+    const result = parseSave(saveV1());
+    if (!result.ok) throw new Error(result.message);
+
+    const { state } = result.save;
+    expect(result.save.saveVersion).toBe(2);
+    expect(state.pendingEvent).toBeNull();
+    expect(state.history[0]).toMatchObject({ rank: null, awards: [], items: [] });
+    const mine = state.season.standings.find((row) => row.teamCode === state.teamCode);
+    expect(mine).toMatchObject(state.season.team);
+  });
+
+  it("바꾼 세이브로 다음 시즌을 이어 할 수 있다", () => {
+    const result = parseSave(saveV1());
+    if (!result.ok) throw new Error(result.message);
+    expect(playToWrapUp(advance(result.save.state)).history).toHaveLength(2);
+  });
+});
+
+describe("이벤트와 아이템이 들어간 세이브", () => {
+  function waitingForEvent(): GameState {
+    for (let i = 0; i < 200; i++) {
+      const state = step(createGame(`save-event-${i}`, BATTER), { type: "advance" });
+      if (state.pendingEvent) return state;
+    }
+    throw new Error("이벤트를 찾지 못했습니다.");
+  }
+
+  it("이벤트에 답하기 전에 저장해도 그대로 불러와 이어 간다", () => {
+    const state = waitingForEvent();
+    const parsed = parseSave(JSON.stringify(createSave(BATTER, [{ type: "advance" }], state)));
+    if (!parsed.ok) throw new Error(parsed.message);
+
+    expect(parsed.save.state.pendingEvent).toEqual(state.pendingEvent);
+    const next = step(parsed.save.state, { type: "event_choice", option: 0 });
+    expect(next).toEqual(step(state, { type: "event_choice", option: 0 }));
+  });
+
+  it("불러오면 답을 기다리던 이벤트를 다시 띄운다", () => {
+    const state = waitingForEvent();
+    const save = createSave(BATTER, [{ type: "advance" }], state);
+    const restored = gameReducer(INITIAL_STORE, { type: "restore", save });
+    expect(restored.playback).toEqual({ before: state, log: [] satisfies GameLogEntry[] });
+  });
+
+  it("없는 이벤트를 기다리는 세이브를 막는다", () => {
+    const raw = JSON.parse(JSON.stringify(createSave(BATTER, [], waitingForEvent())));
+    raw.state.pendingEvent.code = "no_such_event";
+    expect(parseSave(JSON.stringify(raw)).ok).toBe(false);
+  });
+
+  it("순위표 줄 수가 맞지 않는 세이브를 막는다", () => {
+    expect(parseEdited((raw) => raw.state.season.standings.pop()).ok).toBe(false);
+  });
+
+  it("아이템 구매와 이벤트 선택도 선택 기록으로 저장된다", () => {
+    const actions: Action[] = [{ type: "buy_item", item: "vitamin_pack" }, { type: "event_choice", option: 1 }];
+    const parsed = parseSave(JSON.stringify(createSave(BATTER, actions, createGame("save-actions", BATTER))));
+    if (!parsed.ok) throw new Error(parsed.message);
+    expect(parsed.save.actions).toEqual(actions);
   });
 });
 

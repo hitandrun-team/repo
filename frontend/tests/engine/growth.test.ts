@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AGING, ATTRIBUTE, GROWTH, TRAINING } from "@/content/tuning";
 import { createGame, getAttribute, step, type GameState } from "@/engine";
 import { ageMultiplier, developmentLimit, limitMultiplier, potentialMultiplier } from "@/engine/progression/growth";
-import { BATTER, fixedFirstTeamPlayer, playCareer } from "./helpers";
+import { BATTER, advance, fixedFirstTeamPlayer, playCareer } from "./helpers";
 
 type Career = { potential: string; peak: number; peakAge: number; at40: number };
 
@@ -14,7 +14,7 @@ function careers(count: number, train: boolean): Career[] {
       state = playCareer(state);
     } else {
       while (state.careerStatus === "active") {
-        state = step(state, state.pendingDecision ? { type: "retirement_decision", retire: false } : { type: "advance" });
+        state = state.pendingDecision ? step(state, { type: "retirement_decision", retire: false }) : advance(state);
       }
     }
     const best = state.history.reduce((a, b) => (b.ovrEnd > a.ovrEnd ? b : a));
@@ -83,7 +83,7 @@ describe("나이별 성장 기준선", () => {
     for (let i = 0; i < 200; i++) {
       let state = createGame(`pump-${i}`, BATTER);
       state = step(step(state, { type: "train", attribute: "contact" }), { type: "train", attribute: "contact" });
-      state = step(state, { type: "advance" });
+      state = advance(state);
       state = step(step(state, { type: "train", attribute: "contact" }), { type: "train", attribute: "contact" });
       state = step(state, { type: "special_training", attribute: "contact" });
       expect(getAttribute(state.player, "contact")).toBeLessThanOrEqual(70);
