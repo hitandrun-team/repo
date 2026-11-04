@@ -107,6 +107,10 @@ export function simulateBattingGame(rng: Rng, attrs: Attrs, league: number): Bat
   }
 
   // 팀 득점 = 동료들이 만든 득점 + 이 선수의 타점
-  const score = breakTie(rng, poisson(rng, SIM.runsPerGame - 0.6) + line.rbi, poisson(rng, SIM.runsPerGame));
+  const score = breakTie(
+    rng,
+    poisson(rng, SIM.runsPerGame - SIM.averageBatterRbi) + line.rbi,
+    poisson(rng, SIM.runsPerGame),
+  );
   return { line, ...score };
 }

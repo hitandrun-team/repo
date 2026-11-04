@@ -24,6 +24,7 @@ type Row = SplitLines & {
   team: TeamRecord | null;
   postseason: boolean;
   salary: number | null;
+  gamesMissed: number;
   current?: boolean;
 };
 
@@ -66,6 +67,7 @@ export function SeasonTable({ game }: { game: GameState }) {
     team: null,
     postseason: false,
     salary: null,
+    gamesMissed: rows.reduce((sum, row) => sum + row.gamesMissed, 0),
     batting: { first_half: sumBattingLines(rows.map(regularBatting)) },
     pitching: { first_half: sumPitchingLines(rows.map(regularPitching)) },
   };
@@ -83,6 +85,7 @@ export function SeasonTable({ game }: { game: GameState }) {
               <th>OVR</th>
               <th>팀</th>
               <th>경기</th>
+              <th>결장</th>
               {isBatter ? (
                 <>
                   <th>타율</th>
@@ -122,6 +125,7 @@ export function SeasonTable({ game }: { game: GameState }) {
                     {row.postseason && <span className={styles.ps}>PS</span>}
                   </td>
                   <td>{isBatter ? b.games : p.games}</td>
+                  <td>{row.gamesMissed}</td>
                   {isBatter ? (
                     <>
                       <td>{formatRate(avg(b))}</td>

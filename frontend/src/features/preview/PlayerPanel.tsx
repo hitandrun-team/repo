@@ -8,6 +8,7 @@ import {
   STATUS_LABELS,
   THROWING_HAND_LABELS,
 } from "@/content/labels";
+import { findInjuryName } from "@/content/injuries";
 import { findTeam } from "@/content/teams";
 import {
   FATIGUE_PENALTY_FROM,
@@ -71,6 +72,11 @@ export function PlayerPanel({ game, changeFrom, onAct }: Props) {
               {LEVEL_LABELS[game.level]}
             </span>
             {postseasonConfirmed && <span className={styles.badgeSpecial}>가을야구</span>}
+            {game.injury && (
+              <span className={styles.badgeInjury}>
+                {findInjuryName(game.injury.code)} · {game.injury.gamesLeft}경기 남음
+              </span>
+            )}
           </div>
         </div>
         <div className={styles.ovr}>
@@ -119,17 +125,31 @@ export function PlayerPanel({ game, changeFrom, onAct }: Props) {
       <h3 className={styles.sectionTitle}>상태</h3>
       <ul className={styles.statusGrid}>
         {STATUS_KEYS.map((key) => {
-          // 피로도는 클수록 나쁜 지표다. 엔진이 경기력을 깎기 시작하는 값을 넘으면 경고한다
+          // 피로도는 클수록 나쁜 지표다. 이 값을 넘으면 경기력이 떨어지고 부상 확률도 빠르게 오른다
           const tired = key === "fatigue" && game.status.fatigue > FATIGUE_PENALTY_FROM;
           return (
             <li key={key} className={tired ? styles.statusWarn : undefined}>
               <span>{STATUS_LABELS[key]}</span>
               <strong>{Math.round(game.status[key])}</strong>
-              {tired && <small>경기력 저하</small>}
+              {tired && <small>부상 위험</small>}
             </li>
           );
         })}
       </ul>
+
+      {game.season.injuries.length > 0 && (
+        <ul className={styles.injuries} aria-label="이번 시즌 부상">
+          {game.season.injuries.map((injury) => (
+            <li key={injury.gameNumber}>
+              <strong>{findInjuryName(injury.code)}</strong>
+              <span>
+                {injury.gameNumber}번째 경기 · {injury.seasonEnding && "시즌 아웃 · "}
+                {injury.games}경기 결장
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <p className={styles.money}>보유 자금 {formatSalary(game.money)}</p>
     </section>

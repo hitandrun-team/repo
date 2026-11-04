@@ -1,10 +1,11 @@
 import { ECONOMY, FIRST_TEAM_OVR, POSTSEASON, SIM, TRAINING } from "@/content/tuning";
-import { simulateMatch } from "../match/matchSimulator";
+import { matchRole, simulateMatch, withoutPlayer } from "../match/matchSimulator";
 import { addBattingLines, addPitchingLines, emptyBattingLine, emptyPitchingLine } from "../model/lines";
 import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RETIREMENT_RECOMMEND_AGE } from "../model/rules";
 import type { Contract, GameState, SeasonProgress } from "../model/types";
 import type { Level, RetireReason, Split } from "../model/values";
 import { applyAging } from "../progression/aging";
+import { rollInjury } from "../progression/injury";
 import { intBetween, type Rng } from "../rng/rng";
 import { statusAfterGame, statusAtNewSeason } from "./status";
 
@@ -22,6 +23,8 @@ export function newSeasonProgress(rng: Rng): SeasonProgress {
     team: { wins: 0, losses: 0 },
     postseason: false,
     rotationSlot: intBetween(rng, 0, SIM.rotationSize - 1),
+    injuries: [],
+    gamesMissed: 0,
   };
 }
 
@@ -44,14 +47,18 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
   let pitching = emptyPitchingLine();
 
   for (let i = 0; i < games; i++) {
-    const result = simulateMatch(rng, {
-      player: draft.player,
-      status: draft.status,
-      level: draft.level,
-      ovr: draft.ovr,
-      gameNumber: SPLIT_START[split] + i,
-      rotationSlot: draft.season.rotationSlot,
-    });
+    const gameNumber = SPLIT_START[split] + i;
+    // 부상 중이면 결장한다. 기록은 남지 않고 피로만 회복된다 (GAME_RULES 5.2)
+    const result = draft.injury
+      ? withoutPlayer(rng)
+      : simulateMatch(rng, {
+          player: draft.player,
+          status: draft.status,
+          level: draft.level,
+          ovr: draft.ovr,
+          gameNumber,
+          rotationSlot: draft.season.rotationSlot,
+        });
     if (result.batting) batting = addBattingLines(batting, result.batting);
     if (result.pitching) pitching = addPitchingLines(pitching, result.pitching);
     if (split !== "postseason") {
@@ -59,6 +66,18 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
       else draft.season.team.losses++;
     }
     draft.status = statusAfterGame(rng, draft.status, result, draft.level);
+
+    if (draft.injury) {
+      draft.season.gamesMissed++;
+      draft.injury.gamesLeft--;
+      if (draft.injury.gamesLeft === 0) draft.injury = null;
+    } else if (result.appeared) {
+      const injury = rollInjury(rng, draft.player, draft.status.fatigue, matchRole(result), gameNumber + 1);
+      if (injury) {
+        draft.season.injuries.push(injury);
+        draft.injury = { code: injury.code, gamesLeft: injury.games };
+      }
+    }
   }
 
   if (draft.player.playerType === "batter") {
@@ -76,6 +95,14 @@ export function qualifiesForPostseason(state: GameState): boolean {
 
 // 시즌 결산 (GAME_RULES 2.3): 기록 정리, 연봉 정산, 은퇴 권고 확인
 export function finishSeason(draft: GameState): void {
+  // 치료가 안 끝났으면 시즌 아웃이다. 남은 기간은 비시즌에 회복한다 (임시 규칙)
+  if (draft.injury) {
+    const last = draft.season.injuries[draft.season.injuries.length - 1];
+    last.games -= draft.injury.gamesLeft;
+    last.seasonEnding = true;
+    draft.injury = null;
+  }
+
   const contract = currentContract(draft);
   draft.money += contract.salary;
   draft.history.push({
@@ -90,6 +117,8 @@ export function finishSeason(draft: GameState): void {
     salary: contract.salary,
     batting: draft.season.batting,
     pitching: draft.season.pitching,
+    injuries: draft.season.injuries,
+    gamesMissed: draft.season.gamesMissed,
   });
 
   const nextAge = draft.age + 1;

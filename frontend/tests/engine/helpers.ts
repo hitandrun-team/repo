@@ -1,4 +1,5 @@
-import { step, suggestAction, type Action, type CreationInput, type GameState } from "@/engine";
+import { createGame, step, suggestAction, type Action, type CreationInput, type GameState } from "@/engine";
+import { calculateOvr } from "@/engine/player/attributes";
 
 export const BATTER: CreationInput = {
   name: "김히트",
@@ -28,6 +29,23 @@ export const RELIEVER: CreationInput = {
 };
 
 export const nextAction = suggestAction;
+
+// 부상 없이 끝난 첫 시즌. 출전 수처럼 부상이 끼어들면 안 되는 검사에 쓴다
+export function healthySeason(input: CreationInput, seedPrefix: string): GameState {
+  for (let i = 0; i < 200; i++) {
+    const state = playToWrapUp(createGame(`${seedPrefix}-${i}`, input));
+    if (state.history[0].injuries.length === 0) return state;
+  }
+  throw new Error("부상 없는 시즌을 찾지 못했습니다.");
+}
+
+// 모든 능력치가 value인 1군 선수. 실력별 결과를 비교할 때 쓴다
+export function fixedFirstTeamPlayer(input: CreationInput, seed: string, value: number): GameState {
+  const base = createGame(seed, input);
+  const attributes = Object.fromEntries(Object.keys(base.player.attributes).map((key) => [key, value]));
+  const player = { ...base.player, attributes } as GameState["player"];
+  return { ...base, player, ovr: calculateOvr(player), level: "first_team" };
+}
 
 // 시즌 결산(wrap_up)까지 진행한다
 export function playToWrapUp(state: GameState, log: Action[] = []): GameState {
