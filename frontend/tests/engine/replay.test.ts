@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EngineError, createGame, replay, step, type Action } from "@/engine";
-import { BATTER, STARTER, playCareer, playToWrapUp } from "./helpers";
+import { BATTER, STARTER, advance, playCareer, playToWrapUp } from "./helpers";
 
 describe("결정성: 시드 + 선택 기록 → 같은 결과", () => {
   it("선택 기록만으로 커리어 전체를 똑같이 다시 만든다", () => {
@@ -43,7 +43,7 @@ describe("할 수 없는 행동은 막는다", () => {
     expect(() => step(state, { type: "special_training", attribute: "contact" })).toThrow(EngineError);
     expect(() => step(state, { type: "train", attribute: "velocity" })).toThrow(EngineError);
 
-    const allstar = step(state, { type: "advance" });
+    const allstar = advance(state);
     expect(allstar.phase).toBe("allstar");
     expect(() => step(allstar, { type: "special_training", attribute: "contact" })).not.toThrow();
   });

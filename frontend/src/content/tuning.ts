@@ -193,10 +193,44 @@ export const ECONOMY = {
   salaryBaseOvr: 50,
 };
 
-// 포스트시즌 진출: 팀 승률이 이 값 이상이면 진출 (임시 규칙, FE.md 💬G6)
+// 포스트시즌 진출: 정규시즌 이 순위 안에 들면 진출 (임시 규칙, FE.md 💬G6)
 export const POSTSEASON = {
-  minWinPct: 0.5,
+  teams: 5,
   games: 5,
+};
+
+// 진행 팝업의 기록 카드 강조 기준. good은 청록, great는 브론즈로 보인다. great는 수상 기준과 맞췄다
+export const STAT_GOALS: Record<string, { good: number; great: number; lowerIsBetter?: boolean }> = {
+  타율: { good: 0.3, great: 0.35 },
+  안타: { good: 150, great: 185 },
+  홈런: { good: 20, great: 30 },
+  타점: { good: 80, great: 100 },
+  도루: { good: 20, great: 55 },
+  승: { good: 12, great: 23 },
+  평균자책점: { good: 3, great: 2.1, lowerIsBetter: true },
+  탈삼진: { good: 120, great: 220 },
+  세이브: { good: 15, great: 23 },
+  홀드: { good: 8, great: 12 },
+};
+
+// 비율 기록은 표본이 작으면 쉽게 튄다. 타수·아웃 수가 이만큼 쌓여야 강조한다
+export const STAT_GOAL_MINIMUMS = { ab: 100, outs: 90 };
+
+// 리그 순위표. 구단 전력은 시즌마다 이 범위에서 새로 뽑는다. 전력 0.05 차이면 승률이 0.05 벌어진다
+export const STANDINGS = {
+  maxStrengthPercent: 8,
+};
+
+// GAME_RULES 6. 이벤트 빈도는 TBD다. 시즌당 2번 안팎이 목표
+export const EVENT_RULES = {
+  chancePerGame: 0.02,
+  minGap: 25,
+  maxPerSeason: 3,
+  // 관련 값이 기준보다 1 높으면 성공 확률이 이만큼 오른다
+  skillBase: 60,
+  skillPerPoint: 0.005,
+  minChance: 0.05,
+  maxChance: 0.95,
 };
 
 // 경기 시뮬레이션의 리그 평균 비율 (타석당). 능력치가 League OVR보다 높을수록 유리하게 조정된다

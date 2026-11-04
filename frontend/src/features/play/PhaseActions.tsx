@@ -23,6 +23,9 @@ function advanceLabel(game: GameState): string {
 }
 
 export function PhaseActions({ game, onAct, onAuto }: Props) {
+  // 이벤트에 답하기 전에는 진행 팝업이 화면을 막고 있다
+  if (game.pendingEvent) return null;
+
   if (game.careerStatus === "retired") {
     return (
       <section className={styles.notice}>

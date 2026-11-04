@@ -1,0 +1,27 @@
+// 효과 데이터를 화면에 보여 줄 문장으로 바꾼다. 예: "컨택 성장 +2 · 피로 +8"
+
+import { ATTRIBUTE_LABELS, STATUS_LABELS } from "@/content/labels";
+import { focusAttribute, type Attribute, type Effect, type Player, type StatusKey } from "@/engine";
+import { formatSalary } from "./stats";
+
+function signed(amount: number): string {
+  return amount > 0 ? `+${amount}` : `${amount}`;
+}
+
+function attributeText(attribute: Attribute, amount: number): string {
+  const name = ATTRIBUTE_LABELS[attribute];
+  return amount > 0 ? `${name} 성장 ${signed(amount)}` : `${name} ${signed(amount)}`;
+}
+
+export function describeEffect(effect: Effect, player: Player): string {
+  const parts = Object.entries(effect.attributes ?? {}).map(([attribute, amount]) =>
+    attributeText(attribute as Attribute, amount),
+  );
+  if (effect.focus) parts.push(attributeText(focusAttribute(player), effect.focus));
+  for (const [key, amount] of Object.entries(effect.status ?? {})) {
+    parts.push(`${STATUS_LABELS[key as StatusKey]} ${signed(amount)}`);
+  }
+  if (effect.money) parts.push(`자금 ${effect.money > 0 ? "+" : "-"}${formatSalary(Math.abs(effect.money))}`);
+  if (effect.trainings) parts.push(`훈련 ${signed(effect.trainings)}회`);
+  return parts.join(" · ");
+}

@@ -30,6 +30,23 @@ export const RELIEVER: CreationInput = {
 
 export const nextAction = suggestAction;
 
+// 이벤트가 남아 있으면 첫 번째 선택지로 답한다
+export function answerEvents(state: GameState, log: Action[] = []): GameState {
+  let current = state;
+  while (current.pendingEvent) {
+    const action: Action = { type: "event_choice", option: 0 };
+    log.push(action);
+    current = step(current, action);
+  }
+  return current;
+}
+
+// 다음 허브까지 진행한다. 도중에 나온 이벤트에는 첫 번째 선택지로 답한다
+export function advance(state: GameState, log: Action[] = []): GameState {
+  log.push({ type: "advance" });
+  return answerEvents(step(state, { type: "advance" }), log);
+}
+
 // 부상 없이 끝난 첫 시즌. 출전 수처럼 부상이 끼어들면 안 되는 검사에 쓴다
 export function healthySeason(input: CreationInput, seedPrefix: string): GameState {
   for (let i = 0; i < 200; i++) {

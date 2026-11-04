@@ -3,11 +3,25 @@
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { StatCards } from "@/components/StatCards";
 import styles from "@/components/game.module.css";
-import { SPLIT_LABELS } from "@/content/labels";
-import { sumBattingLines, sumPitchingLines, type GameLogEntry, type GameState } from "@/engine";
-import { buildHighlights } from "@/lib/highlights";
+import { findEvent } from "@/content/events";
+import { LEVEL_LABELS, SPLIT_LABELS } from "@/content/labels";
+import {
+  GAMES_PER_HALF,
+  eventChance,
+  rankStatus,
+  sumBattingLines,
+  sumPitchingLines,
+  type GameLogEntry,
+  type GameState,
+  type PendingEvent,
+  type RankStatus,
+  type Split,
+  type TeamRecord,
+} from "@/engine";
+import { battingTones, buildEventHighlights, buildHighlights, pitchingTones, rankTone } from "@/lib/highlights";
+import { regularBatting, regularPitching } from "@/lib/stats";
 import type { Playback } from "@/store/gameReducer";
-import modal from "./PlaybackModal.module.css";
+import modal from "./modal.module.css";
 
 // 경기 하나를 보여 주는 시간(밀리초)
 const NORMAL_DELAY = 90;
@@ -18,10 +32,12 @@ const BATTER_CARDS = ["타율", "안타", "홈런", "타점", "도루"];
 const STARTER_CARDS = ["승", "패", "평균자책점", "이닝", "탈삼진"];
 const RELIEVER_CARDS = ["세이브", "홀드", "평균자책점", "이닝", "탈삼진"];
 
-// 지금까지 치른 경기의 누적 기록. 정규시즌은 이전 구간부터 이어 가고, 포스트시즌은 따로 센다
+const RANK_CLASSES = { accent: modal.rankAccent, special: modal.rankSpecial };
+
+// 지금까지 치른 경기의 누적 기록. 정규시즌은 이전 경기부터 이어 가고, 포스트시즌은 따로 센다
 function totalsSoFar(before: GameState, log: GameLogEntry[], shown: number) {
   const played = log.slice(0, shown);
-  const inPostseason = log[Math.max(shown - 1, 0)].split === "postseason";
+  const inPostseason = log[Math.max(shown - 1, 0)]?.split === "postseason";
   const games = played.filter((game) => (game.split === "postseason") === inPostseason);
   const team = { ...before.season.team };
   for (const game of played) {
@@ -32,30 +48,88 @@ function totalsSoFar(before: GameState, log: GameLogEntry[], shown: number) {
   return {
     inPostseason,
     team,
-    batting: sumBattingLines([
-      inPostseason ? undefined : before.season.batting?.first_half,
-      ...games.map((game) => game.batting),
-    ]),
+    batting: sumBattingLines([inPostseason ? undefined : regularBatting(before.season), ...games.map((game) => game.batting)]),
     pitching: sumPitchingLines([
-      inPostseason ? undefined : before.season.pitching?.first_half,
+      inPostseason ? undefined : regularPitching(before.season),
       ...games.map((game) => game.pitching),
     ]),
   };
 }
 
-type Props = { playback: Playback; onClose: () => void };
+function gapText({ target, gap }: RankStatus): string {
+  return gap > 0 ? `${target}위와 ${gap}경기 차` : `${target}위와 승차 없음`;
+}
 
-// 경기를 치르는 동안 뜨는 팝업. 결과는 이미 저장돼 있고, 경기별 기록을 차례로 보여 주기만 한다
-export function PlaybackModal({ playback, onClose }: Props) {
+type RankRowProps = { status: RankStatus; team: TeamRecord; game: GameState; inPostseason: boolean };
+
+// 팀 순위와 가을야구 경쟁 상황
+function RankRow({ status, team, game, inPostseason }: RankRowProps) {
+  const tone = rankTone(status.rank, game.level);
+  const started = team.wins + team.losses > 0;
+  const tag = status.rank === 1 ? "선두" : tone ? "가을야구권" : null;
+
+  return (
+    <p className={`${modal.rank} ${tone ? RANK_CLASSES[tone] : ""}`}>
+      <strong>{started ? `${status.rank}위` : "개막"}</strong>
+      <span>
+        {LEVEL_LABELS[game.level]} · {team.wins}승 {team.losses}패
+      </span>
+      {started && !inPostseason && <span>{gapText(status)}</span>}
+      {started && tag && !inPostseason && <span className={modal.tag}>{tag}</span>}
+      {inPostseason && <span className={modal.tag}>포스트시즌</span>}
+    </p>
+  );
+}
+
+type EventPanelProps = { game: GameState; event: PendingEvent; onChoose: (option: number) => void };
+
+function EventPanel({ game, event, onChoose }: EventPanelProps) {
+  const content = findEvent(event.code);
+  if (!content) return null;
+
+  return (
+    <section className={modal.event} aria-label="이벤트">
+      <span className={modal.eventTag}>{event.gameNumber}경기 뒤 이벤트</span>
+      <h3>{content.title}</h3>
+      <p>{content.text}</p>
+      <div className={modal.options}>
+        {content.options.map((option, index) => (
+          <button key={option.label} type="button" autoFocus={index === 0} onClick={() => onChoose(index)}>
+            {option.label}
+            <small>{option.chance === undefined ? "확정" : `성공 확률 ${Math.round(eventChance(option, game) * 100)}%`}</small>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+type Props = {
+  game: GameState;
+  playback: Playback;
+  onChoose: (option: number) => void;
+  onClose: () => void;
+};
+
+// 경기를 치르는 동안 뜨는 팝업. 결과는 이미 저장돼 있고, 경기별 기록을 차례로 보여 주기만 한다.
+// 이벤트가 나오면 그 경기에서 멈추고, 답하면 남은 경기가 log에 이어 붙는다
+export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   const { before, log } = playback;
   const dialog = useRef<HTMLDialogElement>(null);
   // 움직임을 줄이는 설정을 켠 사용자에게는 바로 결과를 보여 준다
-  const [shown, setShown] = useState(() =>
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ? log.length : 0,
-  );
+  const [reducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [counted, setCounted] = useState(0);
+  const [skipping, setSkipping] = useState(reducedMotion);
   const [fast, setFast] = useState(false);
-  const highlights = useMemo(() => buildHighlights(log, before), [log, before]);
+  const shown = skipping ? log.length : counted;
   const done = shown >= log.length;
+  const event = done ? game.pendingEvent : null;
+
+  const highlights = useMemo(
+    () =>
+      [...buildHighlights(log, before), ...buildEventHighlights(game, before)].sort((a, b) => a.gameNumber - b.gameNumber),
+    [log, before, game],
+  );
 
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -63,26 +137,48 @@ export function PlaybackModal({ playback, onClose }: Props) {
 
   useEffect(() => {
     if (done) return;
-    const timer = setTimeout(() => setShown((count) => count + 1), fast ? FAST_DELAY : NORMAL_DELAY);
+    const timer = setTimeout(() => setCounted((count) => count + 1), fast ? FAST_DELAY : NORMAL_DELAY);
     return () => clearTimeout(timer);
-  }, [shown, fast, done]);
+  }, [counted, fast, done]);
 
   const totals = totalsSoFar(before, log, shown);
-  const lastGame = shown > 0 ? log[shown - 1].gameNumber : 0;
+  const lastEntry = shown > 0 ? log[shown - 1] : undefined;
+  const status = lastEntry?.rank ?? rankStatus(before.season.standings, before.teamCode, before.level);
+
+  // 진행바는 이번 구간 안에서 몇 경기째인지 보여 준다. 후반기는 73경기부터 시작한다
+  const startsAtSecondHalf = before.phase === "allstar" || before.phase === "second_half";
+  const splitStart = startsAtSecondHalf ? GAMES_PER_HALF : 0;
+  const lastGame = lastEntry?.gameNumber ?? before.season.team.wins + before.season.team.losses;
+  const scheduled = log.length > 0 ? log[log.length - 1].gameNumber : lastGame;
+  const total = Math.max(GAMES_PER_HALF, scheduled - splitStart);
+  const progress = lastGame - splitStart;
+
   const recent = highlights
     .filter((highlight) => highlight.gameNumber <= lastGame)
     .slice(-VISIBLE_HIGHLIGHTS)
     .reverse();
 
-  const stage = SPLIT_LABELS[totals.inPostseason ? "postseason" : log[0].split];
+  const split: Split = totals.inPostseason ? "postseason" : startsAtSecondHalf ? "second_half" : "first_half";
   const isBatter = before.player.playerType === "batter";
   const cards = isBatter ? BATTER_CARDS : before.player.position === "SP" ? STARTER_CARDS : RELIEVER_CARDS;
 
-  // Esc를 누르면 진행 중에는 건너뛴다. 끝난 뒤에는 그대로 닫힌다
-  function handleCancel(event: SyntheticEvent) {
-    if (done) return;
-    event.preventDefault();
-    setShown(log.length);
+  function choose(option: number) {
+    setCounted(shown);
+    setSkipping(reducedMotion);
+    onChoose(option);
+  }
+
+  // Esc를 누르면 진행 중에는 건너뛴다. 이벤트는 답해야 하고, 끝난 뒤에는 그대로 닫힌다
+  function handleCancel(cancel: SyntheticEvent) {
+    if (done && !event) return;
+    cancel.preventDefault();
+    setSkipping(true);
+  }
+
+  // Esc를 빠르게 두 번 누르면 브라우저가 막을 수 없이 닫는다. 이벤트가 남아 있으면 다시 연다
+  function handleClose() {
+    if (game.pendingEvent) dialog.current?.showModal();
+    else onClose();
   }
 
   return (
@@ -90,11 +186,11 @@ export function PlaybackModal({ playback, onClose }: Props) {
       ref={dialog}
       className={modal.dialog}
       onCancel={handleCancel}
-      onClose={onClose}
+      onClose={handleClose}
       aria-labelledby="playback-title"
     >
       <h2 id="playback-title" className={modal.title}>
-        {stage} {done ? "종료" : "진행 중"}
+        {SPLIT_LABELS[split]} {done && !event ? "종료" : "진행 중"}
       </h2>
 
       <div
@@ -102,53 +198,58 @@ export function PlaybackModal({ playback, onClose }: Props) {
         role="progressbar"
         aria-label="경기 진행"
         aria-valuemin={0}
-        aria-valuemax={log.length}
-        aria-valuenow={shown}
+        aria-valuemax={total}
+        aria-valuenow={progress}
       >
-        <span className={modal.fill} style={{ width: `${(shown / log.length) * 100}%` }} />
+        <span className={modal.fill} style={{ width: `${(progress / total) * 100}%` }} />
       </div>
       <p className={modal.progress}>
         <span>
-          {shown} / {log.length}경기
-        </span>
-        <span>
-          {totals.inPostseason ? "정규시즌 " : "팀 "}
-          {totals.team.wins}승 {totals.team.losses}패
+          {progress} / {total}경기
         </span>
       </p>
+
+      <RankRow status={status} team={totals.team} game={before} inPostseason={totals.inPostseason} />
 
       <StatCards
         batting={isBatter ? totals.batting : undefined}
         pitching={isBatter ? undefined : totals.pitching}
         only={cards}
+        tones={isBatter ? battingTones(totals.batting) : pitchingTones(totals.pitching)}
       />
 
-      <ul className={modal.highlights}>
-        {recent.length === 0 && <li className={modal.waiting}>경기가 진행되고 있어요</li>}
-        {recent.map((highlight) => (
-          <li key={`${highlight.gameNumber}-${highlight.text}`} className={modal[highlight.tone]}>
-            <span>{highlight.gameNumber}경기</span>
-            {highlight.text}
-          </li>
-        ))}
-      </ul>
+      {event ? (
+        <EventPanel game={game} event={event} onChoose={choose} />
+      ) : (
+        <ul className={modal.highlights}>
+          {recent.length === 0 && <li className={modal.waiting}>경기가 진행되고 있어요</li>}
+          {recent.map((highlight) => (
+            <li key={`${highlight.gameNumber}-${highlight.text}`} className={modal[highlight.tone]}>
+              <span>{highlight.gameNumber}경기</span>
+              {highlight.text}
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <div className={styles.actions}>
-        {done ? (
-          <button type="button" className={styles.primary} onClick={() => dialog.current?.close()} autoFocus>
-            결과 보기
-          </button>
-        ) : (
-          <>
-            <button type="button" onClick={() => setFast((value) => !value)}>
-              {fast ? "보통 속도" : "빠르게"}
+      {!event && (
+        <div className={styles.actions}>
+          {done ? (
+            <button type="button" className={styles.primary} onClick={() => dialog.current?.close()} autoFocus>
+              결과 보기
             </button>
-            <button type="button" onClick={() => setShown(log.length)}>
-              건너뛰기
-            </button>
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <button type="button" onClick={() => setFast((value) => !value)}>
+                {fast ? "보통 속도" : "빠르게"}
+              </button>
+              <button type="button" onClick={() => setSkipping(true)}>
+                건너뛰기
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </dialog>
   );
 }

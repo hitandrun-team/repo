@@ -1,4 +1,5 @@
 import type { BattingLine, PitchingLine } from "@/engine";
+import type { StatTone } from "@/lib/highlights";
 import { avg, era, formatInnings, formatRate, formatTwoDecimals, obp, ops, slg, whip } from "@/lib/stats";
 import styles from "./game.module.css";
 
@@ -39,20 +40,30 @@ type Props = {
   pitching?: PitchingLine;
   // 이 이름의 카드만 보여 준다
   only?: string[];
+  // 카드 이름별 강조 단계
+  tones?: Record<string, StatTone | undefined>;
+};
+
+const TONE_CLASSES: Record<StatTone, string> = {
+  accent: styles.statAccent,
+  special: styles.statSpecial,
 };
 
 // 타자·투수 기록을 숫자 카드로 보여 준다
-export function StatCards({ batting, pitching, only }: Props) {
+export function StatCards({ batting, pitching, only, tones }: Props) {
   const all = batting ? battingItems(batting) : pitching ? pitchingItems(pitching) : [];
   const items = only ? all.filter((item) => only.includes(item.label)) : all;
   return (
     <ul className={styles.statCards}>
-      {items.map(({ label, value }) => (
-        <li key={label}>
-          <span>{label}</span>
-          <strong>{value}</strong>
-        </li>
-      ))}
+      {items.map(({ label, value }) => {
+        const tone = tones?.[label];
+        return (
+          <li key={label} className={tone && TONE_CLASSES[tone]}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </li>
+        );
+      })}
     </ul>
   );
 }

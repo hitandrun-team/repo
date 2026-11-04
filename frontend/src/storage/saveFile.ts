@@ -3,6 +3,8 @@
 // GameState 구조를 바꾸면 스키마가 타입 검사에서 걸린다. 그때 SAVE_VERSION을 올리고 migrateSave를 추가한다.
 
 import { z } from "zod";
+import { findEvent } from "@/content/events";
+import { PRO_TEAMS } from "@/content/teams";
 import { ATTRIBUTE } from "@/content/tuning";
 import {
   BATTER_ARCHETYPES,
@@ -124,12 +126,22 @@ const injuryRecord = z.object({
   seasonEnding: z.boolean().optional(),
 });
 
+const standing = z.object({
+  teamCode: code,
+  wins: count,
+  losses: count,
+  strength: z.number().min(-1).max(1),
+});
+
+const eventRecord = z.object({ code, gameNumber: count, option: count, success: z.boolean() });
+
 const seasonCommon = {
   ...splitLines,
   team: teamRecord,
   postseason: z.boolean(),
   injuries: z.array(injuryRecord).max(200),
   gamesMissed: count,
+  items: z.array(code).max(100),
 };
 
 const seasonRecord = z.object({
@@ -140,12 +152,16 @@ const seasonRecord = z.object({
   teamCode: code,
   level: z.enum(LEVELS),
   ovrEnd: count,
+  rank: count.nullable(),
   salary: count,
+  awards: z.array(code).max(50),
 });
 
 const seasonProgress = z.object({
   ...seasonCommon,
   rotationSlot: count,
+  standings: z.array(standing).length(PRO_TEAMS.length),
+  events: z.array(eventRecord).max(50),
 });
 
 const playerCommon = {
@@ -229,6 +245,9 @@ const gameState: z.ZodType<GameState> = z.object({
   specialTrainingsLeft: count,
   retirementRefusals: count,
   pendingDecision: z.literal("retirement").nullable(),
+  pendingEvent: z
+    .object({ code: code.refine((value) => findEvent(value) !== undefined), gameNumber: count })
+    .nullable(),
   season: seasonProgress,
   history: z.array(seasonRecord).max(100),
 });
@@ -247,7 +266,9 @@ const trainingTarget = z.union([z.enum(BATTER_ATTRIBUTES), z.enum(PITCHER_ATTRIB
 const action: z.ZodType<Action> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("train"), attribute: trainingTarget }),
   z.object({ type: z.literal("special_training"), attribute: trainingTarget }),
+  z.object({ type: z.literal("buy_item"), item: code }),
   z.object({ type: z.literal("advance") }),
+  z.object({ type: z.literal("event_choice"), option: count }),
   z.object({ type: z.literal("retirement_decision"), retire: z.boolean() }),
 ]);
 

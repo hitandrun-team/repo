@@ -588,6 +588,22 @@
   font-variant-numeric: tabular-nums;
 }
 
+.statCards .statAccent {
+  background: var(--accent-soft);
+}
+
+.statCards .statAccent strong {
+  color: var(--accent-strong);
+}
+
+.statCards .statSpecial {
+  background: var(--sub-soft);
+}
+
+.statCards .statSpecial strong {
+  color: var(--sub-strong);
+}
+
 .good {
   color: var(--accent-strong);
 }
@@ -663,4 +679,27 @@
   .hero h1 {
     font-size: 28px;
   }
+}
+
+.awards {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.awards li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--sub-soft);
+  color: var(--sub-strong);
+  font-size: 14px;
+}
+
+.awards span {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }

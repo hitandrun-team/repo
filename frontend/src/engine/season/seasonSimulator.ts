@@ -2,11 +2,15 @@ import { ECONOMY, FIRST_TEAM_OVR, POSTSEASON, SIM, TRAINING } from "@/content/tu
 import { matchRole, simulateMatch, withoutPlayer } from "../match/matchSimulator";
 import { addBattingLines, addPitchingLines, emptyBattingLine, emptyPitchingLine } from "../model/lines";
 import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RETIREMENT_RECOMMEND_AGE } from "../model/rules";
-import type { Contract, GameLogEntry, GameState, SeasonProgress } from "../model/types";
+import type { Contract, GameLogEntry, GameState, SeasonProgress, SeasonRecord } from "../model/types";
 import type { Level, RetireReason, Split } from "../model/values";
 import { applyAging } from "../progression/aging";
+import { applyEffect } from "../progression/effects";
 import { rollInjury } from "../progression/injury";
 import { intBetween, type Rng } from "../rng/rng";
+import { computeAwards } from "./awards";
+import { rollEvent } from "./events";
+import { newStandings, playLeagueDay, rankOf, rankStatus } from "./standings";
 import { statusAfterGame, statusAtNewSeason } from "./status";
 
 // GAME_RULES 5.1의 SeasonSimulator: 일정에 따라 경기를 하나씩 MatchSimulator로 돌리고 기록을 쌓는다.
@@ -25,6 +29,9 @@ export function newSeasonProgress(rng: Rng): SeasonProgress {
     rotationSlot: intBetween(rng, 0, SIM.rotationSize - 1),
     injuries: [],
     gamesMissed: 0,
+    standings: newStandings(rng),
+    events: [],
+    items: [],
   };
 }
 
@@ -41,12 +48,15 @@ export function currentContract(state: GameState): Contract {
   return state.contracts[state.contracts.length - 1];
 }
 
-// 한 기록 구간(전반기·후반기·포스트시즌)의 경기를 모두 치른다. 경기별 기록은 log에 쌓는다
+// 한 기록 구간(전반기·후반기·포스트시즌)의 남은 경기를 치른다. 경기별 기록은 log에 쌓는다.
+// 이벤트가 나오면 멈추고, 답한 뒤 다시 부르면 이어서 치른다
 export function playSplit(draft: GameState, split: Split, games: number, rng: Rng, log: GameLogEntry[]): void {
-  let batting = emptyBattingLine();
-  let pitching = emptyPitchingLine();
+  const { team } = draft.season;
+  const played = split === "postseason" ? 0 : team.wins + team.losses - SPLIT_START[split];
+  let batting = draft.season.batting?.[split] ?? emptyBattingLine();
+  let pitching = draft.season.pitching?.[split] ?? emptyPitchingLine();
 
-  for (let i = 0; i < games; i++) {
+  for (let i = played; i < games; i++) {
     const gameNumber = SPLIT_START[split] + i;
     const missed = draft.injury !== null;
     // 부상 중이면 결장한다. 기록은 남지 않고 피로만 회복된다 (GAME_RULES 5.2)
@@ -65,6 +75,7 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
     if (split !== "postseason") {
       if (result.teamWon) draft.season.team.wins++;
       else draft.season.team.losses++;
+      playLeagueDay(draft.season.standings, draft.teamCode, gameNumber, result.teamWon, rng);
     }
     draft.status = statusAfterGame(rng, draft.status, result, draft.level);
 
@@ -87,9 +98,15 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
       teamWon: result.teamWon,
       missed,
       injury,
+      rank: rankStatus(draft.season.standings, draft.teamCode, draft.level),
       batting: result.batting,
       pitching: result.pitching,
     });
+
+    if (split !== "postseason") {
+      rollEvent(draft, gameNumber + 1, rng);
+      if (draft.pendingEvent) break;
+    }
   }
 
   if (draft.player.playerType === "batter") {
@@ -99,14 +116,13 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
   }
 }
 
-// 포스트시즌 진출: 1군 소속이고 팀 승률이 기준 이상일 때 (임시 규칙, FE.md 💬G6)
+// 포스트시즌 진출: 1군 소속이고 정규시즌 순위가 기준 안일 때 (임시 규칙, FE.md 💬G6)
 export function qualifiesForPostseason(state: GameState): boolean {
-  const { wins, losses } = state.season.team;
-  return state.level === "first_team" && wins / (wins + losses) >= POSTSEASON.minWinPct;
+  return state.level === "first_team" && rankOf(state.season.standings, state.teamCode) <= POSTSEASON.teams;
 }
 
-// 시즌 결산 (GAME_RULES 2.3): 기록 정리, 연봉 정산, 은퇴 권고 확인
-export function finishSeason(draft: GameState): void {
+// 시즌 결산 (GAME_RULES 2.3): 기록 정리, 수상, 연봉 정산, 은퇴 권고 확인
+export function finishSeason(draft: GameState, rng: Rng): void {
   // 치료가 안 끝났으면 시즌 아웃이다. 남은 기간은 비시즌에 회복한다 (임시 규칙)
   if (draft.injury) {
     const last = draft.season.injuries[draft.season.injuries.length - 1];
@@ -117,7 +133,7 @@ export function finishSeason(draft: GameState): void {
 
   const contract = currentContract(draft);
   draft.money += contract.salary;
-  draft.history.push({
+  const record: SeasonRecord = {
     seasonNo: draft.seasonNo,
     year: draft.year,
     age: draft.age,
@@ -126,12 +142,19 @@ export function finishSeason(draft: GameState): void {
     ovrEnd: draft.ovr,
     team: { ...draft.season.team },
     postseason: draft.season.postseason,
+    rank: rankOf(draft.season.standings, draft.teamCode),
     salary: contract.salary,
     batting: draft.season.batting,
     pitching: draft.season.pitching,
     injuries: draft.season.injuries,
     gamesMissed: draft.season.gamesMissed,
-  });
+    awards: [],
+    items: draft.season.items,
+  };
+  const awards = computeAwards(record, draft);
+  record.awards = awards.map((award) => award.code);
+  for (const award of awards) applyEffect(draft, award.effect, rng);
+  draft.history.push(record);
 
   const nextAge = draft.age + 1;
   draft.pendingDecision =

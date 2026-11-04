@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { GAMES_PER_HALF, createGame, step, stepWithLog, sumBattingLines, sumPitchingLines } from "@/engine";
+import type { GameState } from "@/engine";
 import { BATTER, STARTER } from "./helpers";
+
+// 다음 허브까지 진행하고 그동안 치른 경기를 모두 모은다. 이벤트에는 첫 번째 선택지로 답한다
+function playHalf(start: GameState) {
+  let { state, log } = stepWithLog(start, { type: "advance" });
+  while (state.pendingEvent) {
+    const next = stepWithLog(state, { type: "event_choice", option: 0 });
+    state = next.state;
+    log = [...log, ...next.log];
+  }
+  return { state, log };
+}
 
 describe("경기별 기록 (진행 화면용)", () => {
   it("step과 결과가 같다", () => {
@@ -14,7 +26,7 @@ describe("경기별 기록 (진행 화면용)", () => {
   });
 
   it("경기마다 한 줄씩 있고, 더하면 구간 기록과 같다", () => {
-    const { state, log } = stepWithLog(createGame("log-sum", BATTER), { type: "advance" });
+    const { state, log } = playHalf(createGame("log-sum", BATTER));
     expect(log).toHaveLength(GAMES_PER_HALF);
     expect(log.map((game) => game.gameNumber)).toEqual(Array.from({ length: GAMES_PER_HALF }, (_, i) => i + 1));
     expect(sumBattingLines(log.map((game) => game.batting))).toEqual(state.season.batting?.first_half);
@@ -22,14 +34,14 @@ describe("경기별 기록 (진행 화면용)", () => {
   });
 
   it("투수는 나온 경기에만 기록이 있고, 더하면 구간 기록과 같다", () => {
-    const { state, log } = stepWithLog(createGame("log-pitcher", STARTER), { type: "advance" });
+    const { state, log } = playHalf(createGame("log-pitcher", STARTER));
     expect(log.filter((game) => game.pitching).length).toBeLessThan(GAMES_PER_HALF / 2);
     expect(sumPitchingLines(log.map((game) => game.pitching))).toEqual(state.season.pitching?.first_half);
   });
 
   it("결장한 경기는 기록이 없다", () => {
     for (let i = 0; i < 100; i++) {
-      const { log } = stepWithLog(createGame(`log-injury-${i}`, BATTER), { type: "advance" });
+      const { log } = playHalf(createGame(`log-injury-${i}`, BATTER));
       for (const game of log.filter((entry) => entry.missed)) expect(game.batting).toBeUndefined();
     }
   });

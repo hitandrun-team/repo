@@ -1,0 +1,77 @@
+import { PRO_TEAMS } from "@/content/teams";
+import { POSTSEASON, STANDINGS } from "@/content/tuning";
+import type { RankStatus, Standing, TeamRecord } from "../model/types";
+import type { Level } from "../model/values";
+import { chance, intBetween, type Rng } from "../rng/rng";
+
+// 리그 순위표. 이 선수의 구단 경기는 시뮬레이션 결과를 쓰고, 다른 구단끼리의 경기만 여기서 정한다.
+
+export function newStandings(rng: Rng): Standing[] {
+  const { maxStrengthPercent: max } = STANDINGS;
+  return PRO_TEAMS.map(({ code }) => ({
+    teamCode: code,
+    wins: 0,
+    losses: 0,
+    strength: intBetween(rng, -max, max) / 100,
+  }));
+}
+
+// 그날의 대진. 한 구단을 고정하고 나머지를 돌리면 9경기마다 모든 구단이 서로 한 번씩 만난다 (16바퀴 = 144경기)
+function pairings(gameNumber: number): [number, number][] {
+  const count = PRO_TEAMS.length;
+  const others = Array.from({ length: count - 1 }, (_, i) => ((i + gameNumber) % (count - 1)) + 1);
+  const pairs: [number, number][] = [[0, others[0]]];
+  for (let i = 1; i < count / 2; i++) pairs.push([others[i], others[count - 1 - i]]);
+  return pairs;
+}
+
+// 하루치 경기를 치른다. 이 선수의 구단이 이기면 상대는 그만큼 진다
+export function playLeagueDay(
+  standings: Standing[],
+  teamCode: string,
+  gameNumber: number,
+  teamWon: boolean,
+  rng: Rng,
+): void {
+  for (const [a, b] of pairings(gameNumber)) {
+    const first = standings[a];
+    const second = standings[b];
+    let firstWon: boolean;
+    if (first.teamCode === teamCode) firstWon = teamWon;
+    else if (second.teamCode === teamCode) firstWon = !teamWon;
+    else firstWon = chance(rng, 0.5 + first.strength - second.strength);
+    const [winner, loser] = firstWon ? [first, second] : [second, first];
+    winner.wins++;
+    loser.losses++;
+  }
+}
+
+export function winPct({ wins, losses }: TeamRecord): number {
+  return wins + losses > 0 ? wins / (wins + losses) : 0;
+}
+
+// a가 b보다 몇 경기 앞서는지
+export function gamesBehind(a: TeamRecord, b: TeamRecord): number {
+  return (a.wins - b.wins + (b.losses - a.losses)) / 2;
+}
+
+export function sortStandings(standings: Standing[]): Standing[] {
+  return [...standings].sort((a, b) => winPct(b) - winPct(a) || b.wins - a.wins);
+}
+
+// 승률이 같으면 같은 순위다
+export function rankOf(standings: Standing[], teamCode: string): number {
+  const mine = standings.find((row) => row.teamCode === teamCode);
+  if (!mine) return standings.length;
+  return 1 + standings.filter((row) => winPct(row) > winPct(mine)).length;
+}
+
+// 1위는 2위와, 1군의 가을야구권 밖은 마지막 진출 순위와, 나머지는 1위와 비교한다
+export function rankStatus(standings: Standing[], teamCode: string, level: Level): RankStatus {
+  const sorted = sortStandings(standings);
+  const rank = rankOf(standings, teamCode);
+  const mine = sorted.find((row) => row.teamCode === teamCode) ?? sorted[0];
+  const outside = level === "first_team" && rank > POSTSEASON.teams;
+  const target = rank === 1 ? 2 : outside ? POSTSEASON.teams : 1;
+  return { rank, target, gap: Math.abs(gamesBehind(sorted[target - 1], mine)) };
+}

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createGame, type BattingLine, type GameLogEntry, type GameState, type PitchingLine } from "@/engine";
 import { emptyBattingLine, emptyPitchingLine } from "@/engine/model/lines";
-import { buildHighlights } from "@/lib/highlights";
+import { battingTones, buildEventHighlights, buildHighlights, pitchingTones, rankTone } from "@/lib/highlights";
 import { BATTER, STARTER } from "../engine/helpers";
 
 function game(gameNumber: number, change: Partial<GameLogEntry> = {}): GameLogEntry {
-  return { gameNumber, split: "first_half", teamWon: true, missed: false, injury: null, ...change };
+  const rank = { rank: 3, target: 1, gap: 2 };
+  return { gameNumber, split: "first_half", teamWon: true, missed: false, injury: null, rank, ...change };
 }
 
 function batting(line: Partial<BattingLine>): BattingLine {
@@ -68,8 +69,73 @@ describe("경기 사건 문구", () => {
     expect(texts(log, starter)).toEqual(["시즌 1승", "7이닝 무실점 호투", "탈삼진 11개", "시즌 1세이브"]);
   });
 
+  it("시즌 초반이 지나고 1위에 오르면 한 번만 알려 준다", () => {
+    const first = { rank: 1, target: 2, gap: 1 };
+    const log = [game(10, { rank: first }), game(20, { rank: first }), game(21, { rank: first })];
+    expect(texts(log).filter((text) => text.includes("1위"))).toEqual(["리그 1위 등극"]);
+  });
+
+  it("전반기가 이벤트로 끊겨도 시즌 누적을 이어서 센다", () => {
+    const partial = batting({ games: 40, hits: 40, hr: 5 });
+    const before = { ...batter, phase: "first_half" as const, season: { ...batter.season, batting: { first_half: partial } } };
+    expect(texts([game(41, { batting: batting({ hits: 1, hr: 1 }) })], before)).toEqual(["시즌 6호 홈런"]);
+  });
+
   it("포스트시즌이 시작되면 알려 주고 홈런을 따로 센다", () => {
     const log = [game(145, { split: "postseason", batting: batting({ hits: 1, hr: 1 }) })];
     expect(texts(log)).toEqual(["포스트시즌 시작", "포스트시즌 1호 홈런"]);
+  });
+});
+
+describe("이벤트 결과", () => {
+  const before = batter;
+  const answered = (success: boolean): GameState => ({
+    ...batter,
+    season: {
+      ...batter.season,
+      events: [{ code: "night_practice", gameNumber: 30, option: 0, success }],
+    },
+  });
+
+  it("성공은 강조색으로, 실패는 경고색으로 보여 주고 효과를 함께 적는다", () => {
+    expect(buildEventHighlights(answered(true), before)[0]).toMatchObject({
+      gameNumber: 30,
+      tone: "special",
+      text: expect.stringContaining("감을 잡았다"),
+    });
+    const failed = buildEventHighlights(answered(false), before)[0];
+    expect(failed.tone).toBe("danger");
+    expect(failed.text).toContain("피로도 +12");
+  });
+
+  it("이번 진행 전에 답한 이벤트는 다시 보여 주지 않는다", () => {
+    expect(buildEventHighlights(answered(true), answered(true))).toEqual([]);
+  });
+});
+
+describe("기록과 순위 강조", () => {
+  it("기준을 넘은 기록만 강조하고, 수상 기준을 넘으면 더 강하게 보여 준다", () => {
+    const tones = battingTones(batting({ ab: 400, hits: 120, hr: 31, rbi: 50 }));
+    expect(tones["타율"]).toBe("accent");
+    expect(tones["홈런"]).toBe("special");
+    expect(tones["타점"]).toBeUndefined();
+  });
+
+  it("표본이 작을 때는 비율 기록을 강조하지 않는다", () => {
+    expect(battingTones(batting({ ab: 10, hits: 8 }))["타율"]).toBeUndefined();
+    expect(pitchingTones(pitching({ outs: 9, er: 0 }))["평균자책점"]).toBeUndefined();
+  });
+
+  it("평균자책점은 낮을수록 강조한다", () => {
+    expect(pitchingTones(pitching({ outs: 300, er: 20 }))["평균자책점"]).toBe("special");
+    expect(pitchingTones(pitching({ outs: 300, er: 30 }))["평균자책점"]).toBe("accent");
+    expect(pitchingTones(pitching({ outs: 300, er: 60 }))["평균자책점"]).toBeUndefined();
+  });
+
+  it("1위와 가을야구권을 구분하고, 퓨처스에는 가을야구권이 없다", () => {
+    expect(rankTone(1, "first_team")).toBe("special");
+    expect(rankTone(5, "first_team")).toBe("accent");
+    expect(rankTone(6, "first_team")).toBeUndefined();
+    expect(rankTone(3, "futures")).toBeUndefined();
   });
 });

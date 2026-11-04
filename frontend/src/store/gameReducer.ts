@@ -20,7 +20,8 @@ import type { SaveFile } from "@/storage/saveFile";
 
 // 게임 화면 전체가 함께 쓰는 상태. 화면은 사용자 행동을 이벤트로 보내고, 계산은 전부 엔진(step)이 한다.
 
-// 진행 팝업이 보여 줄 내용. 결과는 이미 계산돼서 저장됐고, 팝업은 그것을 천천히 보여 주기만 한다
+// 진행 팝업이 보여 줄 내용. 결과는 이미 계산돼서 저장됐고, 팝업은 그것을 천천히 보여 주기만 한다.
+// 이벤트에 답하면 남은 경기가 log 뒤에 이어 붙는다
 export type Playback = { before: GameState; log: GameLogEntry[] };
 
 export type GameStore = {
@@ -33,6 +34,8 @@ export type GameStore = {
   // 바로 전 진행 직전의 능력치. 화면에서 ▲▼ 변화량을 보여 줄 때만 쓴다
   changeFrom: GameState["player"]["attributes"] | null;
   playback: Playback | null;
+  // 시즌 결산 팝업을 띄울지
+  seasonSummary: boolean;
   actions: Action[];
   message: string | null;
   replayCheck: "same" | "different" | "other_engine" | null;
@@ -47,6 +50,8 @@ export type GameEvent =
   | { type: "act"; action: Action }
   | { type: "auto"; stopAt: "wrap_up" | "decision" }
   | { type: "playback_end" }
+  | { type: "summary_open" }
+  | { type: "summary_close" }
   | { type: "verify" }
   | { type: "reset" };
 
@@ -57,6 +62,7 @@ export const INITIAL_STORE: GameStore = {
   game: null,
   changeFrom: null,
   playback: null,
+  seasonSummary: false,
   actions: [],
   message: null,
   replayCheck: null,
@@ -107,6 +113,9 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
           createdWith: event.save.createdWith,
           game: event.save.state,
           changeFrom: null,
+          // 이벤트에 답하기 전에 닫았다면 그 이벤트부터 이어 간다
+          playback: event.save.state.pendingEvent ? { before: event.save.state, log: [] } : null,
+          seasonSummary: false,
           actions: event.save.actions,
           message: null,
           replayCheck: null,
@@ -121,6 +130,8 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
           createdWith: state.input,
           game: createGame(event.seed, state.input),
           changeFrom: null,
+          playback: null,
+          seasonSummary: false,
           actions: [],
           message: null,
           replayCheck: null,
@@ -128,27 +139,37 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
       case "act": {
         if (!state.game) return state;
         const { state: game, log } = stepWithLog(state.game, event.action);
+        const running = state.playback;
+        const played = running ? [...running.log, ...log] : log;
         return {
           ...state,
           game,
-          playback: log.length > 0 ? { before: state.game, log } : null,
-          changeFrom: state.game.player.attributes,
+          playback: played.length > 0 || game.pendingEvent ? { before: running?.before ?? state.game, log: played } : null,
+          seasonSummary: false,
+          changeFrom: running ? state.changeFrom : state.game.player.attributes,
           actions: [...state.actions, event.action],
           message: null,
           replayCheck: null,
         };
       }
       case "playback_end":
-        return { ...state, playback: null };
-      case "auto":
+        return { ...state, playback: null, seasonSummary: state.game?.phase === "wrap_up" };
+      case "summary_open":
+        return { ...state, seasonSummary: true };
+      case "summary_close":
+        return { ...state, seasonSummary: false };
+      case "auto": {
         if (!state.game) return state;
+        const result = runAuto(state.game, state.actions, event.stopAt);
         return {
           ...state,
-          ...runAuto(state.game, state.actions, event.stopAt),
+          ...result,
+          seasonSummary: result.game.phase === "wrap_up" && result.game.careerStatus === "active",
           changeFrom: state.game.player.attributes,
           message: null,
           replayCheck: null,
         };
+      }
       case "verify": {
         if (!state.game || !state.createdWith) return state;
         // 만든 뒤 엔진이 바뀐 세이브는 공식이 달라서 다시 계산해도 같은 값이 나오지 않는다
