@@ -1,6 +1,6 @@
 import { INITIAL_STATUS, SIM } from "@/content/tuning";
 import { clamp } from "../match/performance";
-import type { MatchResult } from "../match/matchSimulator";
+import { matchRole, type MatchResult } from "../match/matchSimulator";
 import type { Status } from "../model/types";
 import type { Level } from "../model/values";
 import { intBetween, type Rng } from "../rng/rng";
@@ -39,7 +39,7 @@ function wasBadGame(result: MatchResult): boolean {
 export function statusAfterGame(rng: Rng, status: Status, result: MatchResult, level: Level): Status {
   const next = { ...status };
   if (result.appeared) {
-    const role = result.batting ? "batter" : result.pitching?.gs ? "starter" : "reliever";
+    const role = matchRole(result);
     next.fatigue += SIM.fatiguePerGame[role];
     next.stamina -= role === "starter" ? 2 : 0.3;
     if (wasGoodGame(result)) {

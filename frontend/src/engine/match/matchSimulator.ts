@@ -26,6 +26,14 @@ export type MatchResult = {
   pitching?: PitchingLine;
 };
 
+export type MatchRole = "batter" | "starter" | "reliever";
+
+// 이 경기에서 맡은 역할. 피로와 부상 확률이 역할에 따라 다르다
+export function matchRole(result: MatchResult): MatchRole {
+  if (result.batting) return "batter";
+  return result.pitching?.gs ? "starter" : "reliever";
+}
+
 function shiftAttributes<T extends Record<string, number>>(attributes: T, shift: number): T {
   const shifted = { ...attributes };
   for (const key of Object.keys(shifted) as (keyof T)[]) {
@@ -35,7 +43,7 @@ function shiftAttributes<T extends Record<string, number>>(attributes: T, shift:
 }
 
 // 이 선수가 나오지 않은 경기. 팀 전력은 시뮬레이션에 쓰지 않으므로 승패는 반반이다.
-function withoutPlayer(rng: Rng): MatchResult {
+export function withoutPlayer(rng: Rng): MatchResult {
   return { appeared: false, teamWon: chance(rng, 0.5) };
 }
 

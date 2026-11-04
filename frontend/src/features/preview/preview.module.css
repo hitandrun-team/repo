@@ -224,7 +224,8 @@
 
 .badgeFirst,
 .badgeFutures,
-.badgeSpecial {
+.badgeSpecial,
+.badgeInjury {
   font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
@@ -244,6 +245,11 @@
 .badgeSpecial {
   background: var(--sub-soft);
   color: var(--sub-strong);
+}
+
+.badgeInjury {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .ovr {
@@ -373,6 +379,26 @@
 .statusGrid small {
   font-size: 12px;
   font-weight: 600;
+}
+
+/* 부상·결장: 악재는 위험색으로, 무슨 일인지 글자로 함께 보여 준다 */
+.injuries {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.injuries li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
 }
 
 .money {

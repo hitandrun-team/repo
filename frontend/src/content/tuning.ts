@@ -111,6 +111,29 @@ export const AGING = {
   refusalMoraleBonus: 15, // 처음 거절하면 사기 상승 (GAME_RULES 2.4)
 };
 
+// GAME_RULES 3.6: 피로가 높으면 부상 확률이 오르고, 내구성이 높으면 내려간다.
+// 경기에 나갈 때마다 확률을 굴려서, 걸리면 정해진 경기 수만큼 결장한다.
+// 시뮬레이션으로 맞춘 목표: 훈련을 쉬면 3~4시즌에 한 번, 다 쓰면 거의 매 시즌 한 번 다친다.
+export const INJURY = {
+  // 피로 referenceFatigue, 내구성 referenceDurability인 타자의 경기당 부상 확률
+  baseChance: 0.007,
+  referenceFatigue: 30,
+  referenceDurability: 50,
+  // 피로가 이만큼 오르면 확률이 2배가 된다
+  fatigueDoubling: 8,
+  // 내구성이 이만큼 오르면 확률이 절반이 된다
+  durabilityHalving: 40,
+  maxChance: 0.15,
+  // 한 번 나갈 때의 부담. 선발은 등판이 적은 대신 한 경기의 부담이 크다
+  roleMultiplier: { batter: 1, starter: 3.5, reliever: 1.5 },
+  severityWeights: { minor: 60, moderate: 30, major: 10 },
+  games: {
+    minor: [3, 8],
+    moderate: [10, 25],
+    major: [30, 60],
+  },
+} as const;
+
 // GAME_RULES 9. 단위는 만원 (임시, FE.md 💬E14)
 export const ECONOMY = {
   startYear: 2026,
@@ -158,6 +181,9 @@ export const SIM = {
     hitsByStuff: 100,
   },
   runsPerGame: 4.5,
+  // 리그 평균 타자의 경기당 타점 (측정값). 동료 득점 = runsPerGame - 이 값이라서,
+  // 평균 타자의 팀 득점이 실점과 같아져 승률이 5할이 된다. 타격 공식을 바꾸면 다시 측정한다.
+  averageBatterRbi: 0.48,
   // 선발투수 등판 간격과 기본 이닝(아웃 수)
   rotationSize: 5,
   starterBaseOuts: 16,
@@ -165,8 +191,9 @@ export const SIM = {
   // 불펜투수 등판 확률과 마무리 기준
   relieverAppearance: 0.42,
   closerOvrMargin: 8,
-  // 경기마다 쌓이는 피로와 회복
-  fatiguePerGame: { batter: 1.2, starter: 9, reliever: 4 },
+  // 경기마다 쌓이는 피로와 회복. 타자는 매일 나오므로 회복보다 조금만 크게 둔다.
+  // 훈련을 다 쓰면 시즌 막판에 경기력 저하 기준을 넘고, 안 쓰면 넘지 않는다.
+  fatiguePerGame: { batter: 1.8, starter: 9, reliever: 4 },
   recoveryPerGame: 1.5,
   allstarRecovery: 25,
 };

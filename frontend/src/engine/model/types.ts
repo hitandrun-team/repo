@@ -96,6 +96,13 @@ export type SplitLines = {
 
 export type TeamRecord = { wins: number; losses: number };
 
+// 시즌 기록에 남는 부상. gameNumber는 시즌 몇 번째 경기에서 다쳤는지 (1부터), games는 실제로 빠진 경기 수.
+// seasonEnding은 치료가 끝나기 전에 시즌이 끝났다는 표시다 (시즌 아웃)
+export type InjuryRecord = { code: string; gameNumber: number; games: number; seasonEnding?: boolean };
+
+// 지금 치료 중인 부상
+export type ActiveInjury = { code: string; gamesLeft: number };
+
 export type Contract = {
   type: ContractType;
   teamCode: string;
@@ -115,6 +122,8 @@ export type SeasonRecord = SplitLines & {
   team: TeamRecord;
   postseason: boolean;
   salary: number;
+  injuries: InjuryRecord[];
+  gamesMissed: number;
 };
 
 // 진행 중인 시즌
@@ -123,6 +132,8 @@ export type SeasonProgress = SplitLines & {
   postseason: boolean;
   // 투수 선발 로테이션에서 이 선수의 순서 (0~4)
   rotationSlot: number;
+  injuries: InjuryRecord[];
+  gamesMissed: number;
 };
 
 export type PendingDecision = "retirement" | null;
@@ -139,6 +150,7 @@ export type GameState = {
   player: Player;
   status: Status;
   ovr: number;
+  injury: ActiveInjury | null;
 
   careerStatus: CareerStatus;
   retireReason: RetireReason | null;

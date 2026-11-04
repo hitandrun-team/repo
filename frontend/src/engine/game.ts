@@ -42,6 +42,7 @@ export function createGame(seed: string, input: CreationInput): GameState {
     player,
     status: { ...INITIAL_STATUS },
     ovr,
+    injury: null,
     careerStatus: "active",
     retireReason: null,
     seasonNo: 1,

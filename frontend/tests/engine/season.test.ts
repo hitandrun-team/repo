@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { POSTSEASON } from "@/content/tuning";
 import { GAMES_PER_HALF, createGame, sumBattingLines, sumPitchingLines, type BattingLine } from "@/engine";
 import { era, regularBatting, avg } from "@/lib/stats";
-import { BATTER, RELIEVER, STARTER, playToWrapUp } from "./helpers";
+import { BATTER, RELIEVER, STARTER, healthySeason, playToWrapUp } from "./helpers";
 
 function expectValidBatting(line: BattingLine) {
   expect(line.ab).toBeLessThanOrEqual(line.pa);
@@ -13,7 +13,7 @@ function expectValidBatting(line: BattingLine) {
 
 describe("시즌 한 바퀴 (GAME_RULES 2.1~2.2)", () => {
   it("타자: 스프링캠프 → 전반기 72경기 → 올스타 → 후반기 72경기 → (포스트시즌) → 결산", () => {
-    const state = playToWrapUp(createGame("season-batter", BATTER));
+    const state = healthySeason(BATTER, "season-batter");
     const record = state.history[0];
 
     expect(state.phase).toBe("wrap_up");
@@ -36,7 +36,7 @@ describe("시즌 한 바퀴 (GAME_RULES 2.1~2.2)", () => {
   });
 
   it("선발투수는 5경기마다 한 번 선발로 나온다", () => {
-    const record = playToWrapUp(createGame("season-starter", STARTER)).history[0];
+    const record = healthySeason(STARTER, "season-starter").history[0];
     const regular = sumPitchingLines([record.pitching?.first_half, record.pitching?.second_half]);
     expect(regular.gs).toBeGreaterThanOrEqual(28);
     expect(regular.gs).toBeLessThanOrEqual(29);
@@ -45,7 +45,7 @@ describe("시즌 한 바퀴 (GAME_RULES 2.1~2.2)", () => {
   });
 
   it("불펜투수는 선발로 나오지 않고, 이긴 경기에서만 세이브·홀드를 얻는다", () => {
-    const record = playToWrapUp(createGame("season-reliever", RELIEVER)).history[0];
+    const record = healthySeason(RELIEVER, "season-reliever").history[0];
     const regular = sumPitchingLines([record.pitching?.first_half, record.pitching?.second_half]);
     expect(regular.gs).toBe(0);
     expect(regular.games).toBeGreaterThan(40);
