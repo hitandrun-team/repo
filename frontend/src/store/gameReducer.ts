@@ -1,3 +1,4 @@
+import { DEFAULT_GEAR, DEFAULT_LOOK } from "@/content/appearance";
 import {
   BATTER_ARCHETYPES,
   BATTER_POSITIONS,
@@ -14,6 +15,7 @@ import {
   type CreationInput,
   type GameLogEntry,
   type GameState,
+  type PlayerType,
 } from "@/engine";
 import { deepEqual } from "@/lib/deepEqual";
 import type { SaveFile } from "@/storage/saveFile";
@@ -24,10 +26,14 @@ import type { SaveFile } from "@/storage/saveFile";
 // 이벤트에 답하면 남은 경기가 log 뒤에 이어 붙는다
 export type Playback = { before: GameState; log: GameLogEntry[] };
 
+// 유형을 바꿨다가 돌아와도 그 유형에서 고른 값이 남는다
+type RoleDraft = Pick<CreationInput, "position" | "archetype">;
+
 export type GameStore = {
   // 브라우저 저장소를 읽기 전에는 화면을 그리지 않는다 (새 선수 폼이 잠깐 보이는 것을 막는다)
   ready: boolean;
   input: CreationInput;
+  roleDrafts: Partial<Record<PlayerType, RoleDraft>>;
   // 커리어를 만들 때 쓴 입력과 시드. 선택 기록과 함께 있으면 언제든 다시 계산할 수 있다
   createdWith: CreationInput | null;
   game: GameState | null;
@@ -46,6 +52,7 @@ export type GameEvent =
   | { type: "restore"; save: SaveFile }
   | { type: "notice"; message: string }
   | { type: "edit"; input: Partial<CreationInput> }
+  | { type: "edit_reset" }
   | { type: "create"; seed: string }
   | { type: "act"; action: Action }
   | { type: "auto"; stopAt: "wrap_up" | "decision" }
@@ -55,9 +62,21 @@ export type GameEvent =
   | { type: "verify" }
   | { type: "reset" };
 
+const INITIAL_INPUT: CreationInput = {
+  name: "",
+  playerType: "batter",
+  position: "SS",
+  archetype: "contact",
+  throws: "right",
+  bats: "right",
+  look: DEFAULT_LOOK,
+  gear: DEFAULT_GEAR,
+};
+
 export const INITIAL_STORE: GameStore = {
   ready: false,
-  input: { name: "", playerType: "batter", position: "SS", archetype: "contact", throws: "right", bats: "right" },
+  input: INITIAL_INPUT,
+  roleDrafts: {},
   createdWith: null,
   game: null,
   changeFrom: null,
@@ -76,15 +95,22 @@ function withError(state: GameStore, error: unknown): GameStore {
   throw error;
 }
 
-// 유형을 바꾸면 그 유형의 첫 포지션·아키타입으로 맞춘다
-function editInput(input: CreationInput, change: Partial<CreationInput>): CreationInput {
+function firstRoleDraft(playerType: PlayerType): RoleDraft {
+  return playerType === "batter"
+    ? { position: BATTER_POSITIONS[0], archetype: BATTER_ARCHETYPES[0] }
+    : { position: PITCHER_POSITIONS[0], archetype: PITCHER_ARCHETYPES[0] };
+}
+
+// 유형을 바꾸면 지금 값을 맡겨 두고, 그 유형에서 고른 값이나 첫 값을 꺼낸다. 외형은 그대로 둔다
+function editInput(state: GameStore, change: Partial<CreationInput>): GameStore {
+  const { input, roleDrafts } = state;
   const next = { ...input, ...change };
-  if (change.playerType && change.playerType !== input.playerType) {
-    const isBatter = change.playerType === "batter";
-    next.position = isBatter ? BATTER_POSITIONS[0] : PITCHER_POSITIONS[0];
-    next.archetype = isBatter ? BATTER_ARCHETYPES[0] : PITCHER_ARCHETYPES[0];
-  }
-  return next;
+  if (!change.playerType || change.playerType === input.playerType) return { ...state, input: next };
+
+  const { position, archetype } = input;
+  const drafts = { ...roleDrafts, [input.playerType]: { position, archetype } };
+  const draft = drafts[change.playerType] ?? firstRoleDraft(change.playerType);
+  return { ...state, input: { ...next, ...draft }, roleDrafts: drafts };
 }
 
 // 추천 선택으로 여러 걸음을 진행한다. 결산에 닿거나, 은퇴 권고가 나오거나, 은퇴하면 멈춘다
@@ -123,7 +149,16 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
       case "notice":
         return { ...state, message: event.message };
       case "edit":
-        return { ...state, input: editInput(state.input, event.input), message: null };
+        return { ...editInput(state, event.input), message: null };
+      case "edit_reset": {
+        const { playerType } = state.input;
+        return {
+          ...state,
+          input: { ...INITIAL_INPUT, playerType, ...firstRoleDraft(playerType) },
+          roleDrafts: {},
+          message: null,
+        };
+      }
       case "create":
         return {
           ...state,
@@ -178,7 +213,7 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
         return { ...state, replayCheck: deepEqual(replayed, state.game) ? "same" : "different" };
       }
       case "reset":
-        return { ...INITIAL_STORE, ready: true, input: state.input };
+        return { ...INITIAL_STORE, ready: true, input: state.input, roleDrafts: state.roleDrafts };
     }
   } catch (error) {
     return withError(state, error);

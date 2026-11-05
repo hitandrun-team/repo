@@ -3,6 +3,7 @@
 // GameState 구조를 바꾸면 스키마가 타입 검사에서 걸린다. 그때 SAVE_VERSION을 올리고 migrateSave를 추가한다.
 
 import { z } from "zod";
+import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
 import { findEvent } from "@/content/events";
 import { PRO_TEAMS } from "@/content/teams";
 import { ATTRIBUTE } from "@/content/tuning";
@@ -13,6 +14,7 @@ import {
   BATTING_HANDS,
   CAREER_STATUSES,
   CONTRACT_TYPES,
+  DELIVERIES,
   GAMES_PER_HALF,
   LEVELS,
   NAME_MAX_LENGTH,
@@ -25,6 +27,7 @@ import {
   PLAYER_TYPES,
   POTENTIAL_GRADES,
   RETIRE_REASONS,
+  STANCES,
   THROWING_HANDS,
   type Action,
   type BattingLine,
@@ -164,11 +167,27 @@ const seasonProgress = z.object({
   events: z.array(eventRecord).max(50),
 });
 
+const choice = (count: number) => z.int().min(0).max(count - 1);
+
+const look = z.object({
+  skin: choice(LOOK_OPTION_COUNTS.skin),
+  hair: choice(LOOK_OPTION_COUNTS.hair),
+  hairColor: choice(LOOK_OPTION_COUNTS.hairColor),
+  face: choice(LOOK_OPTION_COUNTS.face),
+  body: choice(LOOK_OPTION_COUNTS.body),
+  uniform: choice(LOOK_OPTION_COUNTS.uniform),
+  number: choice(100),
+});
+
+const batterGear = z.object({ stance: z.enum(STANCES), bat: choice(BATS.length) });
+const pitcherGear = z.object({ delivery: z.enum(DELIVERIES), glove: choice(GLOVES.length) });
+
 const playerCommon = {
   name: playerName,
   throws: z.enum(THROWING_HANDS),
   bats: z.enum(BATTING_HANDS),
   school: code,
+  look,
   potential: z.enum(POTENTIAL_GRADES),
   potentialCap: count,
 };
@@ -187,6 +206,7 @@ const player = z.discriminatedUnion("playerType", [
       plate_discipline: attributeValue,
       durability: attributeValue,
     }),
+    gear: batterGear,
   }),
   z.object({
     ...playerCommon,
@@ -201,6 +221,7 @@ const player = z.discriminatedUnion("playerType", [
       game_management: attributeValue,
       durability: attributeValue,
     }),
+    gear: pitcherGear,
   }),
 ]);
 
@@ -259,6 +280,8 @@ const creationInput: z.ZodType<CreationInput> = z.object({
   archetype: z.enum([...BATTER_ARCHETYPES, ...PITCHER_ARCHETYPES]),
   throws: z.enum(THROWING_HANDS),
   bats: z.enum(BATTING_HANDS),
+  look,
+  gear: z.object({ batter: batterGear, pitcher: pitcherGear }),
 });
 
 const trainingTarget = z.union([z.enum(BATTER_ATTRIBUTES), z.enum(PITCHER_ATTRIBUTES)]);

@@ -18,6 +18,34 @@ describe("게임 화면 상태", () => {
     expect(state.input.archetype).toBe("fastball");
   });
 
+  it("유형을 바꿔도 공통 외형은 남고, 돌아오면 그 유형에서 고른 값이 남아 있다", () => {
+    const look = { ...INITIAL_STORE.input.look, skin: 3 };
+    const state = run([
+      { type: "edit", input: { look, position: "C", archetype: "power" } },
+      { type: "edit", input: { playerType: "pitcher" } },
+      { type: "edit", input: { position: "RP" } },
+      { type: "edit", input: { playerType: "batter" } },
+    ]);
+    expect(state.input.look).toEqual(look);
+    expect(state.input.position).toBe("C");
+    expect(state.input.archetype).toBe("power");
+
+    const back = gameReducer(state, { type: "edit", input: { playerType: "pitcher" } });
+    expect(back.input.position).toBe("RP");
+  });
+
+  it("초기화하면 지금 유형은 두고 나머지를 처음 값으로 돌린다", () => {
+    const state = run([
+      { type: "edit", input: { playerType: "pitcher" } },
+      { type: "edit", input: { name: "시험선수", position: "RP", look: { ...INITIAL_STORE.input.look, skin: 3 } } },
+      { type: "edit_reset" },
+    ]);
+    expect(state.input.playerType).toBe("pitcher");
+    expect(state.input.position).toBe("SP");
+    expect(state.input.name).toBe("");
+    expect(state.input.look).toEqual(INITIAL_STORE.input.look);
+  });
+
   it("버튼으로 진행한 커리어를 시드와 선택 기록만으로 똑같이 다시 계산한다", () => {
     const state = run([
       { type: "edit", input: { name: "시험선수" } },

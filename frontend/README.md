@@ -34,15 +34,15 @@ http://localhost:3000 에서 게임이 열립니다.
 | 폴더 | 하는 일 | 하지 않는 일 |
 | --- | --- | --- |
 | `src/engine` | 게임 계산 (선수 생성, 경기·시즌 시뮬레이션, 훈련, 은퇴) | 화면, 저장, 네트워크 |
-| `src/content` | 게임 데이터 (구단, 학교, 한국어 이름, 중계 문구, 아이템, 이벤트, 수상, **임시 수치**) | 계산 |
+| `src/content` | 게임 데이터 (구단, 학교, 한국어 이름, 중계 문구, 아이템, 이벤트, 수상, 선수 외형, **임시 수치**) | 계산 |
 | `src/storage` | 자동 저장, 세이브 내보내기·가져오기, 세이브 형식 검사 | 게임 규칙 판단 |
-| `src/lib` | 비율 지표 계산·표시 형식, 시드 생성, 경기 사건 문구 고르기 | 게임 규칙 판단 |
+| `src/lib` | 비율 지표 계산·표시 형식, 시드 생성, 경기 사건 문구 고르기, 선수 그림과 동작(`character`) | 게임 규칙 판단 |
 | `src/store` | 모든 화면이 함께 쓰는 게임 상태, 불러오기와 자동 저장 | 게임 규칙 판단 |
 | `src/features` | 화면 단위 묶음 (홈, 선수 생성, 경기, 커리어, 설정) | 게임 규칙 판단 |
 | `src/components` | 공통 UI 부품 (머리글, 테마 버튼, 기록 카드) | 게임 규칙 판단 |
 | `src/app` | 화면 주소(라우트) | |
 | `tests` | 테스트 | |
-| `art` | 아이템 그림을 코드로 그리는 스크립트 | 게임 실행 (만들어 둔 PNG만 `public/items`에서 쓴다) |
+| `art` | 아이템 그림과 효과를 PNG로 뽑는 스크립트 | 게임 실행 (만들어 둔 PNG만 `public/items`, `public/fx`에서 쓴다) |
 
 엔진 구조와 규칙은 [`src/engine/README.md`](src/engine/README.md)에, 지금까지의 진행 상황과 알려진 문제는 [`docs/PROGRESS.md`](docs/PROGRESS.md)에 있습니다.
 
@@ -59,3 +59,9 @@ node art/render-items.mjs ../../pixelfx
 ```
 
 `public/items`에 PNG가 다시 만들어집니다. 뒤에 경로를 하나 더 붙이면 모든 그림을 한 장에 모은 확인용 PNG도 만듭니다.
+
+선수 생성 화면의 효과(`public/fx`)는 같은 폴더로 다시 뽑습니다. 크기와 장 수는 `src/lib/character/effects.ts`에 있습니다.
+
+```bash
+node art/render-fx.mjs ../../pixelfx
+```

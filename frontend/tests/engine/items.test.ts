@@ -305,4 +305,16 @@ describe("아이템 데이터", () => {
   it("설명에 효과 수치를 적지 않는다", () => {
     for (const item of ITEMS) expect(item.description).not.toMatch(/[0-9]/);
   });
+
+  it("설명에 무엇이 좋아지는지 적는다", () => {
+    for (const item of ITEMS) {
+      for (const attribute of Object.keys(item.effect.attributes ?? {})) {
+        expect(item.description).toContain(ATTRIBUTE_LABELS[attribute as Attribute]);
+      }
+      if (item.effect.season?.condition) expect(item.description).toContain("컨디션");
+      if (item.effect.season?.morale) expect(item.description).toContain("사기");
+      if (item.effect.season?.recovery) expect(item.description).toContain("피로");
+      if (item.effect.trainings) expect(item.description).toContain("훈련");
+    }
+  });
 });

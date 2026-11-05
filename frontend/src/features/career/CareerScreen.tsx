@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyCareer } from "@/components/EmptyCareer";
+import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
 import { StatCards } from "@/components/StatCards";
 import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
@@ -9,6 +10,7 @@ import { CONTRACT_TYPE_LABELS, POSITION_LABELS, RETIRE_REASON_LABELS } from "@/c
 import { findTeam } from "@/content/teams";
 import { ECONOMY } from "@/content/tuning";
 import { sumBattingLines, sumPitchingLines, type GameState } from "@/engine";
+import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
 import { useGame } from "@/store/GameProvider";
 import { SeasonTable } from "./SeasonTable";
@@ -173,7 +175,8 @@ export function CareerScreen() {
 
   return (
     <>
-      <section className={styles.card}>
+      <section className={`${styles.card} ${styles.careerHead}`}>
+        <PlayerAvatar spec={specOfPlayer(game.player)} crop={BUST_CROP} className={styles.bust} />
         <div className={styles.identity}>
           <p className={styles.overline}>
             {game.retireReason ? `${RETIRE_REASON_LABELS[game.retireReason]} · 만 ${game.age}세` : `현역 · 만 ${game.age}세`}

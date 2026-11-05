@@ -1,3 +1,4 @@
+import { DEFAULT_GEAR, DEFAULT_LOOK } from "@/content/appearance";
 import { createGame, step, suggestAction, type Action, type CreationInput, type GameState } from "@/engine";
 import { calculateOvr } from "@/engine/player/attributes";
 
@@ -8,6 +9,8 @@ export const BATTER: CreationInput = {
   archetype: "contact",
   throws: "right",
   bats: "left",
+  look: DEFAULT_LOOK,
+  gear: DEFAULT_GEAR,
 };
 
 export const STARTER: CreationInput = {
@@ -17,6 +20,8 @@ export const STARTER: CreationInput = {
   archetype: "fastball",
   throws: "right",
   bats: "right",
+  look: DEFAULT_LOOK,
+  gear: DEFAULT_GEAR,
 };
 
 export const RELIEVER: CreationInput = {
@@ -26,6 +31,8 @@ export const RELIEVER: CreationInput = {
   archetype: "control",
   throws: "left",
   bats: "left",
+  look: DEFAULT_LOOK,
+  gear: DEFAULT_GEAR,
 };
 
 export const nextAction = suggestAction;

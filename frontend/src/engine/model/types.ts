@@ -6,6 +6,7 @@ import type {
   BattingHand,
   CareerStatus,
   ContractType,
+  Delivery,
   Level,
   Phase,
   PitcherArchetype,
@@ -15,9 +16,25 @@ import type {
   PotentialGrade,
   RetireReason,
   Split,
+  Stance,
   StatusKey,
   ThrowingHand,
 } from "./values";
+
+// 선수 외형. 숫자는 content/appearance.ts 목록의 순서다. 경기 결과에는 영향을 주지 않는다
+export type Look = {
+  skin: number;
+  hair: number;
+  hairColor: number;
+  face: number;
+  body: number;
+  uniform: number;
+  // 등번호 0~99
+  number: number;
+};
+
+export type BatterGear = { stance: Stance; bat: number };
+export type PitcherGear = { delivery: Delivery; glove: number };
 
 // 선수 생성 화면에서 사용자가 고르는 값 (GAME_RULES 3.1)
 export type CreationInput = {
@@ -27,6 +44,9 @@ export type CreationInput = {
   archetype: BatterArchetype | PitcherArchetype;
   throws: ThrowingHand;
   bats: BattingHand;
+  look: Look;
+  // 유형을 바꿔도 각자의 선택이 남도록 둘 다 들고 있는다. 선수에게는 고른 유형의 값만 들어간다
+  gear: { batter: BatterGear; pitcher: PitcherGear };
 };
 
 // 유형에 따라 포지션·아키타입·능력치 종류가 달라서 둘로 나눈다.
@@ -35,6 +55,7 @@ export type BatterProfile = {
   position: BatterPosition;
   archetype: BatterArchetype;
   attributes: Record<BatterAttribute, number>;
+  gear: BatterGear;
 };
 
 export type PitcherProfile = {
@@ -42,6 +63,7 @@ export type PitcherProfile = {
   position: PitcherPosition;
   archetype: PitcherArchetype;
   attributes: Record<PitcherAttribute, number>;
+  gear: PitcherGear;
 };
 
 export type Player = (BatterProfile | PitcherProfile) & {
@@ -49,6 +71,7 @@ export type Player = (BatterProfile | PitcherProfile) & {
   throws: ThrowingHand;
   bats: BattingHand;
   school: string;
+  look: Look;
   potential: PotentialGrade;
   // 잠재력으로 정해진 최대 OVR (GAME_RULES 3.3)
   potentialCap: number;
