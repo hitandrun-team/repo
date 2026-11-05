@@ -1,7 +1,7 @@
 import { INITIAL_STATUS, SIM } from "@/content/tuning";
 import { clamp } from "../match/performance";
 import { matchRole, type MatchResult } from "../match/matchSimulator";
-import type { Status } from "../model/types";
+import type { SeasonBoost, Status } from "../model/types";
 import type { Level } from "../model/values";
 import { intBetween, type Rng } from "../rng/rng";
 
@@ -36,7 +36,13 @@ function wasBadGame(result: MatchResult): boolean {
 }
 
 // 경기 하나가 끝난 뒤 상태 변화. 수치는 임시 (GAME_RULES 3.6 TBD)
-export function statusAfterGame(rng: Rng, status: Status, result: MatchResult, level: Level): Status {
+export function statusAfterGame(
+  rng: Rng,
+  status: Status,
+  result: MatchResult,
+  level: Level,
+  boost: SeasonBoost,
+): Status {
   const next = { ...status };
   if (result.appeared) {
     const role = matchRole(result);
@@ -49,10 +55,10 @@ export function statusAfterGame(rng: Rng, status: Status, result: MatchResult, l
       next.morale -= 1;
     }
   }
-  next.fatigue -= SIM.recoveryPerGame;
-  // 컨디션은 매일 조금씩 오르내리고, 사기는 천천히 평소 수준으로 돌아온다
-  next.condition += intBetween(rng, -2, 2) + (70 - next.condition) * 0.05;
-  next.morale += (60 - next.morale) * 0.02;
+  next.fatigue -= SIM.recoveryPerGame + (boost.recovery ?? 0);
+  // 컨디션은 매일 조금씩 오르내리고, 사기는 천천히 평소 수준으로 돌아온다. 아이템은 그 평소 수준을 올린다
+  next.condition += intBetween(rng, -2, 2) + (70 + (boost.condition ?? 0) - next.condition) * 0.05;
+  next.morale += (60 + (boost.morale ?? 0) - next.morale) * 0.02;
   return tidy(next);
 }
 

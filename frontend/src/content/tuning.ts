@@ -194,6 +194,9 @@ export const ECONOMY = {
   salaryBaseOvr: 50,
 };
 
+// 시즌에 살 수 있는 아이템 수 (GAME_RULES 4.3 TBD)
+export const ITEMS_PER_SEASON = 1;
+
 // 타자의 휴식. 주전도 시즌 내내 모든 경기에 나오지 않는다 (임시, GAME_RULES 5 TBD).
 // 투수는 선발 로테이션과 불펜 등판 확률로 이미 쉰다
 export const REST = {

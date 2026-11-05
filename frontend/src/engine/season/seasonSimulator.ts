@@ -7,6 +7,7 @@ import type { Level, RetireReason, Split } from "../model/values";
 import { applyAging } from "../progression/aging";
 import { applyEffect } from "../progression/effects";
 import { rollInjury } from "../progression/injury";
+import { seasonBoost } from "../progression/shop";
 import { chance, intBetween, type Rng } from "../rng/rng";
 import { computeAwards } from "./awards";
 import { rollEvent } from "./events";
@@ -56,6 +57,7 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
   const played = split === "postseason" ? 0 : team.wins + team.losses - SPLIT_START[split];
   let batting = draft.season.batting?.[split] ?? emptyBattingLine();
   let pitching = draft.season.pitching?.[split] ?? emptyPitchingLine();
+  const boost = seasonBoost(draft.season.items);
 
   for (let i = played; i < games; i++) {
     const gameNumber = SPLIT_START[split] + i;
@@ -81,7 +83,7 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
       else draft.season.team.losses++;
       playLeagueDay(draft.season.standings, draft.teamCode, gameNumber, result.teamWon, rng);
     }
-    draft.status = statusAfterGame(rng, draft.status, result, draft.level);
+    draft.status = statusAfterGame(rng, draft.status, result, draft.level, boost);
 
     let injury = null;
     if (draft.injury) {
@@ -126,7 +128,7 @@ export function qualifiesForPostseason(state: GameState): boolean {
 }
 
 // 시즌 결산 (GAME_RULES 2.3): 기록 정리, 수상, 연봉 정산, 은퇴 권고 확인
-export function finishSeason(draft: GameState, rng: Rng): void {
+export function finishSeason(draft: GameState): void {
   // 치료가 안 끝났으면 시즌 아웃이다. 남은 기간은 비시즌에 회복한다 (임시 규칙)
   if (draft.injury) {
     const last = draft.season.injuries[draft.season.injuries.length - 1];
@@ -157,7 +159,7 @@ export function finishSeason(draft: GameState, rng: Rng): void {
   };
   const awards = computeAwards(record, draft);
   record.awards = awards.map((award) => award.code);
-  for (const award of awards) applyEffect(draft, award.effect, rng);
+  for (const award of awards) applyEffect(draft, award.effect);
   draft.history.push(record);
 
   const nextAge = draft.age + 1;

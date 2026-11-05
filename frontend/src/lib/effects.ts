@@ -1,4 +1,4 @@
-// 효과 데이터를 화면에 보여 줄 문장으로 바꾼다. 예: "컨택 성장 +2 · 피로 +8"
+// 효과 데이터를 화면에 보여 줄 문장으로 바꾼다. 예: "컨택 +2 · 피로도 +8"
 
 import { ATTRIBUTE_LABELS, STATUS_LABELS } from "@/content/labels";
 import { focusAttribute, type Attribute, type Effect, type Player, type StatusKey } from "@/engine";
@@ -9,8 +9,7 @@ function signed(amount: number): string {
 }
 
 function attributeText(attribute: Attribute, amount: number): string {
-  const name = ATTRIBUTE_LABELS[attribute];
-  return amount > 0 ? `${name} 성장 ${signed(amount)}` : `${name} ${signed(amount)}`;
+  return `${ATTRIBUTE_LABELS[attribute]} ${signed(amount)}`;
 }
 
 export function describeEffect(effect: Effect, player: Player): string {
@@ -21,6 +20,9 @@ export function describeEffect(effect: Effect, player: Player): string {
   for (const [key, amount] of Object.entries(effect.status ?? {})) {
     parts.push(`${STATUS_LABELS[key as StatusKey]} ${signed(amount)}`);
   }
+  if (effect.season?.condition) parts.push(`시즌 내내 컨디션 ${signed(effect.season.condition)}`);
+  if (effect.season?.morale) parts.push(`시즌 내내 사기 ${signed(effect.season.morale)}`);
+  if (effect.season?.recovery) parts.push(`경기당 피로 회복 ${signed(effect.season.recovery)}`);
   if (effect.money) parts.push(`자금 ${effect.money > 0 ? "+" : "-"}${formatSalary(Math.abs(effect.money))}`);
   if (effect.trainings) parts.push(`훈련 ${signed(effect.trainings)}회`);
   return parts.join(" · ");

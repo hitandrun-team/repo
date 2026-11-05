@@ -3,34 +3,34 @@ import { clamp } from "../match/performance";
 import type { Effect, GameState } from "../model/types";
 import type { Attribute, StatusKey } from "../model/values";
 import { calculateOvr, hasAttribute, lowerAttribute, raiseAttribute } from "../player/attributes";
-import type { Rng } from "../rng/rng";
-import { growthMultiplier, randomRound } from "./growth";
 
 // 아이템·이벤트·수상의 효과를 적용한다. 효과는 content의 데이터이고, 해석하는 코드는 여기 하나뿐이다 (FE.md 8장).
 
-function changeAttribute(draft: GameState, attribute: Attribute, amount: number, rng: Rng): void {
+function changeAttribute(draft: GameState, attribute: Attribute, amount: number): void {
   if (!hasAttribute(draft.player, attribute)) return;
-  if (amount < 0) {
-    draft.player = lowerAttribute(draft.player, attribute, -amount);
-    return;
-  }
-  const gain = randomRound(rng, amount * growthMultiplier(draft.player, attribute, draft.age));
-  draft.player = raiseAttribute(draft.player, attribute, gain);
+  draft.player =
+    amount < 0 ? lowerAttribute(draft.player, attribute, -amount) : raiseAttribute(draft.player, attribute, amount);
 }
 
 export function focusAttribute(player: GameState["player"]): Attribute {
   return player.playerType === "batter" ? BATTER_FOCUS[player.archetype][0] : PITCHER_FOCUS[player.archetype][0];
 }
 
-export function applyEffect(draft: GameState, effect: Effect, rng: Rng): void {
+export function applyEffect(draft: GameState, effect: Effect): void {
   for (const [attribute, amount] of Object.entries(effect.attributes ?? {})) {
-    changeAttribute(draft, attribute as Attribute, amount, rng);
+    changeAttribute(draft, attribute as Attribute, amount);
   }
-  if (effect.focus) changeAttribute(draft, focusAttribute(draft.player), effect.focus, rng);
+  if (effect.focus) changeAttribute(draft, focusAttribute(draft.player), effect.focus);
   draft.ovr = calculateOvr(draft.player);
 
+  // 시즌 내내 가는 컨디션·사기는 산 순간부터 그만큼 오른다
+  const { condition = 0, morale = 0 } = effect.season ?? {};
+  const changes: Partial<Record<StatusKey, number>> = { ...effect.status };
+  changes.condition = (changes.condition ?? 0) + condition;
+  changes.morale = (changes.morale ?? 0) + morale;
+
   const status = { ...draft.status };
-  for (const [key, amount] of Object.entries(effect.status ?? {})) {
+  for (const [key, amount] of Object.entries(changes)) {
     status[key as StatusKey] = clamp(status[key as StatusKey] + amount, 0, 100);
   }
   draft.status = status;

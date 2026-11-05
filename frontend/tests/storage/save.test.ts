@@ -228,7 +228,7 @@ describe("이벤트와 아이템이 들어간 세이브", () => {
   });
 
   it("아이템 구매와 이벤트 선택도 선택 기록으로 저장된다", () => {
-    const actions: Action[] = [{ type: "buy_item", item: "vitamin_pack" }, { type: "event_choice", option: 1 }];
+    const actions: Action[] = [{ type: "buy_item", item: "custom_bat_basic" }, { type: "event_choice", option: 1 }];
     const parsed = parseSave(JSON.stringify(createSave(BATTER, actions, createGame("save-actions", BATTER))));
     if (!parsed.ok) throw new Error(parsed.message);
     expect(parsed.save.actions).toEqual(actions);

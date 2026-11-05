@@ -80,7 +80,7 @@ function playPhase(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
   if (draft.pendingEvent) return;
   draft.season.postseason = qualifiesForPostseason(draft);
   if (draft.season.postseason) playSplit(draft, "postseason", POSTSEASON.games, rng, log);
-  finishSeason(draft, rng);
+  finishSeason(draft);
   draft.phase = "wrap_up";
   draft.trainingsLeft = 0;
   draft.specialTrainingsLeft = 0;
@@ -148,7 +148,7 @@ export function stepWithLog(state: GameState, action: Action): { state: GameStat
       train(draft, action.attribute, rng, true);
       break;
     case "buy_item":
-      buyItem(draft, action.item, rng);
+      buyItem(draft, action.item);
       break;
     case "advance":
       advance(draft, rng, log);

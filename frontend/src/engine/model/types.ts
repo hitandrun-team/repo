@@ -103,13 +103,17 @@ export type Standing = TeamRecord & { teamCode: string; strength: number };
 // 지금 순위. gap은 비교 대상(target위) 구단과의 경기 차다
 export type RankStatus = { rank: number; target: number; gap: number };
 
+// 시즌이 끝날 때까지 가는 효과. 컨디션과 사기는 돌아가는 기준값이 오르고, recovery는 경기당 피로 회복량에 더한다
+export type SeasonBoost = { condition?: number; morale?: number; recovery?: number };
+
 // 아이템·이벤트·수상이 함께 쓰는 효과 형식 (FE.md 8장)
 export type Effect = {
-  // 능력치 성장량. 훈련처럼 나이와 잠재력에 따라 줄어든다. 음수는 그대로 깎인다
+  // 능력치 변화량. 잠재력이 정한 최대 OVR은 넘지 않는다
   attributes?: Partial<Record<Attribute, number>>;
-  // 아키타입의 주 능력치 성장량. 타자와 투수가 함께 쓰는 이벤트에 쓴다
+  // 아키타입의 주 능력치 변화량. 타자와 투수가 함께 쓰는 이벤트에 쓴다
   focus?: number;
   status?: Partial<Status>;
+  season?: SeasonBoost;
   money?: number;
   trainings?: number;
 };
