@@ -51,9 +51,28 @@ describe("아이템 상점", () => {
     expect(canBuyItem(state, findItem("vitamin_pack")!)).toBe("자금이 부족합니다.");
   });
 
-  it("스프링캠프가 아니면 살 수 없다", () => {
+  it("스프링캠프에서 못 샀으면 올스타 브레이크에서 살 수 있다", () => {
     const allstar = { ...advance(rich()), money: 100_000 };
+    const next = step(allstar, { type: "buy_item", item: "vitamin_pack" });
+    expect(next.season.items).toEqual(["vitamin_pack"]);
+    expect(next.money).toBe(100_000 - findItem("vitamin_pack")!.price);
+  });
+
+  it("스프링캠프에서 산 아이템은 올스타 브레이크에서 또 살 수 없다", () => {
+    const bought = step(rich(), { type: "buy_item", item: "vitamin_pack" });
+    const allstar = { ...advance(bought), money: 100_000 };
+    expect(canBuyItem(allstar, findItem("vitamin_pack")!)).toBe("이번 시즌에 이미 산 아이템입니다.");
     expect(() => step(allstar, { type: "buy_item", item: "vitamin_pack" })).toThrow(EngineError);
+  });
+
+  it("올스타 브레이크에서 산 개인 트레이너는 훈련을 한 번 더 할 수 있게 한다", () => {
+    const allstar = { ...advance(rich()), money: 100_000 };
+    expect(step(allstar, { type: "buy_item", item: "personal_trainer" }).trainingsLeft).toBe(TRAINING.perHub + 1);
+  });
+
+  it("시즌 결산에서는 살 수 없다", () => {
+    const wrapUp = { ...playToWrapUp(rich()), money: 100_000 };
+    expect(() => step(wrapUp, { type: "buy_item", item: "vitamin_pack" })).toThrow(EngineError);
   });
 
   it("다른 유형의 아이템이나 없는 아이템은 살 수 없다", () => {

@@ -1,5 +1,5 @@
 // 아이템 목록. 코드 없이 항목을 추가할 수 있다. 종류, 가격, 효과는 임시다 (GAME_RULES 4.3, 12.2 TBD).
-// 가격 단위는 만원이고, 같은 아이템은 시즌마다 한 번만 살 수 있다. 사는 곳은 스프링캠프뿐이다 (FE.md 💬G3)
+// 가격 단위는 만원이다. 스프링캠프와 올스타 브레이크에서 살 수 있고, 같은 아이템은 시즌마다 한 번만 살 수 있다 (FE.md 💬G3)
 
 import type { Effect } from "@/engine/model/types";
 import type { PlayerType } from "@/engine/model/values";
@@ -133,7 +133,7 @@ export const ITEMS: ItemContent[] = [
   {
     code: "personal_trainer",
     name: "개인 트레이너",
-    description: "이번 스프링캠프 훈련을 한 번 더 할 수 있다.",
+    description: "지금 단계에서 훈련을 한 번 더 할 수 있다.",
     price: 8000,
     effect: { trainings: 1 },
   },

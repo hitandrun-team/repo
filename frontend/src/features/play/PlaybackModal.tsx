@@ -207,6 +207,7 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
         <span>
           {progress} / {total}경기
         </span>
+        <span>출전 {isBatter ? totals.batting.games : totals.pitching.games}경기</span>
       </p>
 
       <RankRow status={status} team={totals.team} game={before} inPostseason={totals.inPostseason} />

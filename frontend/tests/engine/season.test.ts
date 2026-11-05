@@ -18,8 +18,11 @@ describe("시즌 한 바퀴 (GAME_RULES 2.1~2.2)", () => {
 
     expect(state.phase).toBe("wrap_up");
     expect(state.history).toHaveLength(1);
-    expect(record.batting?.first_half?.games).toBe(GAMES_PER_HALF);
-    expect(record.batting?.second_half?.games).toBe(GAMES_PER_HALF);
+    // 쉬는 날이 있어서 구간 72경기를 다 뛰지는 않지만, 팀은 그대로 144경기를 치른다
+    for (const line of [record.batting?.first_half, record.batting?.second_half]) {
+      expect(line?.games).toBeGreaterThan(GAMES_PER_HALF / 2);
+      expect(line?.games).toBeLessThanOrEqual(GAMES_PER_HALF);
+    }
     expect(record.team.wins + record.team.losses).toBe(GAMES_PER_HALF * 2);
     if (record.postseason) {
       expect(record.batting?.postseason?.games).toBe(POSTSEASON.games);

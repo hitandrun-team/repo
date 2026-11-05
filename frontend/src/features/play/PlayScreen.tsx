@@ -22,7 +22,7 @@ export function PlayScreen() {
       <PhaseTimeline game={game} />
       <PhaseSummary game={game} onOpenSummary={() => dispatch({ type: "summary_open" })} />
       <PlayerPanel game={game} changeFrom={store.changeFrom} onAct={(action) => dispatch({ type: "act", action })} />
-      {game.phase === "preseason" && game.careerStatus === "active" && (
+      {(game.phase === "preseason" || game.phase === "allstar") && game.careerStatus === "active" && (
         <ItemShop game={game} onBuy={(item) => dispatch({ type: "act", action: { type: "buy_item", item } })} />
       )}
       <PhaseActions

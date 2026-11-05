@@ -125,7 +125,7 @@ export const AWARDS: AwardContent[] = [
     name: "최다안타상",
     level: "first_team",
     role: "batter",
-    conditions: [[{ stat: "hits", min: 185 }]],
+    conditions: [[{ stat: "hits", min: 175 }]],
     effect: { money: 1000, status: { popularity: 3 } },
   },
   {
@@ -133,7 +133,7 @@ export const AWARDS: AwardContent[] = [
     name: "홈런왕",
     level: "first_team",
     role: "batter",
-    conditions: [[{ stat: "hr", min: 30 }]],
+    conditions: [[{ stat: "hr", min: 28 }]],
     effect: { money: 1500, status: { popularity: 6 } },
   },
   {
@@ -141,7 +141,7 @@ export const AWARDS: AwardContent[] = [
     name: "타점왕",
     level: "first_team",
     role: "batter",
-    conditions: [[{ stat: "rbi", min: 100 }]],
+    conditions: [[{ stat: "rbi", min: 94 }]],
     effect: { money: 1500, status: { popularity: 5 } },
   },
   {
@@ -149,7 +149,7 @@ export const AWARDS: AwardContent[] = [
     name: "도루왕",
     level: "first_team",
     role: "batter",
-    conditions: [[{ stat: "sb", min: 55 }]],
+    conditions: [[{ stat: "sb", min: 52 }]],
     effect: { money: 1000, status: { popularity: 4 } },
   },
   {

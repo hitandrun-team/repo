@@ -7,7 +7,7 @@ import shop from "./ItemShop.module.css";
 
 type Props = { game: GameState; onBuy: (item: string) => void };
 
-// 스프링캠프의 아이템 상점 (GAME_RULES 4.3). 경기 화면이 길어지지 않게 접어 둔다
+// 시즌 중 허브의 아이템 상점 (GAME_RULES 4.3). 경기 화면이 길어지지 않게 접어 둔다
 export function ItemShop({ game, onBuy }: Props) {
   const items = ITEMS.filter((item) => !item.playerType || item.playerType === game.player.playerType);
 
@@ -18,7 +18,7 @@ export function ItemShop({ game, onBuy }: Props) {
         <span>보유 자금 {formatSalary(game.money)}</span>
       </summary>
       <p className={styles.hint}>
-        지난 시즌까지 받은 돈으로 사요. 같은 아이템은 시즌마다 한 번만 살 수 있고, 능력치 성장은 나이와 잠재력에 따라 달라져요.
+        스프링캠프와 올스타 브레이크에서 살 수 있어요. 같은 아이템은 시즌마다 한 번만 살 수 있고, 능력치 성장은 나이와 잠재력에 따라 달라져요.
       </p>
       <ul className={shop.items}>
         {items.map((item) => {
