@@ -1,12 +1,28 @@
-import { findItem, type ItemContent } from "@/content/items";
-import { ITEMS_PER_SEASON } from "@/content/tuning";
+import { ITEMS, findItem, type ItemContent } from "@/content/items";
+import { SHOP } from "@/content/tuning";
 import { EngineError } from "../errors";
 import type { GameState, SeasonBoost } from "../model/types";
 import type { Attribute } from "../model/values";
 import { hasAttribute, raiseAttribute } from "../player/attributes";
+import { createRng, intBetween, seedToState, weightedPick } from "../rng/rng";
 import { applyEffect } from "./effects";
 
 // GAME_RULES 4.3의 아이템. 시즌 중 허브(스프링캠프, 올스타 브레이크)에서 지금까지 받은 돈으로 산다.
+
+// 지금 상점에 뜬 아이템. 시드, 시즌, 단계로만 정해서 새로고침해도 바뀌지 않고, 경기 난수에도 영향이 없다
+export function shopStock(state: GameState): ItemContent[] {
+  const rng = createRng(seedToState(`${state.seed}:shop:${state.seasonNo}:${state.phase}`));
+  const pool = ITEMS.filter((item) => !item.playerType || item.playerType === state.player.playerType);
+  const count = intBetween(rng, SHOP.minStock, SHOP.maxStock);
+
+  const stock: ItemContent[] = [];
+  while (stock.length < count && pool.length > 0) {
+    const code = weightedPick(rng, Object.fromEntries(pool.map((item) => [item.code, item.weight])));
+    const index = pool.findIndex((item) => item.code === code);
+    stock.push(...pool.splice(index, 1));
+  }
+  return stock.sort((a, b) => a.price - b.price);
+}
 
 // 잠재력 상한에 닿아서 능력치가 더 오르지 않으면 사도 소용이 없다
 function raisesNothing(state: GameState, item: ItemContent): boolean {
@@ -24,7 +40,8 @@ export function canBuyItem(state: GameState, item: ItemContent): string | null {
     return "아이템은 스프링캠프와 올스타 브레이크에서만 살 수 있습니다.";
   }
   if (item.playerType && item.playerType !== state.player.playerType) return "이 선수는 쓸 수 없는 아이템입니다.";
-  if (state.season.items.length >= ITEMS_PER_SEASON) return "이번 시즌에는 이미 아이템을 샀습니다.";
+  if (state.season.items.length >= SHOP.itemsPerSeason) return "이번 시즌에는 이미 아이템을 샀습니다.";
+  if (!shopStock(state).some((stocked) => stocked.code === item.code)) return "지금 상점에 없는 아이템입니다.";
   if (state.money < item.price) return "자금이 부족합니다.";
   if (raisesNothing(state, item)) return "잠재력 한계에 닿아서 더 오르지 않습니다.";
   return null;

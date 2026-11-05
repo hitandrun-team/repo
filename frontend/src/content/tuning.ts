@@ -194,8 +194,12 @@ export const ECONOMY = {
   salaryBaseOvr: 50,
 };
 
-// 시즌에 살 수 있는 아이템 수 (GAME_RULES 4.3 TBD)
-export const ITEMS_PER_SEASON = 1;
+// 상점 규칙 (GAME_RULES 4.3 TBD). 허브마다 무작위로 몇 개만 뜨고, 시즌에 이만큼만 살 수 있다
+export const SHOP = {
+  itemsPerSeason: 1,
+  minStock: 5,
+  maxStock: 6,
+};
 
 // 타자의 휴식. 주전도 시즌 내내 모든 경기에 나오지 않는다 (임시, GAME_RULES 5 TBD).
 // 투수는 선발 로테이션과 불펜 등판 확률로 이미 쉰다

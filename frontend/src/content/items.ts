@@ -1,5 +1,6 @@
-// 아이템 목록. 코드 없이 종류를 추가할 수 있다. 종류, 가격, 효과는 임시다 (GAME_RULES 4.3, 12.2 TBD).
-// 가격 단위는 만원이다. 시즌에 하나만 살 수 있고, 비쌀수록 효과가 크다. 사는 곳은 스프링캠프와 올스타 브레이크다 (FE.md 💬G3, 💬G12)
+// 아이템 목록. 코드 없이 항목을 추가할 수 있다. 종류, 가격, 효과는 임시다 (GAME_RULES 4.3, 12.2 TBD).
+// 가격 단위는 만원이다. 상점에는 이 중 몇 개만 무작위로 뜨고, 시즌에 하나만 살 수 있다.
+// 화면에는 효과 수치를 보여 주지 않는다. 비쌀수록 많이 오른다는 것을 플레이하면서 알아 가게 한다 (FE.md 💬G3, 💬G12)
 
 import type { Effect } from "@/engine/model/types";
 import type { Attribute, PlayerType } from "@/engine/model/values";
@@ -7,123 +8,312 @@ import type { Attribute, PlayerType } from "@/engine/model/values";
 export type ItemContent = {
   code: string;
   name: string;
+  description: string;
   price: number;
+  // 상점에 뜰 상대 확률. 비쌀수록 드물게 뜬다
+  weight: number;
   // 없으면 타자와 투수 모두 쓴다
   playerType?: PlayerType;
   effect: Effect;
 };
 
-// 같은 아이템의 등급 묶음. 화면은 이 단위로 한 줄씩 보여 준다
-export type ItemLine = {
+// 능력치 아이템의 등급. 영구히 오르고, 비쌀수록 효과가 크지만 1당 가격도 오른다
+const ATTRIBUTE_GRADES = [
+  { code: "basic", price: 1000, amount: 1, weight: 3 },
+  { code: "advanced", price: 4000, amount: 2, weight: 2 },
+  { code: "elite", price: 15000, amount: 4, weight: 1 },
+];
+
+// 능력치마다 두 종류씩 있어서 등급당 2개가 된다
+type AttributeFamily = {
   code: string;
-  name: string;
-  description: string;
-  category: "attribute" | "status" | "training";
+  attribute: Attribute;
   playerType?: PlayerType;
-  items: ItemContent[];
+  description: string;
+  // 기본, 고급, 최고급 이름
+  names: [string, string, string];
 };
 
-type Tier = { code: string; label: string; price: number; amount: number };
-
-// 능력치 아이템은 영구히 오른다. 비쌀수록 효과가 크지만 1당 가격도 오른다
-const ATTRIBUTE_TIERS: Tier[] = [
-  { code: "basic", label: "기본", price: 1000, amount: 1 },
-  { code: "advanced", label: "고급", price: 4000, amount: 2 },
-  { code: "elite", label: "최고급", price: 15000, amount: 4 },
+const ATTRIBUTE_FAMILIES: AttributeFamily[] = [
+  {
+    code: "custom_bat",
+    attribute: "contact",
+    playerType: "batter",
+    description: "손에 맞는 배트로 공을 맞히는 감각이 좋아진다.",
+    names: ["연습용 배트", "맞춤 배트", "명장의 수제 배트"],
+  },
+  {
+    code: "batting_glove",
+    attribute: "contact",
+    playerType: "batter",
+    description: "손 감각이 살아나서 정확하게 맞힌다.",
+    names: ["배팅 장갑", "가죽 배팅 장갑", "장인의 배팅 장갑"],
+  },
+  {
+    code: "barbell",
+    attribute: "power",
+    playerType: "batter",
+    description: "타구에 힘을 싣는 근력을 기른다.",
+    names: ["아령 세트", "고중량 바벨", "챔피언 바벨"],
+  },
+  {
+    code: "protein",
+    attribute: "power",
+    playerType: "batter",
+    description: "근육이 붙어서 타구가 멀리 뻗는다.",
+    names: ["단백질 보충제", "근력 보충제 세트", "프로 전용 보충제"],
+  },
+  {
+    code: "vision_goggles",
+    attribute: "plate_discipline",
+    playerType: "batter",
+    description: "공을 끝까지 보는 눈을 기른다.",
+    names: ["시력 훈련 안경", "선구안 고글", "트래킹 고글"],
+  },
+  {
+    code: "zone_pad",
+    attribute: "plate_discipline",
+    playerType: "batter",
+    description: "스트라이크 존을 몸에 익힌다.",
+    names: ["투구 궤적 카드", "존 분석 패드", "스마트 존 분석기"],
+  },
+  {
+    code: "light_spikes",
+    attribute: "speed",
+    playerType: "batter",
+    description: "첫발이 가벼워져서 발이 빨라진다.",
+    names: ["훈련용 스파이크", "경량 스파이크", "카본 스파이크"],
+  },
+  {
+    code: "stopwatch",
+    attribute: "speed",
+    playerType: "batter",
+    description: "기록을 재며 주루 속도를 끌어올린다.",
+    names: ["스톱워치", "주루 계측기", "레이저 계측기"],
+  },
+  {
+    code: "custom_glove",
+    attribute: "defense",
+    playerType: "batter",
+    description: "포구가 안정돼서 수비가 좋아진다.",
+    names: ["연습용 글러브", "맞춤 글러브", "명장의 수제 글러브"],
+  },
+  {
+    code: "fungo_balls",
+    attribute: "defense",
+    playerType: "batter",
+    description: "수없이 공을 받으며 수비 범위를 넓힌다.",
+    names: ["펑고 공 바구니", "펑고 머신", "전용 수비 훈련 세트"],
+  },
+  {
+    code: "radar_gun",
+    attribute: "velocity",
+    playerType: "pitcher",
+    description: "매 공의 속도를 재며 구속을 끌어올린다.",
+    names: ["휴대용 스피드건", "구속 측정기", "초고속 측정 장비"],
+  },
+  {
+    code: "weighted_ball",
+    attribute: "velocity",
+    playerType: "pitcher",
+    description: "무거운 공을 던지며 팔 스피드를 키운다.",
+    names: ["웨이티드 볼", "프로 웨이티드 볼", "챔피언 웨이티드 볼"],
+  },
+  {
+    code: "target_net",
+    attribute: "control",
+    playerType: "pitcher",
+    description: "표적을 맞히며 제구를 다듬는다.",
+    names: ["표적 네트", "제구 타깃 세트", "스마트 표적"],
+  },
+  {
+    code: "tubing_band",
+    attribute: "control",
+    playerType: "pitcher",
+    description: "투구 폼을 일정하게 잡아 제구가 좋아진다.",
+    names: ["튜빙 밴드", "프로 튜빙 밴드", "전용 튜빙 세트"],
+  },
+  {
+    code: "spin_ball",
+    attribute: "stuff",
+    playerType: "pitcher",
+    description: "공의 회전을 살려 구위가 묵직해진다.",
+    names: ["회전 연습구", "스핀 측정구", "스마트 회전구"],
+  },
+  {
+    code: "hand_gripper",
+    attribute: "stuff",
+    playerType: "pitcher",
+    description: "손가락 힘을 길러 공끝이 살아난다.",
+    names: ["악력기", "고강도 악력기", "티타늄 악력기"],
+  },
+  {
+    code: "grip_ball",
+    attribute: "breaking_ball",
+    playerType: "pitcher",
+    description: "실밥을 채는 법을 익혀 변화구가 날카로워진다.",
+    names: ["그립 연습구", "변화구 그립 레슨", "전설의 그립 레슨"],
+  },
+  {
+    code: "pitch_notebook",
+    attribute: "breaking_ball",
+    playerType: "pitcher",
+    description: "구종 연구를 기록해서 변화구를 다듬는다.",
+    names: ["구종 노트", "구종 연구서", "비전의 구종서"],
+  },
+  {
+    code: "scouting_tablet",
+    attribute: "game_management",
+    playerType: "pitcher",
+    description: "상대 타자의 약점을 미리 공부한다.",
+    names: ["전력 분석 노트", "전력 분석 태블릿", "전담 분석 시스템"],
+  },
+  {
+    code: "video_monitor",
+    attribute: "game_management",
+    playerType: "pitcher",
+    description: "영상을 보며 경기 운영을 배운다.",
+    names: ["경기 영상 구독", "타자 영상 분석", "전담 영상 분석관"],
+  },
+  {
+    code: "foam_roller",
+    attribute: "durability",
+    description: "매일 몸을 풀어서 내구성을 지킨다.",
+    names: ["폼 롤러", "마사지 건", "전신 회복기"],
+  },
+  {
+    code: "knee_brace",
+    attribute: "durability",
+    description: "관절을 보호해서 오래 뛸 수 있는 몸을 만든다.",
+    names: ["무릎 보호대", "맞춤 보호대", "장기 몸 관리 프로그램"],
+  },
 ];
 
-// 컨디션·사기 아이템은 그 시즌이 끝날 때까지 간다
-const STATUS_TIERS: Tier[] = [
-  { code: "basic", label: "기본", price: 800, amount: 5 },
-  { code: "advanced", label: "고급", price: 3000, amount: 10 },
-  { code: "elite", label: "최고급", price: 10000, amount: 15 },
-];
-
-// 회복 아이템의 amount는 경기당 피로 회복량에 더한다
-const RECOVERY_TIERS: Tier[] = [
-  { code: "basic", label: "기본", price: 800, amount: 0.1 },
-  { code: "advanced", label: "고급", price: 3000, amount: 0.2 },
-  { code: "elite", label: "최고급", price: 10000, amount: 0.3 },
-];
-
-type LineInput = Pick<ItemLine, "code" | "name" | "description" | "category" | "playerType">;
-
-function tiered(line: LineInput, tiers: Tier[], effectOf: (amount: number) => Effect): ItemLine {
-  return {
-    ...line,
-    items: tiers.map((tier) => ({
-      code: `${line.code}_${tier.code}`,
-      name: `${line.name} (${tier.label})`,
-      price: tier.price,
-      playerType: line.playerType,
-      effect: effectOf(tier.amount),
-    })),
-  };
+function attributeItems(family: AttributeFamily): ItemContent[] {
+  return ATTRIBUTE_GRADES.map((grade, index) => ({
+    code: `${family.code}_${grade.code}`,
+    name: family.names[index],
+    description: family.description,
+    price: grade.price,
+    weight: grade.weight,
+    playerType: family.playerType,
+    effect: { attributes: { [family.attribute]: grade.amount } },
+  }));
 }
 
-function attributeLine(
-  code: string,
-  name: string,
-  description: string,
-  attribute: Attribute,
-  playerType?: PlayerType,
-): ItemLine {
-  const line: LineInput = { code, name, description, category: "attribute", playerType };
-  return tiered(line, ATTRIBUTE_TIERS, (amount) => ({ attributes: { [attribute]: amount } }));
-}
-
-export const ITEM_LINES: ItemLine[] = [
-  attributeLine("custom_bat", "맞춤 배트", "손에 맞는 배트로 타격 감각을 다듬는다.", "contact", "batter"),
-  attributeLine("weight_program", "웨이트 프로그램", "타구에 힘을 싣는 근력을 기른다.", "power", "batter"),
-  attributeLine("vision_training", "시력 훈련 장비", "공을 끝까지 보는 눈을 기른다.", "plate_discipline", "batter"),
-  attributeLine("light_spikes", "경량 스파이크", "첫발이 가벼워진다.", "speed", "batter"),
-  attributeLine("custom_glove", "맞춤 글러브", "포구가 안정된다.", "defense", "batter"),
-  attributeLine("velocity_program", "구속 향상 프로그램", "하체 힘을 공끝으로 옮기는 법을 배운다.", "velocity", "pitcher"),
-  attributeLine("pitch_tracking", "투구 분석 장비", "릴리스 포인트를 일정하게 잡는다.", "control", "pitcher"),
-  attributeLine("spin_training", "회전수 훈련", "공의 움직임을 묵직하게 만든다.", "stuff", "pitcher"),
-  attributeLine("grip_lesson", "변화구 그립 레슨", "구종의 꺾임을 날카롭게 다듬는다.", "breaking_ball", "pitcher"),
-  attributeLine("video_analysis", "타자 영상 분석", "상대 타자의 약점을 미리 공부한다.", "game_management", "pitcher"),
-  attributeLine("body_care", "장기 몸 관리", "오래 뛸 수 있는 몸을 만든다.", "durability"),
-  tiered(
-    {
-      code: "condition_care",
-      name: "전담 영양사",
-      description: "식단을 관리해서 몸 상태를 높게 유지한다.",
-      category: "status",
-    },
-    STATUS_TIERS,
-    (amount) => ({ season: { condition: amount } }),
-  ),
-  tiered(
-    {
-      code: "mental_coaching",
-      name: "멘탈 코칭",
-      description: "슬럼프가 와도 쉽게 흔들리지 않는다.",
-      category: "status",
-    },
-    STATUS_TIERS,
-    (amount) => ({ season: { morale: amount } }),
-  ),
-  tiered(
-    {
-      code: "recovery_program",
-      name: "회복 프로그램",
-      description: "경기 뒤 피로가 빨리 풀려서 부상과 휴식이 줄어든다.",
-      category: "status",
-    },
-    RECOVERY_TIERS,
-    (amount) => ({ season: { recovery: amount } }),
-  ),
+// 컨디션과 피로 회복은 그 시즌이 끝날 때까지 간다. 회복의 수치는 경기당 피로 회복량에 더한다
+const SEASON_ITEMS: ItemContent[] = [
+  {
+    code: "vitamin_pack",
+    name: "종합 비타민",
+    description: "몸 상태를 시즌 내내 높게 유지한다.",
+    price: 800,
+    weight: 5,
+    effect: { season: { condition: 5 } },
+  },
+  {
+    code: "meal_plan",
+    name: "맞춤 식단",
+    description: "식단을 관리해서 몸 상태를 시즌 내내 높게 유지한다.",
+    price: 3000,
+    weight: 4,
+    effect: { season: { condition: 10 } },
+  },
+  {
+    code: "personal_nutritionist",
+    name: "전담 영양사",
+    description: "전담 영양사가 몸 상태를 시즌 내내 챙겨 준다.",
+    price: 10000,
+    weight: 3,
+    effect: { season: { condition: 15 } },
+  },
+  {
+    code: "sports_massage",
+    name: "스포츠 마사지",
+    description: "경기 뒤 피로가 시즌 내내 빨리 풀린다.",
+    price: 800,
+    weight: 5,
+    effect: { season: { recovery: 0.1 } },
+  },
+  {
+    code: "ice_bath",
+    name: "아이스 배스",
+    description: "회복이 빨라져서 부상과 쉬는 날이 줄어든다.",
+    price: 3000,
+    weight: 4,
+    effect: { season: { recovery: 0.2 } },
+  },
+  {
+    code: "personal_therapist",
+    name: "전담 물리치료사",
+    description: "전담 치료사가 시즌 내내 몸을 돌봐 준다.",
+    price: 10000,
+    weight: 3,
+    effect: { season: { recovery: 0.3 } },
+  },
   {
     code: "personal_trainer",
     name: "개인 트레이너",
     description: "지금 단계에서 훈련을 한 번 더 할 수 있다.",
-    category: "training",
-    items: [{ code: "personal_trainer", name: "개인 트레이너", price: 5000, effect: { trainings: 1 } }],
+    price: 4000,
+    weight: 4,
+    effect: { trainings: 1 },
   },
 ];
 
-export const ITEMS: ItemContent[] = ITEM_LINES.flatMap((line) => line.items);
+// 사기를 올리는 아이템은 대부분 사치품이다. 그 시즌이 끝날 때까지 기분이 좋다
+const MORALE_ITEMS: ItemContent[] = [
+  {
+    code: "mental_coaching",
+    name: "멘탈 코칭",
+    description: "슬럼프가 와도 쉽게 흔들리지 않는다.",
+    price: 800,
+    weight: 5,
+    effect: { season: { morale: 5 } },
+  },
+  {
+    code: "designer_suit",
+    name: "명품 정장",
+    description: "구장에 들어설 때마다 어깨가 펴진다.",
+    price: 2000,
+    weight: 4,
+    effect: { season: { morale: 8 } },
+  },
+  {
+    code: "luxury_watch",
+    name: "명품 시계",
+    description: "손목을 볼 때마다 기분이 좋아진다.",
+    price: 5000,
+    weight: 4,
+    effect: { season: { morale: 12 } },
+  },
+  {
+    code: "sports_car",
+    name: "스포츠카",
+    description: "구장으로 가는 길이 즐겁다.",
+    price: 15000,
+    weight: 3,
+    effect: { season: { morale: 16 } },
+  },
+  {
+    code: "yacht",
+    name: "요트",
+    description: "쉬는 날이 기다려진다.",
+    price: 50000,
+    weight: 2,
+    effect: { season: { morale: 20 } },
+  },
+  {
+    code: "private_villa",
+    name: "개인 별장",
+    description: "성공을 실감한다.",
+    price: 100000,
+    weight: 2,
+    effect: { season: { morale: 25 } },
+  },
+];
+
+export const ITEMS: ItemContent[] = [...ATTRIBUTE_FAMILIES.flatMap(attributeItems), ...SEASON_ITEMS, ...MORALE_ITEMS];
 
 export function findItem(code: string): ItemContent | undefined {
   return ITEMS.find((item) => item.code === code);

@@ -7,7 +7,7 @@ export { validateCreationInput, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NAME_PATTERN }
 export { attributeKeys, getAttribute } from "./player/attributes";
 export { currentContract } from "./season/seasonSimulator";
 export { eventChance } from "./season/events";
-export { canBuyItem } from "./progression/shop";
+export { canBuyItem, shopStock } from "./progression/shop";
 export { focusAttribute } from "./progression/effects";
 export { gamesBehind, rankStatus, sortStandings, winPct } from "./season/standings";
 export { FATIGUE_PENALTY_FROM } from "./match/performance";
