@@ -469,6 +469,33 @@
   background: var(--accent-soft);
 }
 
+.table .rowDetail th,
+.table .rowDetail td {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.table .rowDetail th {
+  padding-left: 22px;
+}
+
+.table button.seasonToggle {
+  height: auto;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.table button.seasonToggle:hover:not(:disabled) {
+  background: none;
+  color: var(--accent-strong);
+}
+
 .table .rowTotal th,
 .table .rowTotal td {
   background: var(--surface-muted);

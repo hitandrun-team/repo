@@ -5,6 +5,7 @@ import type {
   BatterArchetype,
   BatterPosition,
   BattingHand,
+  ContractType,
   Level,
   Phase,
   PitcherArchetype,
@@ -86,6 +87,14 @@ export const SPLIT_LABELS: Record<Split, string> = {
 export const LEVEL_LABELS: Record<Level, string> = {
   first_team: "1군",
   futures: "퓨처스",
+};
+
+export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
+  rookie: "신인 계약",
+  re_sign: "재계약",
+  fa: "FA",
+  trade: "트레이드",
+  posting: "포스팅",
 };
 
 export const RETIRE_REASON_LABELS: Record<RetireReason, string> = {
