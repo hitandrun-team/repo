@@ -1,5 +1,5 @@
 import { ATTRIBUTE_LABELS } from "@/content/labels";
-import { attributeKeys, focusAttribute, getAttribute, type Player } from "@/engine";
+import { attributeKeys, focusAttributes, getAttribute, type Player } from "@/engine";
 import radar from "./AttributeRadar.module.css";
 
 const SIZE = 340;
@@ -23,7 +23,7 @@ function anchorOf(x: number): "start" | "middle" | "end" {
 // 능력치 육각형. 꼭짓점이 능력치 하나이고, 바깥쪽 끝이 100이다
 export function AttributeRadar({ player }: { player: Player }) {
   const keys = attributeKeys(player);
-  const main = focusAttribute(player);
+  const focus = focusAttributes(player);
   const count = keys.length;
   const values = keys.map((key) => getAttribute(player, key));
   const summary = keys.map((key, index) => `${ATTRIBUTE_LABELS[key]} ${values[index]}`).join(", ");
@@ -46,7 +46,7 @@ export function AttributeRadar({ player }: { player: Player }) {
         const [x, y] = pointAt(index, count, LABEL_AT);
         return (
           <text key={key} className={radar.label} x={x} y={y - 2} textAnchor={anchorOf(x)}>
-            {key === main && <tspan className={radar.star}>★ </tspan>}
+            {focus.includes(key) && <tspan className={radar.star}>★ </tspan>}
             {ATTRIBUTE_LABELS[key]}
             <tspan className={radar.number} x={x} dy={17}>
               {values[index]}

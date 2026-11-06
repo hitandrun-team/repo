@@ -158,17 +158,17 @@ function sprite(p: Pixels, rows: string[], x: number, y: number, tones: Record<s
 }
 
 // 눈 그림. K 외곽선, W 흰자, D 짙은 눈동자, T 눈동자, G 작은 빛.
-// 위 눈꺼풀은 곧게, 아래는 선 없이 끝낸다. 동그랗게 부풀리지 않고 세로로 긴 눈으로 그린다
+// 앞머리가 맨 윗줄을 덮을 수 있어서, 두 눈의 차이는 그 아래 줄에서 드러나게 그린다
 const EYES = [
-  // 차분한 눈
+  // 차분한 눈: 눈꺼풀이 곧고 눈동자가 세로로 길다
   {
-    near: ["....", "KKKK", "WKKG", "WDDK", ".TT."],
-    far: ["...", "KKK", "KKW", "DDW", "TT."],
+    near: ["....", "KKKK", "WKGK", "WDDK", ".TT."],
+    far: ["...", "KKK", "KGW", "DDW", "TT."],
   },
-  // 매서운 눈: 눈꺼풀이 코 쪽으로 내려온다
+  // 매서운 눈: 눈꺼풀이 코 쪽으로 비스듬히 내려오고 눈이 가늘다
   {
-    near: ["KK..", "KKKK", "WKKG", "WDDK", ".TT."],
-    far: ["..K", "KKK", "KKW", "DDW", "TT."],
+    near: ["....", "KK..", "WKKK", ".WDK", "...."],
+    far: ["...", "..K", "KKK", "KDW", "..."],
   },
 ];
 

@@ -8,6 +8,7 @@ import type {
   ContractType,
   Delivery,
   Level,
+  PostseasonStage,
   Phase,
   PitcherArchetype,
   PitcherAttribute,
@@ -164,6 +165,18 @@ export type Contract = {
   salary: number;
 };
 
+// 포스트시즌 시리즈 하나. high는 윗 순위 팀, low는 올라온 팀이다
+export type BracketSeries = {
+  stage: PostseasonStage;
+  high: string;
+  low: string;
+  highWins: number;
+  lowWins: number;
+};
+
+// 포스트시즌 경기를 치른 뒤의 시리즈 상황. 진행 팝업에서 보여 준다
+export type SeriesProgress = { stage: PostseasonStage; opponent: string; wins: number; losses: number; finished: boolean };
+
 // 끝난 시즌 하나 (ERD career_seasons + 구간별 기록)
 export type SeasonRecord = SplitLines & {
   seasonNo: number;
@@ -175,6 +188,7 @@ export type SeasonRecord = SplitLines & {
   team: TeamRecord;
   postseason: boolean;
   champion: boolean;
+  bracket: BracketSeries[];
   // 정규시즌 최종 순위. 세이브 형식 v1에서 넘어온 시즌은 모른다
   rank: number | null;
   salary: number;
@@ -190,6 +204,7 @@ export type SeasonProgress = SplitLines & {
   team: TeamRecord;
   postseason: boolean;
   champion: boolean;
+  bracket: BracketSeries[];
   // 투수 선발 로테이션에서 이 선수의 순서 (0~4)
   rotationSlot: number;
   injuries: InjuryRecord[];
@@ -211,6 +226,8 @@ export type GameLogEntry = SplitGame & {
   injury: InjuryRecord | null;
   // 이 경기가 끝난 뒤의 팀 순위
   rank: RankStatus;
+  // 포스트시즌이면 이 경기가 끝난 뒤의 시리즈 상황
+  series?: SeriesProgress;
 };
 
 type SplitGame = { batting?: BattingLine; pitching?: PitchingLine };

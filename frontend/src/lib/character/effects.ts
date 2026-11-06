@@ -23,15 +23,4 @@ export const HIT_SPARK: EffectSheet = {
   fps: 15,
 };
 
-export const CONFETTI: EffectSheet = {
-  id: "confetti",
-  source: "ui/confetti",
-  src: "/fx/confetti.png",
-  frameWidth: 200,
-  frameHeight: 140,
-  frames: 30,
-  columns: 6,
-  fps: 15,
-};
-
-export const EFFECT_SHEETS = [HIT_SPARK, CONFETTI];
+export const EFFECT_SHEETS = [HIT_SPARK];

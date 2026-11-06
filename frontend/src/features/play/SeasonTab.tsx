@@ -3,8 +3,8 @@ import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
 import { LEVEL_LABELS } from "@/content/labels";
 import { rankStatus, type GameState } from "@/engine";
-import { SeasonTable } from "@/features/career/SeasonTable";
 import { regularBatting, regularPitching } from "@/lib/stats";
+import { PostseasonBracket } from "./PostseasonBracket";
 import { StandingsTable } from "./StandingsTable";
 
 // 시즌 탭: 지금 시즌의 팀 순위와 개인 기록
@@ -45,7 +45,12 @@ export function SeasonTab({ game }: { game: GameState }) {
         )}
       </section>
 
-      <SeasonTable game={game} />
+      {game.season.bracket.length > 0 && (
+        <section className={styles.card}>
+          <h2 className={styles.sectionTitle}>{game.year}년 포스트시즌 대진표</h2>
+          <PostseasonBracket bracket={game.season.bracket} teamCode={game.teamCode} />
+        </section>
+      )}
     </>
   );
 }

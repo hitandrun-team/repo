@@ -4,7 +4,7 @@ import { DEFAULT_BATTER_GEAR, DEFAULT_GEAR, DEFAULT_LOOK, DEFAULT_PITCHER_GEAR }
 import { PRO_TEAMS } from "@/content/teams";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -108,6 +108,23 @@ function migrateV5(raw: SaveV5): unknown {
   };
 }
 
+type SaveV6 = { state?: { season?: object; history?: object[] } };
+
+// v7에서 포스트시즌 대진표가 생겼다. 지난 시즌의 대진은 알 수 없어서 비워 둔다
+function migrateV6(raw: SaveV6): unknown {
+  const { state } = raw;
+  if (!state?.season || !Array.isArray(state.history)) return raw;
+  return {
+    ...raw,
+    saveVersion: 7,
+    state: {
+      ...state,
+      season: { ...state.season, bracket: [] },
+      history: state.history.map((season) => ({ ...season, bracket: [] })),
+    },
+  };
+}
+
 export function migrateSave(raw: unknown): MigrateResult {
   const version = (raw as { saveVersion?: unknown } | null)?.saveVersion;
   if (typeof version !== "number") {
@@ -120,5 +137,6 @@ export function migrateSave(raw: unknown): MigrateResult {
   const v3 = version <= 2 ? migrateV2(v2 as SaveV2) : v2;
   const v4 = version <= 3 ? migrateV3(v3 as SaveV3) : v3;
   const v5 = version <= 4 ? migrateV4(v4 as SaveV4) : v4;
-  return { ok: true, value: version <= 5 ? migrateV5(v5 as SaveV5) : v5 };
+  const v6 = version <= 5 ? migrateV5(v5 as SaveV5) : v5;
+  return { ok: true, value: version <= 6 ? migrateV6(v6 as SaveV6) : v6 };
 }

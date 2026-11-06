@@ -55,6 +55,8 @@ export type GameEvent =
   | { type: "edit_reset" }
   | { type: "create"; seed: string }
   | { type: "act"; action: Action }
+  // 경기가 없는 선택을 한 번에 처리한다. 훈련 확인에서 쓴다
+  | { type: "act_all"; actions: Action[] }
   | { type: "auto"; stopAt: "wrap_up" | "decision" }
   | { type: "playback_end" }
   | { type: "summary_open" }
@@ -196,6 +198,17 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
           seasonSummary: false,
           changeFrom: running ? state.changeFrom : state.game.player.attributes,
           actions: [...state.actions, event.action],
+          message: null,
+          replayCheck: null,
+        };
+      }
+      case "act_all": {
+        if (!state.game) return state;
+        return {
+          ...state,
+          game: event.actions.reduce(step, state.game),
+          changeFrom: state.game.player.attributes,
+          actions: [...state.actions, ...event.actions],
           message: null,
           replayCheck: null,
         };

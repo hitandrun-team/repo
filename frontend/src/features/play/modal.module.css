@@ -360,3 +360,70 @@
 .offers button {
   flex-shrink: 0;
 }
+
+/* 포스트시즌 대진표 */
+.bracket ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bracket li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.bracket li > span:last-child {
+  justify-self: end;
+}
+
+.bracket .seriesMine {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.stage {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.score {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.seriesWinner {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.champion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--sub-strong);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .bracket li {
+    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+  }
+
+  .bracket .stage {
+    grid-column: 1 / -1;
+  }
+}

@@ -18,6 +18,7 @@ import {
   GAMES_PER_HALF,
   LEVELS,
   NAME_MAX_LENGTH,
+  POSTSEASON_STAGES,
   NAME_MIN_LENGTH,
   NAME_PATTERN,
   PHASES,
@@ -143,6 +144,9 @@ const seasonCommon = {
   team: teamRecord,
   postseason: z.boolean(),
   champion: z.boolean(),
+  bracket: z
+    .array(z.object({ stage: z.enum(POSTSEASON_STAGES), high: code, low: code, highWins: count, lowWins: count }))
+    .max(POSTSEASON_STAGES.length),
   injuries: z.array(injuryRecord).max(200),
   gamesMissed: count,
   items: z.array(code).max(100),

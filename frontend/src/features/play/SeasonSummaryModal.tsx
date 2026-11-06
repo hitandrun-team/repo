@@ -8,7 +8,9 @@ import { LEVEL_LABELS } from "@/content/labels";
 import { TeamName } from "@/components/TeamName";
 import type { GameState } from "@/engine";
 import { battingTones, pitchingTones, rankTone } from "@/lib/highlights";
+import { postseasonLabel } from "@/lib/postseason";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
+import { PostseasonBracket } from "./PostseasonBracket";
 import { StandingsTable } from "./StandingsTable";
 import modal from "./modal.module.css";
 
@@ -55,7 +57,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
             {record.team.wins}승 {record.team.losses}패
           </span>
           {record.level === "first_team" && (
-            <span className={modal.tag}>{record.champion ? "우승" : record.postseason ? "가을야구 진출" : "가을야구 탈락"}</span>
+            <span className={modal.tag}>{record.postseason ? postseasonLabel(record) : "가을야구 탈락"}</span>
           )}
         </p>
 
@@ -68,6 +70,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
         {record.postseason && (
           <>
             <h3 className={modal.subtitle}>포스트시즌</h3>
+            {record.bracket.length > 0 && <PostseasonBracket bracket={record.bracket} teamCode={record.teamCode} />}
             <StatCards batting={record.batting?.postseason} pitching={record.pitching?.postseason} />
           </>
         )}

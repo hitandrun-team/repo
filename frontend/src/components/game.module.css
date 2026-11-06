@@ -421,10 +421,106 @@
   color: var(--warn);
 }
 
-/* 주능력치 표시 */
+/* 주·보조 능력치 표시 */
 .star {
   margin-left: 3px;
   color: var(--star);
+}
+
+/* 숫자 카드가 오를 때 튀어 오르는 효과 */
+.statStill,
+.statPop {
+  position: relative;
+  display: inline-block;
+}
+
+.statPop {
+  color: var(--sub-strong);
+  animation: stat-pop 0.45s ease-out;
+}
+
+.statGain {
+  position: absolute;
+  top: -6px;
+  left: 100%;
+  margin-left: 2px;
+  color: var(--up);
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  animation: stat-gain 0.7s ease-out;
+}
+
+@keyframes stat-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.4);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes stat-gain {
+  0% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statPop,
+  .statGain {
+    animation: none;
+  }
+}
+
+/* 훈련 횟수 고르기 */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.stepper small {
+  color: var(--text-muted);
+}
+
+.stepper output {
+  min-width: 16px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.page .stepper button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.slowTag {
+  margin-left: 4px;
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trainWarn {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--warn);
+  font-size: 13px;
 }
 
 /* 시즌 표의 구단 이름은 줄바꿈하지 않는다 */

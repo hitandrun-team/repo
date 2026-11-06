@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { LEAGUE_OVR, POSTSEASON, REST } from "@/content/tuning";
+import { LEAGUE_OVR, REST } from "@/content/tuning";
 import { GAMES_PER_HALF, createGame, step, stepWithLog, type CreationInput, type GameState } from "@/engine";
 import { restChance } from "@/engine/season/rest";
-import { BATTER, RELIEVER, STARTER, advance, fixedFirstTeamPlayer, healthySeason, playToWrapUp } from "./helpers";
+import { BATTER, RELIEVER, STARTER, advance, fixedFirstTeamPlayer, healthySeason, playToWrapUp, postseasonGames } from "./helpers";
 
 const CATCHER: CreationInput = { ...BATTER, position: "C" };
 const regular = (input = BATTER) => fixedFirstTeamPlayer(input, "rest", 80);
@@ -70,13 +70,13 @@ describe("쉬는 날", () => {
 
   it("포스트시즌에는 쉬지 않는다", () => {
     const record = healthySeason(BATTER, "rest-post").history[0];
-    if (record.postseason) expect(record.batting?.postseason?.games).toBe(POSTSEASON.games);
+    if (record.postseason) expect(record.batting?.postseason?.games).toBe(postseasonGames(record));
 
     for (let i = 0; i < 80; i++) {
       const start = { ...regular(), rngState: i * 104729 };
       const season = advance(advance(start)).history[0];
       if (season.postseason && season.gamesMissed === 0) {
-        expect(season.batting?.postseason?.games).toBe(POSTSEASON.games);
+        expect(season.batting?.postseason?.games).toBe(postseasonGames(season));
         return;
       }
     }

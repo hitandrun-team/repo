@@ -3,6 +3,7 @@
 import { COMMENTARY, fillCommentary } from "@/content/commentary";
 import { findEvent } from "@/content/events";
 import { findInjuryName } from "@/content/injuries";
+import { POSTSEASON_STAGE_LABELS } from "@/content/labels";
 import { POSTSEASON, STAT_GOALS, STAT_GOAL_MINIMUMS } from "@/content/tuning";
 import type { BattingLine, GameLogEntry, GameState, Level, PitchingLine } from "@/engine";
 import { describeEffect } from "./effects";
@@ -47,6 +48,12 @@ export function buildHighlights(log: GameLogEntry[], before: GameState): Highlig
     if (game.split === "postseason" && !inPostseason) {
       inPostseason = true;
       add(gameNumber, "special", COMMENTARY.postseasonStart);
+    }
+    if (game.series?.finished) {
+      const stage = POSTSEASON_STAGE_LABELS[game.series.stage];
+      const won = game.series.wins > game.series.losses;
+      if (won) add(gameNumber, "special", game.series.stage === "final" ? COMMENTARY.champion : COMMENTARY.seriesWon, { stage });
+      else add(gameNumber, "danger", COMMENTARY.seriesLost, { stage });
     }
     if (wasOut && !game.missed) add(gameNumber, "normal", COMMENTARY.comeback);
     wasOut = game.missed;

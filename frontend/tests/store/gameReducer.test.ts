@@ -193,6 +193,24 @@ describe("게임 화면 상태", () => {
     expect(state.game?.age).toBe(40);
   });
 
+  it("훈련을 한 번에 확인하면 모두 적용되고 변화는 처음 값과 비교한다", () => {
+    const start = run([
+      { type: "edit", input: { name: "시험선수" } },
+      { type: "create", seed: "plan" },
+    ]);
+    if (!start.game) throw new Error("게임이 없다");
+    const state = gameReducer(start, {
+      type: "act_all",
+      actions: [
+        { type: "train", attribute: "contact" },
+        { type: "train", attribute: "power" },
+      ],
+    });
+    expect(state.game?.trainingsLeft).toBe(start.game.trainingsLeft - 2);
+    expect(state.changeFrom).toEqual(start.game.player.attributes);
+    expect(state.actions).toHaveLength(start.actions.length + 2);
+  });
+
   it("이적 제안이 오면 자동 진행이 멈춘다", () => {
     let state = run([
       { type: "edit", input: { name: "시험선수" } },

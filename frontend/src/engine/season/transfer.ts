@@ -5,7 +5,8 @@ import type { GameState, TransferOffer } from "../model/types";
 import { chance, intBetween, pick, type Rng } from "../rng/rng";
 import { currentContract, levelFor, salaryFor } from "./seasonSimulator";
 
-// 이적 제안. 계약이 끝나는 시즌 결산에 해외 구단이나 같은 리그 구단의 제안이 오고, 고르면 다음 시즌부터 그 구단 소속이 된다.
+// 이적 제안. 시즌 결산에 해외 구단이나 같은 리그 구단의 제안이 오고, 고르면 다음 시즌부터 그 구단 소속이 된다.
+// 계약 기간이 남아 있어도 온다. 입단하면 남은 계약은 새 계약으로 바뀐다.
 // 해외에서 나이가 들거나 퓨처스로 내려가면 국내 복귀 제안이 온다.
 
 function makeOffer(draft: GameState, rng: Rng, teamCode: string, minYears: number, maxYears: number): TransferOffer {
@@ -37,39 +38,46 @@ function wantsReturn(draft: GameState, league: LeagueCode): boolean {
   return league !== "KBO" && (draft.level === "futures" || draft.age >= TRANSFER.returnAge);
 }
 
-function wonAward(draft: GameState): boolean {
-  return draft.history[draft.history.length - 1].awards.length > 0;
+function awardCount(draft: GameState): number {
+  return draft.history[draft.history.length - 1].awards.length;
 }
 
 // 1군이 아니면 다른 구단이 찾지 않는다. 국내 구단은 정해진 시즌을 채우거나, 상을 받을 만큼 잘해야 움직인다
 function canMove(draft: GameState, league: LeagueCode): boolean {
   if (draft.level === "futures") return false;
-  return league !== "KBO" || draft.seasonNo >= TRANSFER.minSeasons || wonAward(draft);
+  return league !== "KBO" || draft.seasonNo >= TRANSFER.minSeasons || awardCount(draft) > 0;
+}
+
+// 상을 많이 받은 시즌일수록 제안이 온다
+function offerChance(base: number, perAward: number, awards: number): number {
+  return Math.min(TRANSFER.maxChance, base + perAward * awards);
 }
 
 function moveOffers(draft: GameState, league: LeagueCode, rng: Rng): TransferOffer[] {
-  const won = wonAward(draft);
+  const awards = awardCount(draft);
   const teams: string[] = [];
 
   const leagues = reachableLeagues(draft, league);
-  if (leagues.length > 0 && chance(rng, TRANSFER.baseChance + (won ? TRANSFER.awardChance : 0))) {
+  if (leagues.length > 0 && chance(rng, offerChance(TRANSFER.baseChance, TRANSFER.awardChance, awards))) {
     teams.push(...drawTeams(rng, leagues, intBetween(rng, 1, TRANSFER.maxOffers), draft.teamCode));
   }
   const room = TRANSFER.maxOffers - teams.length;
-  if (room > 0 && chance(rng, TRANSFER.sameLeagueChance + (won ? TRANSFER.sameLeagueAwardChance : 0))) {
+  if (room > 0 && chance(rng, offerChance(TRANSFER.sameLeagueChance, TRANSFER.sameLeagueAwardChance, awards))) {
     teams.push(...drawTeams(rng, [league], intBetween(rng, 1, room), draft.teamCode));
   }
   return teams.map((team) => makeOffer(draft, rng, team, TRANSFER.minYears, TRANSFER.maxYears));
 }
 
 export function offerTransfers(draft: GameState, rng: Rng): void {
-  if (draft.pendingDecision || currentContract(draft).endSeason > draft.seasonNo) return;
+  if (draft.pendingDecision) return;
   const league = leagueOf(draft.teamCode);
   let offers: TransferOffer[] = [];
 
   if (wantsReturn(draft, league)) {
-    const teams = drawTeams(rng, ["KBO"], TRANSFER.returnOffers, draft.teamCode);
-    offers = teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
+    if (chance(rng, TRANSFER.returnChance)) {
+      const teams = drawTeams(rng, ["KBO"], TRANSFER.returnOffers, draft.teamCode);
+      offers = teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
+    }
   } else if (canMove(draft, league)) {
     offers = moveOffers(draft, league, rng);
   }

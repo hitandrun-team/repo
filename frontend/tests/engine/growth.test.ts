@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AGING, ATTRIBUTE, GROWTH, TRAINING } from "@/content/tuning";
 import { createGame, getAttribute, step, type GameState } from "@/engine";
 import { ageMultiplier, developmentLimit, limitMultiplier, potentialMultiplier } from "@/engine/progression/growth";
+import { trainingOutlook } from "@/engine/progression/growth";
 import { BATTER, advance, fixedFirstTeamPlayer, playCareer, nextAction } from "./helpers";
 
 type Career = { potential: string; peak: number; peakAge: number; at40: number };
@@ -155,5 +156,29 @@ describe("커리어 곡선", () => {
     const next = step(start, { type: "advance" });
     const lost = (key: "speed" | "plate_discipline") => getAttribute(start.player, key) - getAttribute(next.player, key);
     expect(lost("speed")).toBeGreaterThan(lost("plate_discipline"));
+  });
+});
+
+describe("훈련 전망", () => {
+  const player = (potentialCap: number, value: number) => {
+    const base = fixedFirstTeamPlayer(BATTER, "outlook", value);
+    return { ...base.player, potentialCap };
+  };
+
+  it("여유가 있으면 보통이다", () => {
+    expect(trainingOutlook(player(95, 50), "contact", 22)).toBe("normal");
+  });
+
+  it("어린 나이에 능력치가 너무 높거나 최대 OVR에 가까우면 잘 오르지 않는다고 알린다", () => {
+    expect(trainingOutlook(player(95, 90), "contact", 19)).toBe("slow");
+    expect(trainingOutlook(player(90, 89), "contact", 28)).toBe("slow");
+  });
+
+  it("나이가 많으면 잘 오르지 않는다고 알린다", () => {
+    expect(trainingOutlook(player(95, 70), "contact", 37)).toBe("slow");
+  });
+
+  it("최대 OVR에 닿으면 막혔다고 알린다", () => {
+    expect(trainingOutlook(player(80, 90), "contact", 28)).toBe("blocked");
   });
 });

@@ -15,9 +15,9 @@ import {
   STATUS_KEYS,
   attributeKeys,
   currentContract,
-  focusAttribute,
+  focusAttributes,
   getAttribute,
-  type Action,
+  trainingOutlook,
   type Attribute,
   type GameState,
 } from "@/engine";
@@ -26,12 +26,31 @@ import { TeamName } from "@/components/TeamName";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary } from "@/lib/stats";
 import styles from "@/components/game.module.css";
+import { changedPlan, plannedCount, type TrainingPlan } from "./trainingPlan";
 
 type Props = {
   game: GameState;
   changeFrom: GameState["player"]["attributes"] | null;
-  onAct: (action: Action) => void;
+  plan: TrainingPlan;
+  onPlanChange: (plan: TrainingPlan) => void;
 };
+
+type StepperProps = { label: string; value: number; canAdd: boolean; onChange: (change: number) => void };
+
+function Stepper({ label, value, canAdd, onChange }: StepperProps) {
+  return (
+    <span className={styles.stepper}>
+      <small>{label}</small>
+      <button type="button" aria-label={`${label} 줄이기`} disabled={value === 0} onClick={() => onChange(-1)}>
+        −
+      </button>
+      <output aria-label={`${label} 횟수`}>{value}</output>
+      <button type="button" aria-label={`${label} 늘리기`} disabled={!canAdd} onClick={() => onChange(1)}>
+        +
+      </button>
+    </span>
+  );
+}
 
 // 상승 ▲(빨강)·하락 ▼(파랑). 색만으로 구분하지 않도록 기호와 숫자를 함께 쓴다
 function Change({ amount }: { amount: number }) {
@@ -45,17 +64,17 @@ function Change({ amount }: { amount: number }) {
   );
 }
 
-export function PlayerPanel({ game, changeFrom, onAct }: Props) {
+export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
   const { player } = game;
   const active = game.careerStatus === "active" && !game.pendingDecision;
   const isHub = game.phase === "preseason" || game.phase === "allstar";
-  const canTrain = active && isHub && game.trainingsLeft > 0;
-  const canSpecial = active && game.phase === "allstar" && game.specialTrainingsLeft > 0;
+  const canTrain = active && isHub && plannedCount(plan, "normal") < game.trainingsLeft;
+  const canSpecial = active && game.phase === "allstar" && plannedCount(plan, "special") < game.specialTrainingsLeft;
   // 가을야구 배지는 진출이 확정된 시즌 결산 화면에서만 붙인다
   const postseasonConfirmed = game.phase === "wrap_up" && game.season.postseason;
   const previous = changeFrom as Record<Attribute, number> | null;
   const avatar = useMemo(() => specOfPlayer(player), [player]);
-  const mainAttribute = focusAttribute(player);
+  const focus = focusAttributes(player);
 
   return (
     <section className={styles.card}>
@@ -103,8 +122,8 @@ export function PlayerPanel({ game, changeFrom, onAct }: Props) {
             <li key={attribute} className={styles.barRow}>
               <span className={styles.barLabel}>
                 {ATTRIBUTE_LABELS[attribute]}
-                {attribute === mainAttribute && (
-                  <span className={styles.star} role="img" aria-label="주능력치" title="주능력치">
+                {focus.includes(attribute) && (
+                  <span className={styles.star} role="img" aria-label="훈련 효율이 높은 능력치" title="훈련 효율이 높은 능력치">
                     ★
                   </span>
                 )}
@@ -116,18 +135,24 @@ export function PlayerPanel({ game, changeFrom, onAct }: Props) {
               <Change amount={previous ? value - previous[attribute] : 0} />
               {isHub && (
                 <span className={styles.trainButtons}>
-                  <button type="button" disabled={!canTrain} onClick={() => onAct({ type: "train", attribute })}>
-                    훈련
-                  </button>
+                  {active && trainingOutlook(player, attribute, game.age) !== "normal" && (
+                    <span className={styles.slowTag} title="훈련해도 잘 오르지 않아요">
+                      한계
+                    </span>
+                  )}
+                  <Stepper
+                    label="훈련"
+                    value={plan[attribute]?.normal ?? 0}
+                    canAdd={canTrain}
+                    onChange={(change) => onPlanChange(changedPlan(plan, attribute, "normal", change))}
+                  />
                   {game.phase === "allstar" && (
-                    <button
-                      type="button"
-                      className={styles.special}
-                      disabled={!canSpecial}
-                      onClick={() => onAct({ type: "special_training", attribute })}
-                    >
-                      특별
-                    </button>
+                    <Stepper
+                      label="특별"
+                      value={plan[attribute]?.special ?? 0}
+                      canAdd={canSpecial}
+                      onChange={(change) => onPlanChange(changedPlan(plan, attribute, "special", change))}
+                    />
                   )}
                 </span>
               )}

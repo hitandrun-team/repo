@@ -78,7 +78,7 @@ function RetirementSummary({ game }: { game: GameState }) {
 }
 
 // 시즌마다 다시 계약해서 줄이 많으므로 접어 둔다
-function ContractHistory({ game }: { game: GameState }) {
+export function ContractHistory({ game }: { game: GameState }) {
   return (
     <details className={styles.card}>
       <summary className={styles.sectionTitle}>계약 이력 ({game.contracts.length}건)</summary>
@@ -138,7 +138,7 @@ export function AwardHistory({ game }: { game: GameState }) {
   );
 }
 
-function InjuryHistory({ game }: { game: GameState }) {
+export function InjuryHistory({ game }: { game: GameState }) {
   const rows = game.history.flatMap((season) => season.injuries.map((injury) => ({ year: season.year, injury })));
   if (rows.length === 0) return null;
 

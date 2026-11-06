@@ -16,7 +16,6 @@ const { encodePNG } = await load("tools/lib/png.mjs");
 // 히트앤런 색에 맞춘다: 청록, 브론즈, 크림 (FE.md의 Dugout Teal)
 const OPTIONS = {
   "hit-spark": { palette: ["#3a2510", "#7a521f", "#b07a3a", "#d2a261", "#f4cd54", "#fff1a6", "#ffffff"], height: 0, light: 0.5 },
-  confetti: { palette: ["#2e6f6a", "#58c0b0", "#b07a3a", "#f4cd54", "#f8f1df", "#1f6b66", "#d2a261"], light: 0.4 },
 };
 
 const output = resolve(import.meta.dirname, "../public/fx");

@@ -7,6 +7,7 @@ import type {
   Level,
   PitcherArchetype,
   PitcherAttribute,
+  PostseasonStage,
   PotentialGrade,
 } from "@/engine/model/values";
 import type { Status } from "@/engine/model/types";
@@ -90,31 +91,33 @@ export const FIRST_TEAM_OVR = 60;
 // ovrBonus는 League OVR과 1군 기준에 더하는 값, offerOvr는 이 리그에서 제안이 오는 OVR, next는 옮겨 갈 수 있는 윗 리그다
 export const LEAGUE_RULES: Record<LeagueCode, { ovrBonus: number; salaryRate: number; offerOvr: number; next: LeagueCode[] }> = {
   KBO: { ovrBonus: 0, salaryRate: 1, offerOvr: 0, next: ["NPB", "MLB"] },
-  NPB: { ovrBonus: 5, salaryRate: 2.5, offerOvr: 82, next: ["MLB"] },
-  MLB: { ovrBonus: 10, salaryRate: 6, offerOvr: 88, next: [] },
+  NPB: { ovrBonus: 5, salaryRate: 2.5, offerOvr: 76, next: ["MLB"] },
+  MLB: { ovrBonus: 10, salaryRate: 6, offerOvr: 83, next: [] },
 };
 
 export function leagueOvr(league: LeagueCode, level: Level): number {
   return LEAGUE_OVR[level] + LEAGUE_RULES[league].ovrBonus;
 }
 
-// 해외 진출 규칙 (임시, GAME_RULES 12.6 TBD). 계약이 끝나는 시즌 결산에만 제안이 온다
+// 이적 규칙 (임시, GAME_RULES 12.6 TBD). 시즌 결산마다 제안이 올 수 있고, 계약 기간이 남아 있어도 된다
 export const TRANSFER = {
   // 국내에서 이만큼 뛰면 제안을 받을 수 있다. 그 전에는 그 시즌에 상을 받아야 한다
-  minSeasons: 7,
+  minSeasons: 5,
   // 이 나이가 넘으면 해외 제안이 오지 않는다
   maxAge: 34,
-  baseChance: 0.2,
-  // 이번 시즌에 상을 받았으면 더해지는 확률
-  awardChance: 0.3,
+  baseChance: 0.25,
+  // 이번 시즌에 받은 상 하나마다 더해지는 확률
+  awardChance: 0.25,
   // 같은 리그 구단의 제안 확률. 해외 제안과 따로 뽑는다
-  sameLeagueChance: 0.08,
-  sameLeagueAwardChance: 0.22,
+  sameLeagueChance: 0.1,
+  sameLeagueAwardChance: 0.2,
+  maxChance: 0.9,
   maxOffers: 3,
   minYears: 2,
   maxYears: 4,
   // 해외에서 이 나이가 되거나 퓨처스로 내려가면 국내 복귀 제안이 온다
   returnAge: 36,
+  returnChance: 0.5,
   returnOffers: 2,
   returnYears: 2,
   // 리그 기준 연봉에 곱하는 범위 (퍼센트)
@@ -151,8 +154,8 @@ export const GROWTH = {
   // 나이가 upTo세 이하일 때의 배율
   ageMultipliers: [
     { upTo: 22, multiplier: 1.3 },
-    { upTo: 26, multiplier: 1.1 },
-    { upTo: 29, multiplier: 0.9 },
+    { upTo: 26, multiplier: 1.2 },
+    { upTo: 29, multiplier: 1 },
     { upTo: 32, multiplier: 0.6 },
     { upTo: 35, multiplier: 0.35 },
     { upTo: 99, multiplier: 0.15 },
@@ -171,12 +174,14 @@ export const GROWTH = {
   developmentYears: 11,
   limitSoftness: 10,
   minLimitMultiplier: 0.15,
+  // 성장 배율이 이 값보다 낮으면 훈련 전에 "잘 오르지 않는다"고 알려 준다
+  slowMultiplier: 0.35,
 };
 
 // 황혼기: 감소량 = (나이 - declineFrom + 1) × declinePerYear × 능력치별 비율
 export const AGING = {
-  declineFrom: 33,
-  declinePerYear: 0.5,
+  declineFrom: 31,
+  declinePerYear: 0.4,
   // 내구성은 다른 능력치보다 일찍, 천천히 줄어든다: (나이 - declineFrom + 1) × declinePerYear
   durability: { declineFrom: 26, declinePerYear: 0.25 },
   // 몸을 쓰는 능력은 빨리, 경험으로 쌓는 능력은 늦게 떨어진다
@@ -258,11 +263,16 @@ export const REST = {
 };
 
 // 포스트시즌 진출: 정규시즌 이 순위 안에 들면 진출 (임시 규칙, FE.md 💬G6)
-export const POSTSEASON = {
+// 포스트시즌 (임시, GAME_RULES 12.4 TBD). 5위까지 나가고, 아래 순위 팀이 윗 순위 팀에 차례로 도전한다.
+// 4위와 5위가 첫 단계를 치르고, 이긴 팀이 3위, 2위, 1위를 만난다. winsNeeded는 시리즈에서 먼저 이겨야 하는 수다
+export const POSTSEASON: { teams: number; rounds: { stage: PostseasonStage; winsNeeded: number }[] } = {
   teams: 5,
-  games: 5,
-  // 포스트시즌 경기에서 팀이 이만큼 이기면 우승이다 (임시, GAME_RULES 12.4 TBD)
-  winsToChampion: 4,
+  rounds: [
+    { stage: "wild_card", winsNeeded: 2 },
+    { stage: "semi_playoff", winsNeeded: 3 },
+    { stage: "playoff", winsNeeded: 3 },
+    { stage: "final", winsNeeded: 4 },
+  ],
 };
 
 // 진행 팝업의 기록 카드 강조 기준. good은 청록, great는 브론즈로 보인다. great는 수상 기준과 맞췄다

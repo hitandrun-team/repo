@@ -24,6 +24,11 @@ function raisePotential(draft: GameState, amount: number): void {
   draft.player = { ...draft.player, potentialCap, potential: grade };
 }
 
+// 아키타입이 훈련을 잘 받는 능력치 두 개 (주, 보조)
+export function focusAttributes(player: GameState["player"]): readonly Attribute[] {
+  return player.playerType === "batter" ? BATTER_FOCUS[player.archetype] : PITCHER_FOCUS[player.archetype];
+}
+
 export function applyEffect(draft: GameState, effect: Effect): void {
   if (effect.potential) raisePotential(draft, effect.potential);
   for (const [attribute, amount] of Object.entries(effect.attributes ?? {})) {

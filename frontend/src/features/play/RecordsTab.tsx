@@ -1,6 +1,8 @@
 import styles from "@/components/game.module.css";
 import type { GameState } from "@/engine";
-import { AwardHistory, Totals } from "@/features/career/CareerScreen";
+import { AwardHistory, ContractHistory, InjuryHistory, Totals } from "@/features/career/CareerScreen";
+import { SeasonTable } from "@/features/career/SeasonTable";
+import { postseasonLabel } from "@/lib/postseason";
 import tabs from "./tabs.module.css";
 
 // 기록 탭: 우승, 수상 같은 커리어 기록
@@ -17,7 +19,8 @@ export function RecordsTab({ game }: { game: GameState }) {
 
   const championYears = history.filter((season) => season.champion).map((season) => season.year);
   const firstPlaces = history.filter((season) => season.level === "first_team" && season.rank === 1).length;
-  const postseasons = history.filter((season) => season.postseason).length;
+  const postseasonSeasons = history.filter((season) => season.postseason);
+  const postseasons = postseasonSeasons.length;
   const awards = history.reduce((sum, season) => sum + season.awards.length, 0);
   const bestOvr = Math.max(...history.map((season) => season.ovrEnd));
 
@@ -47,8 +50,24 @@ export function RecordsTab({ game }: { game: GameState }) {
         </ul>
         {championYears.length > 0 && <p className={styles.meta}>우승한 해: {championYears.join(", ")}</p>}
       </section>
+      {postseasonSeasons.length > 0 && (
+        <section className={styles.card}>
+          <h2 className={styles.sectionTitle}>포스트시즌 성적</h2>
+          <ul className={styles.awards}>
+            {postseasonSeasons.map((season) => (
+              <li key={season.year}>
+                <strong>{postseasonLabel(season)}</strong>
+                <span>{season.year}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <AwardHistory game={game} />
+      <SeasonTable game={game} />
       <Totals game={game} />
+      <ContractHistory game={game} />
+      <InjuryHistory game={game} />
     </>
   );
 }

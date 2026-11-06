@@ -1,5 +1,5 @@
 import { PRO_TEAMS } from "@/content/teams";
-import { AGING, ECONOMY, INITIAL_STATUS, POSTSEASON, TRAINING } from "@/content/tuning";
+import { AGING, ECONOMY, INITIAL_STATUS, TRAINING } from "@/content/tuning";
 import { EngineError } from "./errors";
 import { ENGINE_VERSION, FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RULES_VERSION, START_AGE } from "./model/rules";
 import type { Action, CreationInput, GameLogEntry, GameState } from "./model/types";
@@ -19,6 +19,7 @@ import {
   startNextSeason,
 } from "./season/seasonSimulator";
 import { resolveEvent } from "./season/events";
+import { playPostseason } from "./season/postseason";
 import { statusAtAllstar } from "./season/status";
 import { decideTransfer, offerTransfers } from "./season/transfer";
 
@@ -81,7 +82,7 @@ function playPhase(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
   playSplit(draft, "second_half", GAMES_PER_HALF, rng, log);
   if (draft.pendingEvent) return;
   draft.season.postseason = qualifiesForPostseason(draft);
-  if (draft.season.postseason) playSplit(draft, "postseason", POSTSEASON.games, rng, log);
+  if (draft.season.postseason) playPostseason(draft, rng, log);
   finishSeason(draft);
   offerTransfers(draft, rng);
   draft.phase = "wrap_up";

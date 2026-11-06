@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { POSTSEASON } from "@/content/tuning";
-import { GAMES_PER_HALF, createGame, sumBattingLines, sumPitchingLines, type BattingLine } from "@/engine";
+import {
+  GAMES_PER_HALF,
+  POSTSEASON_STAGES,
+  createGame,
+  postseasonResult,
+  seriesWinner,
+  sumBattingLines,
+  sumPitchingLines,
+  type BattingLine,
+  type SeasonRecord,
+} from "@/engine";
 import { era, regularBatting, avg } from "@/lib/stats";
-import { BATTER, RELIEVER, STARTER, healthySeason, playCareer, playToWrapUp } from "./helpers";
+import { BATTER, RELIEVER, STARTER, healthySeason, playCareer, playToWrapUp, postseasonGames } from "./helpers";
 
 function expectValidBatting(line: BattingLine) {
   expect(line.ab).toBeLessThanOrEqual(line.pa);
@@ -25,7 +35,7 @@ describe("시즌 한 바퀴 (GAME_RULES 2.1~2.2)", () => {
     }
     expect(record.team.wins + record.team.losses).toBe(GAMES_PER_HALF * 2);
     if (record.postseason) {
-      expect(record.batting?.postseason?.games).toBe(POSTSEASON.games);
+      expect(record.batting?.postseason?.games).toBe(postseasonGames(record));
     } else {
       expect(record.batting?.postseason).toBeUndefined();
     }
@@ -75,22 +85,50 @@ describe("시즌 한 바퀴 (GAME_RULES 2.1~2.2)", () => {
   });
 });
 
-describe("우승", () => {
+describe("포스트시즌 대진", () => {
   // 여러 커리어의 시즌을 모은다
   const seasons = Array.from({ length: 30 }, (_, i) => playCareer(createGame(`champ-${i}`, BATTER), 40).history).flat();
+  const played = seasons.filter((season) => season.postseason);
+  const mineIn = (season: SeasonRecord) => season.bracket.filter((series) => series.high === season.teamCode || series.low === season.teamCode);
 
-  it("포스트시즌에 나간 시즌에서만 우승한다", () => {
-    expect(seasons.filter((season) => season.champion).every((season) => season.postseason)).toBe(true);
+  it("가을야구에 나가면 4단계 대진이 모두 남고, 못 나가면 비어 있다", () => {
+    for (const season of played) expect(season.bracket.map((series) => series.stage)).toEqual(POSTSEASON_STAGES);
+    expect(seasons.filter((season) => !season.postseason).every((season) => season.bracket.length === 0)).toBe(true);
+  });
+
+  it("시리즈마다 정해진 승수를 먼저 채운 쪽이 이기고, 이긴 팀이 다음 단계에 오른다", () => {
+    for (const { bracket } of played) {
+      bracket.forEach((series, index) => {
+        const { winsNeeded } = POSTSEASON.rounds[index];
+        expect(Math.max(series.highWins, series.lowWins)).toBe(winsNeeded);
+        expect(Math.min(series.highWins, series.lowWins)).toBeLessThan(winsNeeded);
+        if (index > 0) expect(series.low).toBe(seriesWinner(bracket[index - 1]));
+      });
+    }
+  });
+
+  it("순위가 높을수록 늦은 단계부터 시작한다", () => {
+    for (const season of played) {
+      const first = mineIn(season)[0];
+      const start = (season.rank ?? 5) === 1 ? "final" : season.rank === 2 ? "playoff" : season.rank === 3 ? "semi_playoff" : "wild_card";
+      expect(first.stage).toBe(start);
+    }
+  });
+
+  it("마지막 시리즈를 이겨야 우승이고, 지면 그 단계에서 끝난다", () => {
+    for (const season of played) {
+      const mine = mineIn(season);
+      const last = mine[mine.length - 1];
+      const { champion, lastStage } = postseasonResult(season);
+      expect(lastStage).toBe(last.stage);
+      expect(champion).toBe(last.stage === "final" && seriesWinner(last) === season.teamCode);
+      for (const series of mine.slice(0, -1)) expect(seriesWinner(series)).toBe(season.teamCode);
+    }
   });
 
   it("가을야구에 나간 시즌 가운데 일부만 우승한다", () => {
-    const played = seasons.filter((season) => season.postseason);
     const rate = played.filter((season) => season.champion).length / played.length;
     expect(rate).toBeGreaterThan(0.1);
-    expect(rate).toBeLessThan(0.45);
-  });
-
-  it("우승에 필요한 승수는 포스트시즌 경기 수를 넘지 않는다", () => {
-    expect(POSTSEASON.winsToChampion).toBeLessThanOrEqual(POSTSEASON.games);
+    expect(rate).toBeLessThan(0.5);
   });
 });

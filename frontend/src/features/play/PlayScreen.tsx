@@ -16,11 +16,21 @@ import { SeasonSummaryModal } from "./SeasonSummaryModal";
 import { SeasonTab } from "./SeasonTab";
 import { TransferOffers } from "./TransferOffers";
 import tabs from "./tabs.module.css";
+import { planActions, type TrainingPlan } from "./trainingPlan";
 
 export function PlayScreen() {
   const { store, dispatch } = useGame();
   const { game } = store;
   const [tab, setTab] = useState<PlayTab>("home");
+  const [plan, setPlan] = useState<TrainingPlan>({});
+
+  // 단계가 바뀌면 고르던 훈련은 비운다. 렌더 중에 값을 비교하는 React 권장 방식이다
+  const stage = game ? `${game.seasonNo}-${game.phase}` : "";
+  const [planStage, setPlanStage] = useState(stage);
+  if (stage !== planStage) {
+    setPlanStage(stage);
+    setPlan({});
+  }
 
   if (!store.ready) return null;
   if (!game) return <EmptyCareer />;
@@ -34,11 +44,17 @@ export function PlayScreen() {
           {(game.phase === "preseason" || game.phase === "allstar") && game.careerStatus === "active" && (
             <ItemShop game={game} onBuy={(item) => dispatch({ type: "act", action: { type: "buy_item", item } })} />
           )}
-          <PlayerPanel game={game} changeFrom={store.changeFrom} onAct={(action) => dispatch({ type: "act", action })} />
+          <PlayerPanel game={game} changeFrom={store.changeFrom} plan={plan} onPlanChange={setPlan} />
           <PhaseActions
             game={game}
             onAct={(action) => dispatch({ type: "act", action })}
             onAuto={(stopAt) => dispatch({ type: "auto", stopAt })}
+            plan={plan}
+            onPlanConfirm={() => {
+              dispatch({ type: "act_all", actions: planActions(plan) });
+              setPlan({});
+            }}
+            onPlanClear={() => setPlan({})}
           />
         </>
       )}
