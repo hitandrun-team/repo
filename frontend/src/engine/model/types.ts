@@ -174,6 +174,7 @@ export type SeasonRecord = SplitLines & {
   ovrEnd: number;
   team: TeamRecord;
   postseason: boolean;
+  champion: boolean;
   // 정규시즌 최종 순위. 세이브 형식 v1에서 넘어온 시즌은 모른다
   rank: number | null;
   salary: number;
@@ -188,6 +189,7 @@ export type SeasonRecord = SplitLines & {
 export type SeasonProgress = SplitLines & {
   team: TeamRecord;
   postseason: boolean;
+  champion: boolean;
   // 투수 선발 로테이션에서 이 선수의 순서 (0~4)
   rotationSlot: number;
   injuries: InjuryRecord[];

@@ -32,7 +32,7 @@ export function PhaseSummary({ game, onOpenSummary }: Props) {
       <h2 className={styles.sectionTitle}>{record.year}년 시즌 결산</h2>
       <p className={styles.meta}>
         팀 성적 {record.team.wins}승 {record.team.losses}패{record.rank && ` · ${record.rank}위`}
-        {record.level === "first_team" && (record.postseason ? " · 가을야구 진출" : " · 가을야구 탈락")}
+        {record.level === "first_team" && (record.champion ? " · 우승" : record.postseason ? " · 가을야구 진출" : " · 가을야구 탈락")}
         {record.gamesMissed > 0 && ` · 부상으로 ${record.gamesMissed}경기 결장`}
       </p>
       <StatCards

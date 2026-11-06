@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { RETIRE_REASON_LABELS } from "@/content/labels";
+import { NewCareerButton } from "@/components/NewCareerButton";
 import { TeamName } from "@/components/TeamName";
 import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, nextTeam, type Action, type GameState } from "@/engine";
 import styles from "@/components/game.module.css";
@@ -36,6 +37,7 @@ export function PhaseActions({ game, onAct, onAuto }: Props) {
           <Link href="/career" className={styles.primaryLink}>
             커리어 요약 보기
           </Link>
+          <NewCareerButton />
         </div>
       </section>
     );

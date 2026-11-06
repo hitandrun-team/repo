@@ -4,7 +4,7 @@ import { DEFAULT_BATTER_GEAR, DEFAULT_GEAR, DEFAULT_LOOK, DEFAULT_PITCHER_GEAR }
 import { PRO_TEAMS } from "@/content/teams";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -91,6 +91,23 @@ function migrateV4(raw: SaveV4): unknown {
   return { ...raw, saveVersion: 5, state: { ...raw.state, transferOffers: [] } };
 }
 
+type SaveV5 = { state?: { season?: object; history?: object[] } };
+
+// v6에서 우승 기록이 생겼다. 지난 시즌의 우승 여부는 알 수 없어서 없는 것으로 둔다
+function migrateV5(raw: SaveV5): unknown {
+  const { state } = raw;
+  if (!state?.season || !Array.isArray(state.history)) return raw;
+  return {
+    ...raw,
+    saveVersion: 6,
+    state: {
+      ...state,
+      season: { ...state.season, champion: false },
+      history: state.history.map((season) => ({ ...season, champion: false })),
+    },
+  };
+}
+
 export function migrateSave(raw: unknown): MigrateResult {
   const version = (raw as { saveVersion?: unknown } | null)?.saveVersion;
   if (typeof version !== "number") {
@@ -102,5 +119,6 @@ export function migrateSave(raw: unknown): MigrateResult {
   const v2 = version === 1 ? migrateV1(raw as SaveV1) : raw;
   const v3 = version <= 2 ? migrateV2(v2 as SaveV2) : v2;
   const v4 = version <= 3 ? migrateV3(v3 as SaveV3) : v3;
-  return { ok: true, value: version <= 4 ? migrateV4(v4 as SaveV4) : v4 };
+  const v5 = version <= 4 ? migrateV4(v4 as SaveV4) : v4;
+  return { ok: true, value: version <= 5 ? migrateV5(v5 as SaveV5) : v5 };
 }

@@ -1,36 +1,51 @@
 "use client";
 
+import { useState } from "react";
 import { EmptyCareer } from "@/components/EmptyCareer";
 import { useGame } from "@/store/GameProvider";
+import { BottomTabs, type PlayTab } from "./BottomTabs";
 import { ItemShop } from "./ItemShop";
 import { PhaseActions } from "./PhaseActions";
 import { PhaseSummary } from "./PhaseSummary";
 import { PhaseTimeline } from "./PhaseTimeline";
 import { PlaybackModal } from "./PlaybackModal";
 import { PlayerPanel } from "./PlayerPanel";
+import { PlayerTab } from "./PlayerTab";
+import { RecordsTab } from "./RecordsTab";
 import { SeasonSummaryModal } from "./SeasonSummaryModal";
+import { SeasonTab } from "./SeasonTab";
 import { TransferOffers } from "./TransferOffers";
+import tabs from "./tabs.module.css";
 
 export function PlayScreen() {
   const { store, dispatch } = useGame();
   const { game } = store;
+  const [tab, setTab] = useState<PlayTab>("home");
 
   if (!store.ready) return null;
   if (!game) return <EmptyCareer />;
 
   return (
-    <>
-      <PhaseTimeline game={game} />
-      <PhaseSummary game={game} onOpenSummary={() => dispatch({ type: "summary_open" })} />
-      <PlayerPanel game={game} changeFrom={store.changeFrom} onAct={(action) => dispatch({ type: "act", action })} />
-      {(game.phase === "preseason" || game.phase === "allstar") && game.careerStatus === "active" && (
-        <ItemShop game={game} onBuy={(item) => dispatch({ type: "act", action: { type: "buy_item", item } })} />
+    <div className={tabs.shell}>
+      {tab === "home" && (
+        <>
+          <PhaseTimeline game={game} />
+          <PhaseSummary game={game} onOpenSummary={() => dispatch({ type: "summary_open" })} />
+          {(game.phase === "preseason" || game.phase === "allstar") && game.careerStatus === "active" && (
+            <ItemShop game={game} onBuy={(item) => dispatch({ type: "act", action: { type: "buy_item", item } })} />
+          )}
+          <PlayerPanel game={game} changeFrom={store.changeFrom} onAct={(action) => dispatch({ type: "act", action })} />
+          <PhaseActions
+            game={game}
+            onAct={(action) => dispatch({ type: "act", action })}
+            onAuto={(stopAt) => dispatch({ type: "auto", stopAt })}
+          />
+        </>
       )}
-      <PhaseActions
-        game={game}
-        onAct={(action) => dispatch({ type: "act", action })}
-        onAuto={(stopAt) => dispatch({ type: "auto", stopAt })}
-      />
+      {tab === "season" && <SeasonTab game={game} />}
+      {tab === "player" && <PlayerTab game={game} />}
+      {tab === "records" && <RecordsTab game={game} />}
+      <BottomTabs current={tab} onSelect={setTab} />
       {store.playback && (
         <PlaybackModal
           game={game}
@@ -48,6 +63,6 @@ export function PlayScreen() {
           onOpenSummary={() => dispatch({ type: "summary_open" })}
         />
       )}
-    </>
+    </div>
   );
 }

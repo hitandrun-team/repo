@@ -29,6 +29,7 @@ export function newSeasonProgress(rng: Rng, league: LeagueCode): SeasonProgress 
   return {
     team: { wins: 0, losses: 0 },
     postseason: false,
+    champion: false,
     rotationSlot: intBetween(rng, 0, SIM.rotationSize - 1),
     injuries: [],
     gamesMissed: 0,
@@ -62,6 +63,7 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
   let batting = draft.season.batting?.[split] ?? emptyBattingLine();
   let pitching = draft.season.pitching?.[split] ?? emptyPitchingLine();
   const boost = seasonBoost(draft.season.items);
+  let postseasonWins = 0;
 
   for (let i = played; i < games; i++) {
     const gameNumber = SPLIT_START[split] + i;
@@ -87,6 +89,8 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
       if (result.teamWon) draft.season.team.wins++;
       else draft.season.team.losses++;
       playLeagueDay(draft.season.standings, draft.teamCode, gameNumber, result.teamWon, rng);
+    } else if (result.teamWon) {
+      postseasonWins++;
     }
     draft.status = statusAfterGame(rng, draft.status, result, draft.level, boost);
 
@@ -119,6 +123,8 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
       if (draft.pendingEvent) break;
     }
   }
+
+  if (split === "postseason") draft.season.champion = postseasonWins >= POSTSEASON.winsToChampion;
 
   if (draft.player.playerType === "batter") {
     draft.season.batting = { ...draft.season.batting, [split]: batting };
@@ -153,6 +159,7 @@ export function finishSeason(draft: GameState): void {
     ovrEnd: draft.ovr,
     team: { ...draft.season.team },
     postseason: draft.season.postseason,
+    champion: draft.season.champion,
     rank: rankOf(draft.season.standings, draft.teamCode),
     salary: contract.salary,
     batting: draft.season.batting,

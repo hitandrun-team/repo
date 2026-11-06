@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyCareer } from "@/components/EmptyCareer";
+import { NewCareerButton } from "@/components/NewCareerButton";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
 import { StatCards } from "@/components/StatCards";
 import styles from "@/components/game.module.css";
@@ -15,7 +16,7 @@ import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
 import { useGame } from "@/store/GameProvider";
 import { SeasonTable } from "./SeasonTable";
 
-function Totals({ game }: { game: GameState }) {
+export function Totals({ game }: { game: GameState }) {
   const { history } = game;
   const isBatter = game.player.playerType === "batter";
   const postseasons = history.filter((season) => season.postseason).length;
@@ -57,6 +58,7 @@ function RetirementSummary({ game }: { game: GameState }) {
   const best = history.reduce((a, b) => (b.ovrEnd > a.ovrEnd ? b : a));
   const firstTeamSeasons = history.filter((season) => season.level === "first_team").length;
   const postseasons = history.filter((season) => season.postseason).length;
+  const champions = history.filter((season) => season.champion).length;
   const awards = history.reduce((sum, season) => sum + season.awards.length, 0);
 
   return (
@@ -66,8 +68,11 @@ function RetirementSummary({ game }: { game: GameState }) {
         {history[0].year}~{history[history.length - 1].year}년 · {history.length}시즌 · 1군 {firstTeamSeasons}시즌
       </p>
       <p>
-        전성기 {best.year}년 OVR {best.ovrEnd} · 가을야구 {postseasons}회 · 수상 {awards}회
+        전성기 {best.year}년 OVR {best.ovrEnd} · 가을야구 {postseasons}회 · 우승 {champions}회 · 수상 {awards}회
       </p>
+      <div className={styles.actions}>
+        <NewCareerButton />
+      </div>
     </section>
   );
 }
@@ -106,7 +111,7 @@ function ContractHistory({ game }: { game: GameState }) {
 }
 
 // 같은 상은 묶어서 몇 번, 어느 해에 받았는지 보여 준다
-function AwardHistory({ game }: { game: GameState }) {
+export function AwardHistory({ game }: { game: GameState }) {
   const years = new Map<string, number[]>();
   for (const season of game.history) {
     for (const code of season.awards) {

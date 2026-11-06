@@ -31,6 +31,12 @@ function withOffers(state: GameState, wanted: (offer: TransferOffer) => boolean 
   throw new Error("제안이 나오지 않았다");
 }
 
+// 마지막 시즌의 수상을 바꾼다
+function withAwards(state: GameState, awards: string[]): GameState {
+  const history = state.history.map((season, index) => (index === state.history.length - 1 ? { ...season, awards } : season));
+  return { ...state, history };
+}
+
 const inLeague = (league: LeagueCode) => (offer: TransferOffer) => leagueOf(offer.teamCode) === league;
 
 // 여러 시드로 굴려서 나온 제안의 리그를 모은다
@@ -80,10 +86,15 @@ describe("리그와 구단", () => {
 });
 
 describe("이적 제안", () => {
-  it("국내에서 뛴 시즌이 모자라면 제안이 오지 않는다", () => {
-    const draft = star({ seasonNo: TRANSFER.minSeasons - 1 });
-    for (let seed = 1; seed < 50; seed++) offerTransfers(draft, createRng(seed));
-    expect(draft.pendingDecision).toBeNull();
+  it("국내에서 뛴 시즌이 모자라면 상을 받은 시즌에만 제안이 온다", () => {
+    const young = star({ seasonNo: 3 });
+    expect(offeredLeagues(withAwards(young, []))).toEqual(new Set());
+    expect(offeredLeagues(withAwards(young, ["mvp_batter"]))).toEqual(new Set(["KBO", "NPB", "MLB"]));
+  });
+
+  it("상을 받아도 OVR이 모자라면 해외 제안은 오지 않는다", () => {
+    const young = star({ seasonNo: 3, ovr: LEAGUE_RULES.NPB.offerOvr - 1 });
+    expect(offeredLeagues(withAwards(young, ["mvp_batter"]))).toEqual(new Set(["KBO"]));
   });
 
   it("퓨처스 선수에게는 제안이 오지 않는다", () => {

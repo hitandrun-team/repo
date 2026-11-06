@@ -15,6 +15,7 @@ function record(change: Partial<SeasonRecord>): SeasonRecord {
     ovrEnd: 80,
     team: { wins: 80, losses: 64 },
     postseason: false,
+    champion: false,
     rank: 3,
     salary: 10_000,
     injuries: [],

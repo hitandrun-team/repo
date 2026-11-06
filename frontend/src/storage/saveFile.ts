@@ -142,6 +142,7 @@ const seasonCommon = {
   ...splitLines,
   team: teamRecord,
   postseason: z.boolean(),
+  champion: z.boolean(),
   injuries: z.array(injuryRecord).max(200),
   gamesMissed: count,
   items: z.array(code).max(100),

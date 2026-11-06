@@ -100,7 +100,7 @@ export function leagueOvr(league: LeagueCode, level: Level): number {
 
 // 해외 진출 규칙 (임시, GAME_RULES 12.6 TBD). 계약이 끝나는 시즌 결산에만 제안이 온다
 export const TRANSFER = {
-  // 국내에서 이만큼 뛰어야 해외 제안이 온다
+  // 국내에서 이만큼 뛰면 제안을 받을 수 있다. 그 전에는 그 시즌에 상을 받아야 한다
   minSeasons: 7,
   // 이 나이가 넘으면 해외 제안이 오지 않는다
   maxAge: 34,
@@ -109,7 +109,7 @@ export const TRANSFER = {
   awardChance: 0.3,
   // 같은 리그 구단의 제안 확률. 해외 제안과 따로 뽑는다
   sameLeagueChance: 0.08,
-  sameLeagueAwardChance: 0.12,
+  sameLeagueAwardChance: 0.22,
   maxOffers: 3,
   minYears: 2,
   maxYears: 4,
@@ -261,6 +261,8 @@ export const REST = {
 export const POSTSEASON = {
   teams: 5,
   games: 5,
+  // 포스트시즌 경기에서 팀이 이만큼 이기면 우승이다 (임시, GAME_RULES 12.4 TBD)
+  winsToChampion: 4,
 };
 
 // 진행 팝업의 기록 카드 강조 기준. good은 청록, great는 브론즈로 보인다. great는 수상 기준과 맞췄다

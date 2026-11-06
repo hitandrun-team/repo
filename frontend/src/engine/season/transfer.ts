@@ -37,14 +37,18 @@ function wantsReturn(draft: GameState, league: LeagueCode): boolean {
   return league !== "KBO" && (draft.level === "futures" || draft.age >= TRANSFER.returnAge);
 }
 
-// 국내 구단은 정해진 시즌을 뛰어야 놓아준다. 1군이 아니면 다른 구단도 찾지 않는다
+function wonAward(draft: GameState): boolean {
+  return draft.history[draft.history.length - 1].awards.length > 0;
+}
+
+// 1군이 아니면 다른 구단이 찾지 않는다. 국내 구단은 정해진 시즌을 채우거나, 상을 받을 만큼 잘해야 움직인다
 function canMove(draft: GameState, league: LeagueCode): boolean {
   if (draft.level === "futures") return false;
-  return league !== "KBO" || draft.seasonNo >= TRANSFER.minSeasons;
+  return league !== "KBO" || draft.seasonNo >= TRANSFER.minSeasons || wonAward(draft);
 }
 
 function moveOffers(draft: GameState, league: LeagueCode, rng: Rng): TransferOffer[] {
-  const won = draft.history[draft.history.length - 1].awards.length > 0;
+  const won = wonAward(draft);
   const teams: string[] = [];
 
   const leagues = reachableLeagues(draft, league);

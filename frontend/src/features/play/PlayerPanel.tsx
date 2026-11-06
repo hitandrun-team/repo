@@ -15,6 +15,7 @@ import {
   STATUS_KEYS,
   attributeKeys,
   currentContract,
+  focusAttribute,
   getAttribute,
   type Action,
   type Attribute,
@@ -54,6 +55,7 @@ export function PlayerPanel({ game, changeFrom, onAct }: Props) {
   const postseasonConfirmed = game.phase === "wrap_up" && game.season.postseason;
   const previous = changeFrom as Record<Attribute, number> | null;
   const avatar = useMemo(() => specOfPlayer(player), [player]);
+  const mainAttribute = focusAttribute(player);
 
   return (
     <section className={styles.card}>
@@ -99,7 +101,14 @@ export function PlayerPanel({ game, changeFrom, onAct }: Props) {
           const value = getAttribute(player, attribute);
           return (
             <li key={attribute} className={styles.barRow}>
-              <span className={styles.barLabel}>{ATTRIBUTE_LABELS[attribute]}</span>
+              <span className={styles.barLabel}>
+                {ATTRIBUTE_LABELS[attribute]}
+                {attribute === mainAttribute && (
+                  <span className={styles.star} role="img" aria-label="주능력치" title="주능력치">
+                    ★
+                  </span>
+                )}
+              </span>
               <span className={styles.barTrack}>
                 <span className={styles.barFill} style={{ width: `${value}%` }} />
               </span>

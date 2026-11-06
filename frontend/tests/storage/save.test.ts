@@ -208,6 +208,21 @@ describe("옛 세이브 (형식 v4)", () => {
   });
 });
 
+describe("옛 세이브 (형식 v5)", () => {
+  it("우승 칸이 없는 세이브는 우승 없이 이어 간다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 5;
+    delete raw.state.season.champion;
+    for (const season of raw.state.history) delete season.champion;
+
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.state.season.champion).toBe(false);
+    expect(result.save.state.history.every((season) => season.champion === false)).toBe(true);
+  });
+});
+
 describe("이적 제안 검사", () => {
   it("없는 구단의 제안을 막는다", () => {
     expect(parseEdited((raw) => (raw.state.transferOffers = [{ teamCode: "no_team", years: 2, salary: 100 }])).ok).toBe(false);

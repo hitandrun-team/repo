@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { POSTSEASON } from "@/content/tuning";
 import { GAMES_PER_HALF, createGame, sumBattingLines, sumPitchingLines, type BattingLine } from "@/engine";
 import { era, regularBatting, avg } from "@/lib/stats";
-import { BATTER, RELIEVER, STARTER, healthySeason, playToWrapUp } from "./helpers";
+import { BATTER, RELIEVER, STARTER, healthySeason, playCareer, playToWrapUp } from "./helpers";
 
 function expectValidBatting(line: BattingLine) {
   expect(line.ab).toBeLessThanOrEqual(line.pa);
@@ -72,5 +72,25 @@ describe("시즌 한 바퀴 (GAME_RULES 2.1~2.2)", () => {
     expect(total.hr / batting.length).toBeLessThan(25);
     expect(averageEra).toBeGreaterThan(2.5);
     expect(averageEra).toBeLessThan(6.5);
+  });
+});
+
+describe("우승", () => {
+  // 여러 커리어의 시즌을 모은다
+  const seasons = Array.from({ length: 30 }, (_, i) => playCareer(createGame(`champ-${i}`, BATTER), 40).history).flat();
+
+  it("포스트시즌에 나간 시즌에서만 우승한다", () => {
+    expect(seasons.filter((season) => season.champion).every((season) => season.postseason)).toBe(true);
+  });
+
+  it("가을야구에 나간 시즌 가운데 일부만 우승한다", () => {
+    const played = seasons.filter((season) => season.postseason);
+    const rate = played.filter((season) => season.champion).length / played.length;
+    expect(rate).toBeGreaterThan(0.1);
+    expect(rate).toBeLessThan(0.45);
+  });
+
+  it("우승에 필요한 승수는 포스트시즌 경기 수를 넘지 않는다", () => {
+    expect(POSTSEASON.winsToChampion).toBeLessThanOrEqual(POSTSEASON.games);
   });
 });

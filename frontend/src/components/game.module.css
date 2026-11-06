@@ -395,10 +395,10 @@
   padding: 16px 20px;
 }
 
-/* 진행 버튼은 스크롤해도 화면 아래에 붙어 있다 */
+/* 진행 버튼은 스크롤해도 화면 아래에 붙어 있다. 하단 탭이 있으면 그 위에 뜬다 */
 .actionBar {
   position: sticky;
-  bottom: 12px;
+  bottom: calc(12px + var(--tab-height, 0px));
   z-index: 5;
   background: var(--surface-muted);
   border: 1px solid var(--border);
@@ -419,6 +419,12 @@
 
 .decision strong {
   color: var(--warn);
+}
+
+/* 주능력치 표시 */
+.star {
+  margin-left: 3px;
+  color: var(--star);
 }
 
 /* 시즌 표의 구단 이름은 줄바꿈하지 않는다 */
@@ -710,7 +716,7 @@
 
   /* 화면 아래 진행 버튼: 큰 버튼 하나와 작은 자동 버튼 둘 */
   .actionBar {
-    bottom: 8px;
+    bottom: calc(8px + var(--tab-height, 0px));
     padding: 12px;
   }
 

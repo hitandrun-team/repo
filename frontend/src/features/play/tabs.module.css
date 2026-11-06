@@ -1,0 +1,140 @@
+/* 경기 화면 틀. 아래에 붙은 탭만큼 내용과 진행 버튼을 위로 띄운다 */
+.shell {
+  --tab-height: 62px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: calc(var(--tab-height) + env(safe-area-inset-bottom));
+}
+
+.bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface);
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+/* 공통 버튼 규칙보다 앞서게 조건을 더 붙였다 */
+.inner > button.tab,
+.inner > button.active {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 61px;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.inner > button.tab:hover:not(:disabled),
+.inner > button.active:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+.inner > button.active {
+  color: var(--accent-strong);
+}
+
+/* 선수 탭 */
+.playerHead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.playerInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.portrait {
+  flex-shrink: 0;
+  width: 128px;
+  height: 128px;
+  border-radius: 12px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+  font-size: 14px;
+}
+
+.facts dt {
+  color: var(--text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* 기록 탭의 숫자 카드 */
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.counts li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border-radius: 8px;
+  padding: 10px 6px;
+  background: var(--surface-muted);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.counts strong {
+  color: var(--text);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.counts .gold strong {
+  color: var(--sub-strong);
+}
+
+@media (max-width: 560px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .playerHead {
+    flex-wrap: wrap;
+  }
+}
