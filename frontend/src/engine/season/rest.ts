@@ -1,4 +1,5 @@
-import { LEAGUE_OVR, REST } from "@/content/tuning";
+import { leagueOf } from "@/content/teams";
+import { REST, leagueOvr } from "@/content/tuning";
 import { clamp } from "../match/performance";
 import type { GameState } from "../model/types";
 
@@ -10,6 +11,6 @@ export function restChance(state: GameState): number {
   const position = player.position === "C" ? REST.catcherChance : 0;
   const worn = (REST.durabilityFrom - player.attributes.durability) * REST.perDurability;
   const tired = Math.max(0, state.status.fatigue - REST.fatigueFrom) * REST.perFatigue;
-  const bench = Math.max(0, LEAGUE_OVR[state.level] + REST.regularMargin - state.ovr) * REST.perOvrBelowRegular;
+  const bench = Math.max(0, leagueOvr(leagueOf(state.teamCode), state.level) + REST.regularMargin - state.ovr) * REST.perOvrBelowRegular;
   return clamp(REST.baseChance + position + worn + tired + bench, REST.minChance, REST.maxChance);
 }

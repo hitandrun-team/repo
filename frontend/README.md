@@ -42,13 +42,13 @@ http://localhost:3000 에서 게임이 열립니다.
 | `src/components` | 공통 UI 부품 (머리글, 테마 버튼, 기록 카드) | 게임 규칙 판단 |
 | `src/app` | 화면 주소(라우트) | |
 | `tests` | 테스트 | |
-| `art` | 아이템 그림과 효과를 PNG로 뽑는 스크립트 | 게임 실행 (만들어 둔 PNG만 `public/items`, `public/fx`에서 쓴다) |
+| `art` | 아이템 그림, 구단 엠블럼, 효과를 PNG로 뽑는 스크립트 | 게임 실행 (만들어 둔 PNG만 `public/items`, `public/teams`, `public/fx`에서 쓴다) |
 
 엔진 구조와 규칙은 [`src/engine/README.md`](src/engine/README.md)에, 지금까지의 진행 상황과 알려진 문제는 [`docs/PROGRESS.md`](docs/PROGRESS.md)에 있습니다.
 
 ## 아이템 그림 다시 뽑기
 
-아이템 그림은 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT 라이선스) 방식으로 `art/item-art.mjs`에 코드로 그립니다. 아이템을 추가하거나 그림을 고친 뒤에만 필요합니다. pixelfx는 프로젝트 패키지가 아니라서, 저장소를 받아 둔 폴더를 넘깁니다.
+아이템 그림과 구단 엠블럼은 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT 라이선스) 방식으로 `art/item-art.mjs`, `art/team-art.mjs`에 코드로 그립니다. 그림을 추가하거나 고친 뒤에만 필요합니다. 엠블럼은 `node art/render-teams.mjs ../../pixelfx`로 뽑습니다. pixelfx는 프로젝트 패키지가 아니라서, 저장소를 받아 둔 폴더를 넘깁니다.
 
 ```bash
 git clone https://github.com/patch-gg/pixelfx ../../pixelfx

@@ -106,7 +106,7 @@ export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
   re_sign: "재계약",
   fa: "FA",
   trade: "트레이드",
-  posting: "포스팅",
+  posting: "해외 진출",
 };
 
 export const RETIRE_REASON_LABELS: Record<RetireReason, string> = {

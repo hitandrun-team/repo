@@ -270,3 +270,93 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 이벤트 결과 팝업. 경기 진행 팝업 위에 작게 뜬다 */
+.resultDialog {
+  margin: auto;
+  width: min(340px, calc(100vw - 48px));
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+}
+
+.resultDialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.resultDialog::backdrop {
+  background: var(--overlay);
+}
+
+.resultDialog h3 {
+  font-size: 18px;
+}
+
+.resultDialog p {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.resultDialog button {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.resultGood,
+.resultBad {
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.resultGood {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.resultBad {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* 이적 제안 목록 */
+.offers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.offerName {
+  display: block;
+  font-weight: 700;
+}
+
+.offers small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+
+.offers button {
+  flex-shrink: 0;
+}

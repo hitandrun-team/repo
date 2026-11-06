@@ -20,6 +20,7 @@ import {
 } from "./season/seasonSimulator";
 import { resolveEvent } from "./season/events";
 import { statusAtAllstar } from "./season/status";
+import { decideTransfer, offerTransfers } from "./season/transfer";
 
 // 엔진의 진입점. 모든 진행은 "현재 상태 + 선택 → 다음 상태" 하나로 처리한다.
 // 같은 시드와 같은 선택 기록이면 언제 다시 계산해도 같은 결과가 나온다.
@@ -32,8 +33,8 @@ export function createGame(seed: string, input: CreationInput): GameState {
   const player = createPlayer(input, rng);
   const teamCode = pick(rng, PRO_TEAMS).code;
   const ovr = calculateOvr(player);
-  const level = levelFor(ovr);
-  const season = newSeasonProgress(rng);
+  const level = levelFor(ovr, "KBO");
+  const season = newSeasonProgress(rng, "KBO");
 
   return {
     formatVersion: 1,
@@ -54,11 +55,12 @@ export function createGame(seed: string, input: CreationInput): GameState {
     teamCode,
     level,
     money: ECONOMY.startMoney,
-    contracts: [{ type: "rookie", teamCode, startSeason: 1, endSeason: 1, salary: salaryFor(ovr, level) }],
+    contracts: [{ type: "rookie", teamCode, startSeason: 1, endSeason: 1, salary: salaryFor(ovr, level, "KBO") }],
     trainingsLeft: TRAINING.perHub,
     specialTrainingsLeft: 0,
     retirementRefusals: 0,
     pendingDecision: null,
+    transferOffers: [],
     pendingEvent: null,
     season,
     history: [],
@@ -81,6 +83,7 @@ function playPhase(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
   draft.season.postseason = qualifiesForPostseason(draft);
   if (draft.season.postseason) playSplit(draft, "postseason", POSTSEASON.games, rng, log);
   finishSeason(draft);
+  offerTransfers(draft, rng);
   draft.phase = "wrap_up";
   draft.trainingsLeft = 0;
   draft.specialTrainingsLeft = 0;
@@ -92,6 +95,7 @@ function advance(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
   if (draft.pendingDecision === "retirement") {
     throw new EngineError("은퇴 권고에 먼저 답해 주세요.");
   }
+  if (draft.pendingDecision === "transfer") throw new EngineError("이적 제안에 먼저 답해 주세요.");
   if (draft.pendingEvent) throw new EngineError("이벤트에 먼저 답해 주세요.");
   switch (draft.phase) {
     case "preseason":
@@ -159,6 +163,9 @@ export function stepWithLog(state: GameState, action: Action): { state: GameStat
       break;
     case "retirement_decision":
       decideRetirement(draft, action.retire);
+      break;
+    case "transfer_decision":
+      decideTransfer(draft, action.offer);
       break;
   }
 

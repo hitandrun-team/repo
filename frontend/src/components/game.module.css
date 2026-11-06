@@ -421,6 +421,24 @@
   color: var(--warn);
 }
 
+/* 시즌 표의 구단 이름은 줄바꿈하지 않는다 */
+.cellTeam {
+  white-space: nowrap;
+}
+
+/* 엠블럼을 붙인 구단·학교 이름 */
+.teamName {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.emblem {
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

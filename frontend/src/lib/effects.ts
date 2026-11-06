@@ -17,6 +17,7 @@ export function describeEffect(effect: Effect, player: Player): string {
     attributeText(attribute as Attribute, amount),
   );
   if (effect.focus) parts.push(attributeText(focusAttribute(player), effect.focus));
+  if (effect.potential) parts.push(`최대 OVR ${signed(effect.potential)}`);
   for (const [key, amount] of Object.entries(effect.status ?? {})) {
     parts.push(`${STATUS_LABELS[key as StatusKey]} ${signed(amount)}`);
   }

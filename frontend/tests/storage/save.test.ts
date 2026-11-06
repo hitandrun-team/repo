@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createGame, step, type Action, type GameLogEntry, type GameState } from "@/engine";
 import { INITIAL_STORE, gameReducer } from "@/store/gameReducer";
 import { SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
+import { SAVE_VERSION } from "@/storage/migrate";
 import { createSave, parseSave, type SaveFile } from "@/storage/saveFile";
 import { MAX_SAVE_BYTES, exportSave, importSave } from "@/storage/transfer";
 import { BATTER, RELIEVER, STARTER, advance, nextAction, playCareer, playToWrapUp } from "../engine/helpers";
@@ -173,7 +174,7 @@ describe("옛 세이브 (형식 v2)", () => {
   it("v2 세이브를 불러오면 기본 외형을 넣는다", () => {
     const result = parseSave(saveV2());
     if (!result.ok) throw new Error(result.message);
-    expect(result.save.saveVersion).toBe(4);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
     expect(result.save.state.player.look).toEqual(BATTER.look);
     expect(result.save.state.player.gear).toEqual(BATTER.gear.batter);
     expect(result.save.createdWith.gear).toEqual(BATTER.gear);
@@ -191,6 +192,35 @@ describe("옛 세이브 (형식 v3)", () => {
     if (!result.ok) throw new Error(result.message);
     expect(result.save.state.player.look.face).toBe(0);
     expect(result.save.createdWith.look.face).toBe(0);
+  });
+});
+
+describe("옛 세이브 (형식 v4)", () => {
+  it("이적 제안 칸이 없는 세이브는 제안 없이 이어 간다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 4;
+    delete raw.state.transferOffers;
+
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.state.transferOffers).toEqual([]);
+  });
+});
+
+describe("이적 제안 검사", () => {
+  it("없는 구단의 제안을 막는다", () => {
+    expect(parseEdited((raw) => (raw.state.transferOffers = [{ teamCode: "no_team", years: 2, salary: 100 }])).ok).toBe(false);
+  });
+
+  it("받은 제안과 답이 든 세이브를 불러온다", () => {
+    const offers = [{ teamCode: "tokyo_blooms", years: 2, salary: 30000 }];
+    const result = parseEdited((raw) => {
+      raw.state.transferOffers = offers;
+      raw.state.pendingDecision = "transfer";
+    });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.state.transferOffers).toEqual(offers);
   });
 });
 
@@ -225,7 +255,7 @@ describe("옛 세이브 (형식 v1)", () => {
     if (!result.ok) throw new Error(result.message);
 
     const { state } = result.save;
-    expect(result.save.saveVersion).toBe(4);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
     expect(state.pendingEvent).toBeNull();
     expect(state.history[0]).toMatchObject({ rank: null, awards: [], items: [] });
     const mine = state.season.standings.find((row) => row.teamCode === state.teamCode);

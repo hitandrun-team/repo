@@ -10,6 +10,7 @@ import type {
   PotentialGrade,
 } from "@/engine/model/values";
 import type { Status } from "@/engine/model/types";
+import type { LeagueCode } from "./teams";
 
 // GAME_RULES 3.3. S·A·D 확률은 확정, B와 C를 30%씩 나눈 건 임시
 export const POTENTIAL_WEIGHTS: Record<PotentialGrade, number> = {
@@ -84,6 +85,42 @@ export const LEAGUE_OVR: Record<Level, number> = {
 
 // 시즌을 시작할 때 이 OVR 이상이면 1군. 소속 이동은 시즌 사이에만 일어난다 (FE.md 💬E5 (나))
 export const FIRST_TEAM_OVR = 60;
+
+// 리그 수준 (임시, GAME_RULES 12.6 TBD). 해외로 갈수록 상대가 강하고 연봉이 크다.
+// ovrBonus는 League OVR과 1군 기준에 더하는 값, offerOvr는 이 리그에서 제안이 오는 OVR, next는 옮겨 갈 수 있는 윗 리그다
+export const LEAGUE_RULES: Record<LeagueCode, { ovrBonus: number; salaryRate: number; offerOvr: number; next: LeagueCode[] }> = {
+  KBO: { ovrBonus: 0, salaryRate: 1, offerOvr: 0, next: ["NPB", "MLB"] },
+  NPB: { ovrBonus: 5, salaryRate: 2.5, offerOvr: 82, next: ["MLB"] },
+  MLB: { ovrBonus: 10, salaryRate: 6, offerOvr: 88, next: [] },
+};
+
+export function leagueOvr(league: LeagueCode, level: Level): number {
+  return LEAGUE_OVR[level] + LEAGUE_RULES[league].ovrBonus;
+}
+
+// 해외 진출 규칙 (임시, GAME_RULES 12.6 TBD). 계약이 끝나는 시즌 결산에만 제안이 온다
+export const TRANSFER = {
+  // 국내에서 이만큼 뛰어야 해외 제안이 온다
+  minSeasons: 7,
+  // 이 나이가 넘으면 해외 제안이 오지 않는다
+  maxAge: 34,
+  baseChance: 0.2,
+  // 이번 시즌에 상을 받았으면 더해지는 확률
+  awardChance: 0.3,
+  // 같은 리그 구단의 제안 확률. 해외 제안과 따로 뽑는다
+  sameLeagueChance: 0.08,
+  sameLeagueAwardChance: 0.12,
+  maxOffers: 3,
+  minYears: 2,
+  maxYears: 4,
+  // 해외에서 이 나이가 되거나 퓨처스로 내려가면 국내 복귀 제안이 온다
+  returnAge: 36,
+  returnOffers: 2,
+  returnYears: 2,
+  // 리그 기준 연봉에 곱하는 범위 (퍼센트)
+  minSalaryPercent: 90,
+  maxSalaryPercent: 130,
+};
 
 export const INITIAL_STATUS: Status = {
   condition: 70,

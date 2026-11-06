@@ -179,12 +179,28 @@ describe("게임 화면 상태", () => {
   });
 
   it("은퇴 권고까지 자동 진행하면 만 40세 결산에서 멈춘다", () => {
-    const state = run([
+    let state = run([
       { type: "edit", input: { name: "시험선수" } },
       { type: "create", seed: "decision" },
       { type: "auto", stopAt: "decision" },
     ]);
+    // 이적 제안이 오면 거기서도 멈춘다. 거절하고 이어서 돌린다
+    while (state.game?.pendingDecision === "transfer") {
+      state = gameReducer(state, { type: "act", action: { type: "transfer_decision", offer: null } });
+      state = gameReducer(state, { type: "auto", stopAt: "decision" });
+    }
     expect(state.game?.pendingDecision).toBe("retirement");
     expect(state.game?.age).toBe(40);
+  });
+
+  it("이적 제안이 오면 자동 진행이 멈춘다", () => {
+    let state = run([
+      { type: "edit", input: { name: "시험선수" } },
+      { type: "create", seed: "decision" },
+    ]);
+    if (!state.game) throw new Error("게임이 없다");
+    const pending = { ...state.game, pendingDecision: "transfer" as const, transferOffers: [{ teamCode: "tokyo_blooms", years: 2, salary: 30000 }] };
+    state = gameReducer({ ...state, game: pending }, { type: "auto", stopAt: "decision" });
+    expect(state.game).toBe(pending);
   });
 });

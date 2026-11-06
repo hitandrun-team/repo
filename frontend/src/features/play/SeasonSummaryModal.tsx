@@ -5,7 +5,7 @@ import { StatCards } from "@/components/StatCards";
 import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
 import { LEVEL_LABELS } from "@/content/labels";
-import { findTeam } from "@/content/teams";
+import { TeamName } from "@/components/TeamName";
 import { POSTSEASON } from "@/content/tuning";
 import { gamesBehind, sortStandings, winPct, type GameState, type Standing } from "@/engine";
 import { battingTones, pitchingTones, rankTone } from "@/lib/highlights";
@@ -42,7 +42,9 @@ function StandingsTable({ game }: { game: GameState }) {
             return (
               <tr key={row.teamCode} className={`${mine ? styles.rowCurrent : ""} ${cut ? modal.cutLine : ""}`}>
                 <th scope="row">{rankOfRow(row)}</th>
-                <td className={modal.teamName}>{findTeam(row.teamCode)?.name}</td>
+                <td className={modal.teamName}>
+                  <TeamName code={row.teamCode} />
+                </td>
                 <td>{row.wins}</td>
                 <td>{row.losses}</td>
                 <td>{formatRate(winPct(row))}</td>
@@ -83,7 +85,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
     >
       <div className={modal.summaryBody}>
         <p className={modal.overline}>
-          {findTeam(record.teamCode)?.name} · {LEVEL_LABELS[record.level]} · 만 {record.age}세 · OVR {record.ovrEnd}
+          <TeamName code={record.teamCode} withLeague /> · {LEVEL_LABELS[record.level]} · 만 {record.age}세 · OVR {record.ovrEnd}
         </p>
         <h2 id="season-summary-title" className={modal.title}>
           {record.year}년 시즌 결산

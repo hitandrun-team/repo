@@ -7,7 +7,7 @@ import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
 import { findInjuryName } from "@/content/injuries";
 import { CONTRACT_TYPE_LABELS, POSITION_LABELS, RETIRE_REASON_LABELS } from "@/content/labels";
-import { findTeam } from "@/content/teams";
+import { TeamName } from "@/components/TeamName";
 import { ECONOMY } from "@/content/tuning";
 import { sumBattingLines, sumPitchingLines, type GameState } from "@/engine";
 import { specOfPlayer } from "@/lib/character/avatar";
@@ -92,7 +92,9 @@ function ContractHistory({ game }: { game: GameState }) {
               <tr key={contract.startSeason}>
                 <th scope="row">{ECONOMY.startYear + contract.startSeason - 1}</th>
                 <td>{CONTRACT_TYPE_LABELS[contract.type]}</td>
-                <td>{findTeam(contract.teamCode)?.name}</td>
+                <td className={styles.cellTeam}>
+                  <TeamName code={contract.teamCode} withLeague />
+                </td>
                 <td>{formatSalary(contract.salary)}</td>
               </tr>
             ))}
@@ -183,7 +185,8 @@ export function CareerScreen() {
           </p>
           <h1 className={styles.playerName}>{game.player.name}</h1>
           <p className={styles.meta}>
-            {POSITION_LABELS[game.player.position]} · {findTeam(game.teamCode)?.name} · {findTeam(game.player.school)?.name} 출신
+            {POSITION_LABELS[game.player.position]} · <TeamName code={game.teamCode} withLeague /> ·{" "}
+            <TeamName code={game.player.school} /> 출신
           </p>
         </div>
       </section>

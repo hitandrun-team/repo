@@ -10,7 +10,6 @@ import {
   THROWING_HAND_LABELS,
 } from "@/content/labels";
 import { findInjuryName } from "@/content/injuries";
-import { findTeam } from "@/content/teams";
 import {
   FATIGUE_PENALTY_FROM,
   STATUS_KEYS,
@@ -22,6 +21,7 @@ import {
   type GameState,
 } from "@/engine";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
+import { TeamName } from "@/components/TeamName";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary } from "@/lib/stats";
 import styles from "@/components/game.module.css";
@@ -67,10 +67,10 @@ export function PlayerPanel({ game, changeFrom, onAct }: Props) {
           <p className={styles.meta}>
             {POSITION_LABELS[player.position]} · {ARCHETYPE_LABELS[player.archetype]} ·{" "}
             {THROWING_HAND_LABELS[player.throws]}
-            {BATTING_HAND_LABELS[player.bats]} · {findTeam(player.school)?.name} 출신
+            {BATTING_HAND_LABELS[player.bats]} · <TeamName code={player.school} /> 출신
           </p>
           <p className={styles.meta}>
-            {findTeam(game.teamCode)?.name} · 만 {game.age}세 · 연봉 {formatSalary(currentContract(game).salary)}
+            <TeamName code={game.teamCode} withLeague /> · 만 {game.age}세 · 연봉 {formatSalary(currentContract(game).salary)}
           </p>
           <div className={styles.badges}>
             <span className={game.level === "first_team" ? styles.badgeFirst : styles.badgeFutures}>

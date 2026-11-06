@@ -1,0 +1,80 @@
+"use client";
+
+import { useEffect, useRef, type SyntheticEvent } from "react";
+import { TeamName } from "@/components/TeamName";
+import styles from "@/components/game.module.css";
+import { LEAGUE_LABELS, leagueOf } from "@/content/teams";
+import type { Action, GameState } from "@/engine";
+import { formatSalary } from "@/lib/stats";
+import modal from "./modal.module.css";
+
+type Props = {
+  game: GameState;
+  onAct: (action: Action) => void;
+  onOpenSummary: () => void;
+};
+
+// 시즌 결산 뒤에 뜨는 이적 제안 팝업. 어느 쪽도 부추기지 않도록 입단과 잔류를 같은 강도의 버튼으로 둔다
+export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const offers = game.transferOffers;
+  const league = leagueOf(game.teamCode);
+  const returning = league !== "KBO" && offers.every((offer) => leagueOf(offer.teamCode) === "KBO");
+  const higherLeague = !returning && offers.some((offer) => leagueOf(offer.teamCode) !== league);
+
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, []);
+
+  // 답해야 다음 시즌으로 갈 수 있어서 Esc로 닫지 못하게 한다.
+  // Esc를 빠르게 두 번 누르면 브라우저가 막을 수 없이 닫으므로 다시 연다
+  function keepOpen(cancel: SyntheticEvent) {
+    cancel.preventDefault();
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className={modal.dialog}
+      onCancel={keepOpen}
+      onClose={() => dialog.current?.showModal()}
+      aria-labelledby="transfer-title"
+    >
+      <h2 id="transfer-title" className={modal.title}>
+        {returning ? "국내 복귀 제안" : "이적 제안"}
+      </h2>
+      <p>
+        {returning
+          ? "국내 구단이 돌아오라고 제안했어요. 고르지 않으면 지금 구단에 남아요."
+          : higherLeague
+            ? "구단들이 입단을 제안했어요. 리그 수준이 높을수록 상대가 강하고 연봉이 커요."
+            : "다른 구단이 입단을 제안했어요. 고르지 않으면 지금 구단에 남아요."}
+      </p>
+      <ul className={modal.offers}>
+        {offers.map((offer, index) => (
+          <li key={offer.teamCode}>
+            <div>
+              <span className={modal.offerName}>
+                <TeamName code={offer.teamCode} />
+              </span>
+              <small>
+                {LEAGUE_LABELS[leagueOf(offer.teamCode)]} · {offer.years}년 · 연봉 {formatSalary(offer.salary)}
+              </small>
+            </div>
+            <button type="button" onClick={() => onAct({ type: "transfer_decision", offer: index })}>
+              입단
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className={styles.actions}>
+        <button type="button" onClick={() => onAct({ type: "transfer_decision", offer: null })}>
+          지금 구단에 남는다
+        </button>
+        <button type="button" onClick={onOpenSummary}>
+          시즌 결산 보기
+        </button>
+      </div>
+    </dialog>
+  );
+}

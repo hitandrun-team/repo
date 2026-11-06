@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import { TeamName } from "@/components/TeamName";
 import { LEVEL_LABELS, SPLIT_LABELS } from "@/content/labels";
 import {
   SPLITS,
@@ -32,6 +33,7 @@ type Row = SplitLines & {
   key: string;
   year: string;
   age: number | null;
+  teamCode: string | null;
   level: Level | null;
   ovr: number | null;
   team: TeamRecord | null;
@@ -56,6 +58,7 @@ function rowsOf(game: GameState): Row[] {
       key: "current",
       year: `${game.year} (진행 중)`,
       age: game.age,
+      teamCode: game.teamCode,
       level: game.level,
       ovr: game.ovr,
       rank: null,
@@ -92,7 +95,7 @@ function LineCells({ batting: b, pitching: p, isBatter }: LineProps) {
   );
 }
 
-// 시즌을 펼치면 나오는 구간별 줄. 나이부터 순위까지 5칸은 시즌 줄과 같아서 비워 둔다
+// 시즌을 펼치면 나오는 구간별 줄. 나이부터 순위까지 6칸은 시즌 줄과 같아서 비워 둔다
 function SplitRows({ row, isBatter }: { row: Row; isBatter: boolean }) {
   return SPLITS.map((split) => {
     const batting = row.batting?.[split];
@@ -102,7 +105,7 @@ function SplitRows({ row, isBatter }: { row: Row; isBatter: boolean }) {
     return (
       <tr key={split} className={styles.rowDetail}>
         <th scope="row">{SPLIT_LABELS[split]}</th>
-        <td colSpan={5} />
+        <td colSpan={6} />
         <td>{isBatter ? lines.batting.games : lines.pitching.games}</td>
         <td />
         <LineCells {...lines} isBatter={isBatter} />
@@ -128,6 +131,7 @@ export function SeasonTable({ game }: { game: GameState }) {
     key: "total",
     year: "통산",
     age: null,
+    teamCode: null,
     level: null,
     ovr: null,
     team: null,
@@ -149,6 +153,7 @@ export function SeasonTable({ game }: { game: GameState }) {
             <tr>
               <th>시즌</th>
               <th>나이</th>
+              <th>구단</th>
               <th>소속</th>
               <th>OVR</th>
               <th>팀</th>
@@ -203,6 +208,7 @@ export function SeasonTable({ game }: { game: GameState }) {
                       )}
                     </th>
                     <td>{row.age ?? ""}</td>
+                    <td className={styles.cellTeam}>{row.teamCode && <TeamName code={row.teamCode} />}</td>
                     <td>{row.level ? LEVEL_LABELS[row.level] : ""}</td>
                     <td>{row.ovr ?? ""}</td>
                     <td>

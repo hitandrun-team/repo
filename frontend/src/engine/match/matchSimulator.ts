@@ -1,4 +1,5 @@
-import { LEAGUE_OVR, SIM } from "@/content/tuning";
+import type { LeagueCode } from "@/content/teams";
+import { SIM, leagueOvr } from "@/content/tuning";
 import type { BattingLine, PitchingLine, Player, Status } from "../model/types";
 import type { Level } from "../model/values";
 import { chance, type Rng } from "../rng/rng";
@@ -12,6 +13,7 @@ import { simulateRelief, simulateStart } from "./pitching";
 export type MatchContext = {
   player: Player;
   status: Status;
+  league: LeagueCode;
   level: Level;
   ovr: number;
   // 시즌 안에서 몇 번째 경기인지 (0부터). 선발 로테이션 계산에 쓴다
@@ -49,7 +51,7 @@ export function withoutPlayer(rng: Rng): MatchResult {
 
 export function simulateMatch(rng: Rng, context: MatchContext): MatchResult {
   const { player, status, level, ovr } = context;
-  const league = LEAGUE_OVR[level];
+  const league = leagueOvr(context.league, level);
   const shift = statusShift(status);
 
   if (player.playerType === "batter") {

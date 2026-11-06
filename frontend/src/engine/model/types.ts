@@ -135,6 +135,8 @@ export type Effect = {
   attributes?: Partial<Record<Attribute, number>>;
   // 아키타입의 주 능력치 변화량. 타자와 투수가 함께 쓰는 이벤트에 쓴다
   focus?: number;
+  // 최대 OVR 변화량. 등급 범위를 넘으면 잠재력 등급도 한 칸 오른다
+  potential?: number;
   status?: Partial<Status>;
   season?: SeasonBoost;
   money?: number;
@@ -211,7 +213,10 @@ export type GameLogEntry = SplitGame & {
 
 type SplitGame = { batting?: BattingLine; pitching?: PitchingLine };
 
-export type PendingDecision = "retirement" | null;
+export type PendingDecision = "retirement" | "transfer" | null;
+
+// 시즌 결산에 온 이적 제안. years는 계약 기간이다
+export type TransferOffer = { teamCode: string; years: number; salary: number };
 
 // 엔진의 현재 상태 전체. 로컬 세이브와 서버의 career_saves.snapshot에 그대로 들어간다.
 export type GameState = {
@@ -244,6 +249,7 @@ export type GameState = {
   specialTrainingsLeft: number;
   retirementRefusals: number;
   pendingDecision: PendingDecision;
+  transferOffers: TransferOffer[];
   // 이벤트에 답할 때까지 경기가 멈춘다. 이때 phase는 first_half 또는 second_half다
   pendingEvent: PendingEvent | null;
 
@@ -260,4 +266,6 @@ export type Action =
   | { type: "buy_item"; item: string }
   | { type: "advance" }
   | { type: "event_choice"; option: number }
+  // offer는 고른 제안의 순서다. null이면 지금 구단에 남는다
+  | { type: "transfer_decision"; offer: number | null }
   | { type: "retirement_decision"; retire: boolean };
