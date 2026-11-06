@@ -1,5 +1,5 @@
-from fastapi import Request
 from fastapi.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 
 class AppException(Exception):
@@ -9,12 +9,19 @@ class AppException(Exception):
         self.message = message
 
 
-async def app_exception_handler(request: Request, exc: AppException):
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"success": False, "error": {"code": exc.code, "message": exc.message}},
-    )
+class AppExceptionMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
 
-
-def register_exception_handlers(app):
-    app.add_exception_handler(AppException, app_exception_handler)
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        try:
+            await self.app(scope, receive, send)
+        except AppException as exc:
+            response = JSONResponse(
+                status_code=exc.status_code,
+                content={"success": False, "error": {"code": exc.code, "message": exc.message}},
+            )
+            await response(scope, receive, send)

@@ -60,6 +60,15 @@ async def update_save(
     await db.commit()
 
 
+@router.get("/me/retired", response_model=list[CareerResponse])
+async def get_retired_careers(
+    user_id: int = Depends(get_dev_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    service = CareerService(db)
+    return await service.get_retired_careers(user_id)
+
+
 @router.get("/me/statistics", response_model=CareerStatisticsResponse)
 async def get_career_statistics(
     split: Optional[str] = Query(None, description="특정 split만 집계 (예: regular, postseason)"),

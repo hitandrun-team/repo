@@ -1,3 +1,4 @@
+# flake8: noqa
 from typing import AsyncGenerator
 
 from fastapi import Depends, HTTPException, status

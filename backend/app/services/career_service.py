@@ -51,6 +51,9 @@ class CareerService:
         career.retired_at = datetime.now(timezone.utc)
         return await self.career_repo.save(career)
 
+    async def get_retired_careers(self, user_id: int) -> list[Career]:
+        return await self.career_repo.get_retired_by_user_id(user_id)
+
     async def update_save(self, user_id: int, req: CareerSaveUpdateRequest) -> CareerSave:
         career = await self.get_my_career(user_id)
         return await self.career_repo.upsert_save(

@@ -18,6 +18,14 @@ class CareerRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_retired_by_user_id(self, user_id: int) -> list[Career]:
+        result = await self.db.execute(
+            select(Career)
+            .where(Career.user_id == user_id, Career.status == "retired")
+            .order_by(Career.retired_at.desc())
+        )
+        return list(result.scalars().all())
+
     async def get_by_id(self, career_id: int) -> Career | None:
         result = await self.db.execute(select(Career).where(Career.id == career_id))
         return result.scalar_one_or_none()

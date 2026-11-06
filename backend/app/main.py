@@ -3,13 +3,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import settings
-from app.core.exceptions import register_exception_handlers
+from app.core.exceptions import AppExceptionMiddleware
 
 app = FastAPI(
     title=settings.APP_NAME,
     version="0.1.0",
 )
 
+app.add_middleware(AppExceptionMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -18,7 +19,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-register_exception_handlers(app)
 app.include_router(api_router, prefix="/api/v1")
 
 
