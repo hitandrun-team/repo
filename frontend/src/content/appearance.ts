@@ -9,7 +9,7 @@ export type Ramp = [string, string, string];
 
 export const SKIN_TONES: { label: string; ramp: Ramp }[] = [
   { label: "밝은 톤", ramp: ["#d9a784", "#f2cda9", "#fbe3c8"] },
-  { label: "살구 톤", ramp: ["#cf9770", "#ecbd94", "#f6d5b1"] },
+  { label: "살구 톤", ramp: ["#dd9a68", "#f8cda6", "#ffe6cc"] },
   { label: "중간 톤", ramp: ["#b47f55", "#d9a678", "#ebc096"] },
   { label: "구릿빛", ramp: ["#8f6039", "#b98454", "#d1a070"] },
   { label: "어두운 톤", ramp: ["#5f3d25", "#84593a", "#a27350"] },
@@ -19,7 +19,7 @@ export const HAIR_STYLES = [{ label: "단정한 머리" }, { label: "뻗친 머�
 
 export const HAIR_COLORS: { label: string; ramp: Ramp }[] = [
   { label: "검정", ramp: ["#17151b", "#2a262f", "#454049"] },
-  { label: "짙은 갈색", ramp: ["#2d1b12", "#4a2e1d", "#6c4a30"] },
+  { label: "짙은 갈색", ramp: ["#24140d", "#472a1b", "#83563a"] },
   { label: "밤색", ramp: ["#4a2815", "#7a4724", "#a0683a"] },
   { label: "금발", ramp: ["#8a6426", "#c49a45", "#e6c777"] },
 ];
@@ -38,19 +38,19 @@ export type UniformContent = { label: string; jersey: Ramp; pants: Ramp; trim: R
 export const UNIFORMS: UniformContent[] = [
   {
     label: "크림 홈",
-    jersey: ["#c9b994", "#eadfc4", "#f8f1df"],
-    pants: ["#c9b994", "#eadfc4", "#f8f1df"],
-    trim: ["#123f3c", "#1f6b66", "#2e8f86"],
-    cap: ["#123f3c", "#1f6b66", "#2e8f86"],
-    mark: "#f8f1df",
+    jersey: ["#d3b98e", "#f1e0bf", "#fdf6e6"],
+    pants: ["#d3b98e", "#f1e0bf", "#fdf6e6"],
+    trim: ["#0e3b3e", "#175659", "#2b7675"],
+    cap: ["#10474b", "#1b6a6e", "#37898e"],
+    mark: "#f8ecd2",
   },
   {
     label: "청록 얼터",
-    jersey: ["#123f3c", "#1f6b66", "#2e8f86"],
-    pants: ["#c9b994", "#eadfc4", "#f8f1df"],
-    trim: ["#c9b994", "#eadfc4", "#f8f1df"],
-    cap: ["#123f3c", "#1f6b66", "#2e8f86"],
-    mark: "#f8f1df",
+    jersey: ["#10474b", "#1b6a6e", "#37898e"],
+    pants: ["#d3b98e", "#f1e0bf", "#fdf6e6"],
+    trim: ["#d3b98e", "#f1e0bf", "#fdf6e6"],
+    cap: ["#10474b", "#1b6a6e", "#37898e"],
+    mark: "#f8ecd2",
   },
   {
     label: "회색 원정",
@@ -71,13 +71,13 @@ export const UNIFORMS: UniformContent[] = [
 ];
 
 export const GLOVES: { label: string; ramp: Ramp }[] = [
-  { label: "내추럴 가죽", ramp: ["#8d5a26", "#c78a43", "#e3b070"] },
+  { label: "내추럴 가죽", ramp: ["#6e3f18", "#ad7134", "#e0af72"] },
   { label: "브라운 가죽", ramp: ["#3f2413", "#6d3f20", "#935a32"] },
   { label: "블랙 가죽", ramp: ["#17171c", "#2c2c34", "#4a4a55"] },
 ];
 
 export const BATS: { label: string; ramp: Ramp }[] = [
-  { label: "내추럴 우드", ramp: ["#a06d38", "#d6a564", "#f0cf97"] },
+  { label: "내추럴 우드", ramp: ["#b57a42", "#e0b078", "#f7d9ae"] },
   { label: "다크 우드", ramp: ["#3f2413", "#6d3f20", "#935a32"] },
   { label: "블랙 배트", ramp: ["#17171c", "#2f2f38", "#55555f"] },
 ];
@@ -95,7 +95,7 @@ export const STANCE_LABELS: Record<Stance, string> = {
   closed: "클로즈드",
 };
 
-export const DEFAULT_LOOK: Look = { skin: 1, hair: 0, hairColor: 0, face: 0, body: 1, uniform: 0, number: 7 };
+export const DEFAULT_LOOK: Look = { skin: 1, hair: 0, hairColor: 1, face: 0, body: 1, uniform: 0, number: 7 };
 export const DEFAULT_BATTER_GEAR: BatterGear = { stance: "square", bat: 0 };
 export const DEFAULT_PITCHER_GEAR: PitcherGear = { delivery: "overhand", glove: 0 };
 export const DEFAULT_GEAR = { batter: DEFAULT_BATTER_GEAR, pitcher: DEFAULT_PITCHER_GEAR };

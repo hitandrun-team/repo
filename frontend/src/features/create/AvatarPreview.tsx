@@ -20,8 +20,8 @@ type Props = {
 type Mode = "still" | "idle" | "action";
 
 // 공을 맞히는 지점. 그림 좌표이고 왼손잡이는 좌우로 뒤집는다
-const CONTACT: readonly [number, number] = [6, 60];
-const SPARK_SCALE = 0.55;
+const CONTACT: readonly [number, number] = [136, 90];
+const SPARK_SCALE = 0.5;
 
 // 실시간 미리보기. 처음에는 멈춰 있고, 버튼을 눌러야 움직인다
 export function AvatarPreview({ spec, effects, reducedMotion, celebrating, onCelebrated }: Props) {
@@ -97,7 +97,7 @@ export function AvatarPreview({ spec, effects, reducedMotion, celebrating, onCel
               left: `${(contactX * 100) / AVATAR_WIDTH}%`,
               top: `${(CONTACT[1] * 100) / AVATAR_HEIGHT}%`,
               width: `${sparkWidth}%`,
-              transform: `translate(-32%, -80%) ${spec.left ? "" : "scaleX(-1)"}`,
+              transform: spec.left ? "translate(-68%, -80%) scaleX(-1)" : "translate(-32%, -80%)",
             }}
             onDone={() => setSpark(false)}
           />

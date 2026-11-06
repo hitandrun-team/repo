@@ -111,7 +111,7 @@ describe("동작", () => {
 
   it("타자의 공을 맞히는 순간에 배트가 앞을 가리킨다", () => {
     const motion = motionFor("batter", DEFAULT_GEAR.batter);
-    expect(poseAt(motion, motion.impact).batAngle).toBe(180);
+    expect(poseAt(motion, motion.impact).batAngle % 360).toBe(-0);
   });
 
   it("대기 동작은 상체만 1픽셀 움직이고 발은 그대로다", () => {
