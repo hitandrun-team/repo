@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BATS, DEFAULT_GEAR, DEFAULT_LOOK, GLOVES, HAIR_COLORS, HAIR_STYLES, SKIN_TONES, UNIFORMS } from "@/content/appearance";
-import { DELIVERIES, STANCES, createGame, type Look } from "@/engine";
+import { DELIVERIES, STANCES, createGame, type Delivery, type Look } from "@/engine";
 import {
   AVATAR_HEIGHT,
   AVATAR_WIDTH,
@@ -13,7 +13,7 @@ import {
   type AvatarSpec,
 } from "@/lib/character/avatar";
 import { EFFECT_SHEETS } from "@/lib/character/effects";
-import { breathing, motionFor, poseAt } from "@/lib/character/poses";
+import { breathing, motionFor, poseAt, type Motion } from "@/lib/character/poses";
 import { randomAppearance } from "@/lib/character/random";
 import { BATTER, STARTER } from "../engine/helpers";
 
@@ -65,10 +65,21 @@ describe("선수 그림", () => {
     const right = picture(pitcher);
     const left = picture({ ...pitcher, left: true });
     expect(left).not.toEqual(right);
-    // 몸 왼쪽 끝과 오른쪽 끝이 서로 바뀐다
-    const leftmost = (pixels: number[]) => Math.min(...pixels.flatMap((c, i) => (c ? [i % AVATAR_WIDTH] : [])));
-    const rightmost = (pixels: number[]) => Math.max(...pixels.flatMap((c, i) => (c ? [i % AVATAR_WIDTH] : [])));
+    // 몸 왼쪽 끝과 오른쪽 끝이 서로 바뀐다. 맨 위 줄의 등번호는 빼고 잰다
+    const body = (pixels: number[]) => pixels.flatMap((c, i) => (c && i >= AVATAR_WIDTH * 8 ? [i % AVATAR_WIDTH] : []));
+    const leftmost = (pixels: number[]) => Math.min(...body(pixels));
+    const rightmost = (pixels: number[]) => Math.max(...body(pixels));
     expect(rightmost(left)).toBe(AVATAR_WIDTH - 1 - leftmost(right));
+  });
+
+  it("등번호는 왼손잡이여도 같은 자리에 뒤집히지 않고 나온다", () => {
+    const corner = (pixels: number[]) => pixels.filter((_, i) => i % AVATAR_WIDTH < 9 && Math.floor(i / AVATAR_WIDTH) < 8);
+    const numbered = withLook({ number: 23 });
+    expect(corner(picture({ ...numbered, left: true }))).toEqual(corner(picture(numbered)));
+  });
+
+  it("그림은 64×64 픽셀이다", () => {
+    expect(picture(pitcher)).toHaveLength(64 * 64);
   });
 
   it("타자는 배트를 들고 투수와 다른 그림이다", () => {
@@ -96,12 +107,43 @@ describe("동작", () => {
     }
   });
 
-  it("투구폼마다 공을 놓는 팔 위치가 다르다", () => {
-    const hands = DELIVERIES.map((delivery) => {
+  it("투구폼마다 다리 드는 높이, 보폭, 팔 위치, 동작 길이가 다르다", () => {
+    const motions = DELIVERIES.map((delivery) => motionFor("pitcher", { delivery, glove: 0 }));
+    const kinds = (read: (motion: Motion) => unknown) => new Set(motions.map((motion) => JSON.stringify(read(motion)))).size;
+    expect(kinds((motion) => motion.keys[1].pose.leadFoot)).toBe(DELIVERIES.length);
+    expect(kinds((motion) => motion.keys[2].pose.leadFoot)).toBe(DELIVERIES.length);
+    expect(kinds((motion) => poseAt(motion, motion.impact).farHand)).toBe(DELIVERIES.length);
+    expect(kinds((motion) => motion.duration)).toBe(DELIVERIES.length);
+  });
+
+  it("오버핸드는 머리 위에서, 언더핸드는 몸을 낮춰 허리 아래에서 공을 놓는다", () => {
+    const release = (delivery: Delivery) => {
       const motion = motionFor("pitcher", { delivery, glove: 0 });
-      return poseAt(motion, motion.impact).farHand.join();
-    });
-    expect(new Set(hands).size).toBe(DELIVERIES.length);
+      return poseAt(motion, motion.impact);
+    };
+    const over = release("overhand");
+    const under = release("underhand");
+    expect(over.farHand[1]).toBeLessThan(over.head[1]);
+    expect(under.farHand[1]).toBeGreaterThan(under.hip[1]);
+    expect(under.head[1]).toBeGreaterThan(over.head[1]);
+  });
+
+  it("투구폼을 바꿔도 서 있는 자세는 같다", () => {
+    const stands = DELIVERIES.map((delivery) => JSON.stringify(poseAt(motionFor("pitcher", { delivery, glove: 0 }), 0)));
+    expect(new Set(stands).size).toBe(1);
+  });
+
+  it("두 발은 언제나 같은 쪽을 본다", () => {
+    const motions = [...DELIVERIES.map((delivery) => motionFor("pitcher", { delivery, glove: 0 })), motionFor("batter", DEFAULT_GEAR.batter)];
+    for (const { keys } of motions) {
+      for (const { pose } of keys) expect(pose.backDir).toBe(pose.leadDir);
+    }
+  });
+
+  it("타자는 준비 자세에서 배트를 머리 뒤로 눕혀 든다", () => {
+    const { batAngle, nearHand, head } = poseAt(motionFor("batter", DEFAULT_GEAR.batter), 0);
+    expect(batAngle).toBeLessThan(-90);
+    expect(nearHand[0]).toBeLessThan(head[0]);
   });
 
   it("타격폼마다 앞발 위치가 다르다", () => {

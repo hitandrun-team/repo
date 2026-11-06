@@ -4,7 +4,6 @@ import styles from "@/components/game.module.css";
 import {
   BATS,
   BODIES,
-  DELIVERY_LABELS,
   FACES,
   GLOVES,
   HAIR_COLORS,
@@ -14,8 +13,9 @@ import {
   UNIFORMS,
 } from "@/content/appearance";
 import { BATTING_HAND_LABELS, THROWING_HAND_LABELS } from "@/content/labels";
-import { BATTING_HANDS, DELIVERIES, STANCES, THROWING_HANDS, type CreationInput, type Look } from "@/engine";
+import { BATTING_HANDS, STANCES, THROWING_HANDS, type CreationInput, type Look } from "@/engine";
 import type { AvatarSpec } from "@/lib/character/avatar";
+import { DeliveryPicker } from "./DeliveryPicker";
 import create from "./create.module.css";
 
 type Props = {
@@ -24,6 +24,7 @@ type Props = {
   side: "right" | "left";
   onSide: (side: "right" | "left") => void;
   onChange: (change: Partial<CreationInput>) => void;
+  reducedMotion: boolean;
 };
 
 function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
@@ -79,7 +80,7 @@ function Chips<T extends string>({ values, labels, selected, onSelect }: ChipsPr
 }
 
 // 2단계: 외형과 장비. 경기 결과에는 영향이 없다
-export function CustomizeStep({ input, spec, side, onSide, onChange }: Props) {
+export function CustomizeStep({ input, spec, side, onSide, onChange, reducedMotion }: Props) {
   const { look, gear, playerType } = input;
   const isBatter = playerType === "batter";
   const setLook = (change: Partial<Look>) => onChange({ look: { ...look, ...change } });
@@ -200,7 +201,7 @@ export function CustomizeStep({ input, spec, side, onSide, onChange }: Props) {
             <Chips values={BATTING_HANDS} labels={BATTING_HAND_LABELS} selected={input.bats} onSelect={(bats) => onChange({ bats })} />
           </Group>
           <Group title="투구폼">
-            <Chips values={DELIVERIES} labels={DELIVERY_LABELS} selected={gear.pitcher.delivery} onSelect={(delivery) => setPitcher({ delivery })} />
+            <DeliveryPicker spec={spec} reducedMotion={reducedMotion} selected={gear.pitcher.delivery} onSelect={(delivery) => setPitcher({ delivery })} />
           </Group>
           <Group title="글러브">
             {GLOVES.map((item, glove) => (

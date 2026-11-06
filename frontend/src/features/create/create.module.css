@@ -97,11 +97,15 @@
   gap: 8px;
 }
 
+/* 그림 픽셀이 고르게 보이도록 64의 배수 크기로 맞춘다. 테두리가 폭을 깎지 않게 그림자로 그린다 */
 .preview {
   position: relative;
+  width: 100%;
+  width: round(down, 100%, 64px);
+  margin-inline: auto;
   overflow: hidden;
-  border: 1px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
 }
 
 .previewAvatar {
@@ -158,6 +162,47 @@
 .chips > button[aria-pressed],
 .row .options > button[aria-pressed] {
   flex: 0 0 auto;
+}
+
+/* 투구폼 고르기. 그림을 정확히 2배(128칸)로 키우고 테두리 두께만 더한다 */
+.deliveries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 132px);
+  gap: 8px;
+  width: 100%;
+}
+
+.deliveries > button.delivery {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 132px;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.delivery canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.delivery span {
+  padding: 5px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.deliveries > button.delivery[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .archetypes {
@@ -229,9 +274,10 @@
   border-radius: 4px;
 }
 
+/* 얼굴 그림을 정확히 2배(64칸)로 키우고 테두리 두께만 더한다 */
 .options > button.thumb {
-  width: 52px;
-  height: 52px;
+  width: 68px;
+  height: 68px;
   padding: 0;
   overflow: hidden;
   background: var(--surface-muted);

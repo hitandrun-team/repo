@@ -8,18 +8,21 @@ export type Pose = {
   head: Point;
   chest: Point;
   hip: Point;
-  // 앞다리는 투수·상대 쪽 다리다. 뒤에 그리는 다리가 몸 앞으로 나오는 자세는 leadInFront로 정한다
+  // 앞다리는 공이 가는 쪽 다리다
   leadKnee: Point;
   leadFoot: Point;
   leadDir: number;
+  // 앞코가 아래로 처지는 각도. 땅에서 뗀 발에 쓴다
+  leadTilt: number;
   leadInFront: number;
   backKnee: Point;
   backFoot: Point;
   backDir: number;
+  backTilt: number;
   // 투수는 글러브 손, 타자는 배트 아래쪽 손
   nearElbow: Point;
   nearHand: Point;
-  // 투수는 공을 던지는 손, 타자는 배트 위쪽 손
+  // 투수는 공을 던지는 손. 타자는 팔꿈치만 쓰고 손은 배트 위에서 정해진다
   farElbow: Point;
   farHand: Point;
   // 던지는 팔이 몸 앞으로 나오는 자세
@@ -39,13 +42,15 @@ const PITCH_SET: Pose = {
   head: [58, 54],
   chest: [56, 79],
   hip: [55, 103],
-  leadKnee: [68, 122],
-  leadFoot: [70, 146],
+  leadKnee: [67, 122],
+  leadFoot: [69, 146],
   leadDir: 1,
+  leadTilt: 0,
   leadInFront: 0,
   backKnee: [46, 122],
-  backFoot: [44, 146],
+  backFoot: [42, 146],
   backDir: 1,
+  backTilt: 0,
   nearElbow: [75, 92],
   nearHand: [72, 82],
   farElbow: [41, 92],
@@ -55,125 +60,157 @@ const PITCH_SET: Pose = {
   ballFlight: 0,
 };
 
-// 목업과 같은 다리 든 자세
-const PITCH_KICK: Pose = {
-  ...PITCH_SET,
-  head: [57, 54],
-  chest: [62, 78],
-  hip: [63, 100],
-  leadKnee: [33, 103],
-  leadFoot: [29, 120],
-  leadDir: -1,
-  leadInFront: 1,
-  backKnee: [52, 120],
-  backFoot: [45, 146],
-  backDir: -1,
-  nearElbow: [62, 92],
-  nearHand: [50, 84],
-  farElbow: [33, 84],
-  farHand: [25, 68],
-  farInFront: 0,
+type PitchKeys = { kick: Partial<Pose>; stride: Partial<Pose>; cock: Partial<Pose>; release: Partial<Pose>; follow: Partial<Pose>; frames: number[] };
+
+// 투구폼마다 다리 드는 높이, 몸을 낮추는 정도, 팔이 지나는 길이 처음부터 끝까지 다르다
+const DELIVERY_KEYS: Record<Delivery, PitchKeys> = {
+  // 다리를 높이 들고 곧게 서서 팔을 머리 위로 내리꽂는다
+  overhand: {
+    kick: {
+      head: [54, 50], chest: [52, 75], hip: [52, 99],
+      leadKnee: [75, 90], leadFoot: [72, 113], leadTilt: 40, leadInFront: 1,
+      backKnee: [50, 122], backFoot: [48, 146],
+      nearElbow: [74, 94], nearHand: [72, 86], farElbow: [40, 90], farHand: [60, 88],
+    },
+    stride: {
+      head: [58, 58], chest: [56, 83], hip: [54, 106],
+      leadKnee: [80, 118], leadFoot: [90, 146], leadTilt: 0, leadInFront: 1,
+      backKnee: [38, 124], backFoot: [26, 146],
+      nearElbow: [80, 80], nearHand: [92, 70], farElbow: [32, 74], farHand: [22, 58], farInFront: 0,
+    },
+    cock: {
+      head: [64, 60], chest: [62, 85], hip: [58, 108],
+      leadKnee: [83, 124], leadFoot: [93, 146], backKnee: [42, 127], backFoot: [29, 146],
+      nearElbow: [84, 96], nearHand: [84, 86], farElbow: [46, 66], farHand: [42, 46], farInFront: 0,
+    },
+    release: {
+      head: [74, 66], chest: [71, 90], hip: [63, 112],
+      leadKnee: [85, 127], leadFoot: [95, 146], backKnee: [47, 126], backFoot: [34, 140], backTilt: 20,
+      nearElbow: [78, 104], nearHand: [66, 100], farElbow: [84, 46], farHand: [92, 26], farInFront: 0,
+    },
+    follow: {
+      head: [80, 78], chest: [77, 100], hip: [66, 116],
+      leadKnee: [89, 128], leadFoot: [95, 146], backKnee: [47, 110], backFoot: [34, 118], backTilt: 30,
+      nearElbow: [80, 112], nearHand: [70, 106], farElbow: [71, 116], farHand: [56, 122], farInFront: 1, ballFlight: 1,
+    },
+    frames: [0, 8, 13, 15, 16, 19, 24, 31],
+  },
+  // 어깨를 조금 기울여 팔이 대각선으로 나온다
+  three_quarter: {
+    kick: {
+      head: [56, 54], chest: [54, 79], hip: [53, 103],
+      leadKnee: [74, 96], leadFoot: [72, 118], leadTilt: 35, leadInFront: 1,
+      backKnee: [50, 124], backFoot: [47, 146],
+      nearElbow: [74, 98], nearHand: [72, 90], farElbow: [40, 94], farHand: [60, 92],
+    },
+    stride: {
+      head: [58, 62], chest: [56, 87], hip: [54, 109],
+      leadKnee: [80, 120], leadFoot: [92, 146], leadTilt: 0, leadInFront: 1,
+      backKnee: [37, 126], backFoot: [24, 146],
+      nearElbow: [80, 86], nearHand: [92, 80], farElbow: [32, 82], farHand: [20, 70], farInFront: 0,
+    },
+    cock: {
+      head: [65, 64], chest: [62, 89], hip: [58, 111],
+      leadKnee: [84, 125], leadFoot: [95, 146], backKnee: [41, 129], backFoot: [28, 146],
+      nearElbow: [84, 100], nearHand: [84, 92], farElbow: [42, 78], farHand: [34, 62], farInFront: 0,
+    },
+    release: {
+      head: [78, 68], chest: [72, 93], hip: [63, 114],
+      leadKnee: [87, 128], leadFoot: [97, 146], backKnee: [46, 128], backFoot: [32, 141], backTilt: 20,
+      nearElbow: [78, 108], nearHand: [66, 104], farElbow: [92, 62], farHand: [108, 46], farInFront: 0,
+    },
+    follow: {
+      head: [84, 80], chest: [79, 102], hip: [67, 117],
+      leadKnee: [90, 129], leadFoot: [97, 146], backKnee: [46, 112], backFoot: [32, 120], backTilt: 30,
+      nearElbow: [82, 114], nearHand: [72, 108], farElbow: [76, 118], farHand: [62, 120], farInFront: 1, ballFlight: 1,
+    },
+    frames: [0, 7, 12, 14, 15, 18, 23, 30],
+  },
+  // 다리를 낮게 들고 넓게 내디디며, 팔이 옆으로 수평하게 돈다
+  sidearm: {
+    kick: {
+      head: [56, 58], chest: [54, 83], hip: [53, 106],
+      leadKnee: [74, 104], leadFoot: [76, 126], leadTilt: 25, leadInFront: 1,
+      backKnee: [48, 126], backFoot: [46, 146],
+      nearElbow: [74, 102], nearHand: [72, 96], farElbow: [38, 100], farHand: [58, 98],
+    },
+    stride: {
+      head: [56, 68], chest: [54, 92], hip: [52, 114],
+      leadKnee: [80, 124], leadFoot: [98, 146], leadTilt: 0, leadInFront: 1,
+      backKnee: [34, 128], backFoot: [18, 146],
+      nearElbow: [78, 94], nearHand: [92, 90], farElbow: [30, 90], farHand: [14, 88], farInFront: 0,
+    },
+    cock: {
+      head: [62, 72], chest: [59, 96], hip: [56, 116],
+      leadKnee: [84, 127], leadFoot: [100, 146], backKnee: [38, 130], backFoot: [22, 146],
+      nearElbow: [84, 104], nearHand: [86, 96], farElbow: [40, 98], farHand: [26, 98], farInFront: 0,
+    },
+    release: {
+      head: [76, 74], chest: [71, 97], hip: [62, 117],
+      leadKnee: [88, 129], leadFoot: [102, 146], backKnee: [45, 131], backFoot: [29, 143], backTilt: 15,
+      nearElbow: [76, 112], nearHand: [64, 108], farElbow: [92, 96], farHand: [112, 92], farInFront: 1,
+    },
+    follow: {
+      head: [86, 86], chest: [80, 107], hip: [68, 119],
+      leadKnee: [92, 130], leadFoot: [102, 146], backKnee: [46, 116], backFoot: [30, 122], backTilt: 30,
+      nearElbow: [76, 118], nearHand: [66, 112], farElbow: [68, 108], farHand: [48, 106], farInFront: 1, ballFlight: 1,
+    },
+    frames: [0, 6, 11, 13, 14, 17, 22, 28],
+  },
+  // 무릎을 깊게 굽혀 몸을 낮추고, 손이 땅을 스치듯 올라온다
+  underhand: {
+    kick: {
+      head: [60, 70], chest: [56, 93], hip: [53, 112],
+      leadKnee: [76, 108], leadFoot: [78, 128], leadTilt: 30, leadInFront: 1,
+      backKnee: [44, 130], backFoot: [44, 146],
+      nearElbow: [76, 112], nearHand: [76, 106], farElbow: [38, 110], farHand: [58, 108],
+    },
+    stride: {
+      head: [68, 86], chest: [60, 106], hip: [52, 122],
+      leadKnee: [80, 128], leadFoot: [100, 146], leadTilt: 0, leadInFront: 1,
+      backKnee: [34, 134], backFoot: [16, 146],
+      nearElbow: [86, 116], nearHand: [98, 112], farElbow: [36, 102], farHand: [22, 88], farInFront: 0,
+    },
+    cock: {
+      head: [76, 92], chest: [66, 111], hip: [56, 124],
+      leadKnee: [84, 130], leadFoot: [102, 146], backKnee: [38, 136], backFoot: [20, 146],
+      nearElbow: [92, 124], nearHand: [102, 122], farElbow: [46, 126], farHand: [36, 136], farInFront: 0,
+    },
+    release: {
+      head: [86, 96], chest: [74, 115], hip: [60, 125],
+      leadKnee: [88, 131], leadFoot: [104, 146], backKnee: [42, 138], backFoot: [24, 146],
+      nearElbow: [76, 130], nearHand: [62, 126], farElbow: [84, 134], farHand: [102, 136], farInFront: 1,
+    },
+    follow: {
+      head: [88, 80], chest: [80, 102], hip: [68, 118],
+      leadKnee: [92, 130], leadFoot: [104, 146], backKnee: [48, 118], backFoot: [32, 126], backTilt: 30,
+      nearElbow: [80, 116], nearHand: [70, 112], farElbow: [96, 96], farHand: [108, 80], farInFront: 1, ballFlight: 1,
+    },
+    frames: [0, 8, 14, 16, 17, 20, 26, 33],
+  },
 };
 
-const PITCH_STRIDE: Pose = {
-  ...PITCH_SET,
-  head: [60, 60],
-  chest: [58, 85],
-  hip: [55, 108],
-  leadKnee: [80, 120],
-  leadFoot: [90, 146],
-  leadDir: 1,
-  leadInFront: 1,
-  backKnee: [38, 126],
-  backFoot: [24, 146],
-  backDir: 1,
-  nearElbow: [80, 84],
-  nearHand: [92, 76],
-  farElbow: [33, 80],
-  farHand: [20, 66],
-  farInFront: 0,
-};
-
-const PITCH_COCK: Pose = {
-  ...PITCH_STRIDE,
-  head: [65, 62],
-  chest: [63, 87],
-  hip: [59, 110],
-  leadKnee: [83, 125],
-  leadFoot: [93, 146],
-  backKnee: [43, 128],
-  backFoot: [29, 145],
-  nearElbow: [82, 96],
-  nearHand: [80, 90],
-  farElbow: [45, 72],
-  farHand: [43, 52],
-};
-
-const PITCH_FOLLOW: Pose = {
-  ...PITCH_COCK,
-  head: [80, 76],
-  chest: [77, 99],
-  hip: [66, 116],
-  leadKnee: [89, 128],
-  leadFoot: [95, 146],
-  backKnee: [47, 112],
-  backFoot: [31, 116],
-  backDir: -1,
-  nearElbow: [80, 112],
-  nearHand: [70, 106],
-  farElbow: [71, 116],
-  farHand: [58, 124],
-  farInFront: 1,
-  ballFlight: 1,
-};
-
-// 투구폼마다 공을 놓는 팔의 위치와 몸을 낮추는 정도가 다르다
-// 머리 위로 지나가는 폼은 팔이 얼굴을 가리지 않게 머리 뒤로 그린다
-const RELEASE_ARM: Record<Delivery, { elbow: Point; hand: Point; lower: number; inFront: number }> = {
-  overhand: { elbow: [86, 52], hand: [96, 34], lower: 0, inFront: 0 },
-  three_quarter: { elbow: [92, 66], hand: [108, 52], lower: 2, inFront: 0 },
-  sidearm: { elbow: [94, 88], hand: [112, 84], lower: 5, inFront: 1 },
-  underhand: { elbow: [92, 116], hand: [108, 128], lower: 12, inFront: 1 },
-};
-
-function pitchRelease(delivery: Delivery): Pose {
-  const { elbow, hand, lower, inFront } = RELEASE_ARM[delivery];
-  return {
-    ...PITCH_COCK,
-    head: [74, 66 + lower],
-    chest: [71, 90 + lower],
-    hip: [63, 112 + lower / 2],
-    leadKnee: [85, 127],
-    leadFoot: [95, 146],
-    backKnee: [47, 126],
-    backFoot: [33, 138],
-    nearElbow: [78, 104 + lower],
-    nearHand: [67, 100 + lower],
-    farElbow: elbow,
-    farHand: hand,
-    farInFront: inFront,
-    ballFlight: 0,
-  };
-}
-
-// 목업과 같은 타격 준비 자세
+// 타격 준비 자세. 손을 뒤쪽 어깨 옆에 모으고, 앞팔이 가슴을 가로지른다
 const BAT_READY: Pose = {
   head: [60, 58],
   chest: [58, 84],
   hip: [58, 105],
-  leadKnee: [79, 122],
-  leadFoot: [84, 146],
+  leadKnee: [76, 123],
+  leadFoot: [80, 146],
   leadDir: 1,
+  leadTilt: 0,
   leadInFront: 0,
-  backKnee: [37, 122],
-  backFoot: [28, 146],
-  backDir: -1,
-  nearElbow: [38, 88],
-  nearHand: [18, 76],
-  farElbow: [33, 68],
-  farHand: [23, 64],
+  backKnee: [40, 123],
+  backFoot: [34, 146],
+  backDir: 1,
+  backTilt: 0,
+  nearElbow: [52, 96],
+  nearHand: [33, 78],
+  farElbow: [28, 92],
+  farHand: [33, 70],
   farInFront: 1,
-  batAngle: -64,
+  // 배트를 머리 뒤로 살짝 눕힌다. 곧게 세우면 큰 헬멧에 가려 보이지 않는다
+  batAngle: -118,
   ballFlight: 0,
 };
 
@@ -182,13 +219,13 @@ const BAT_LOAD: Pose = {
   head: [57, 58],
   chest: [54, 84],
   hip: [55, 105],
-  leadKnee: [76, 118],
-  leadFoot: [82, 138],
-  nearElbow: [33, 90],
-  nearHand: [12, 80],
-  farElbow: [27, 72],
-  farHand: [17, 68],
-  batAngle: -56,
+  leadKnee: [74, 117],
+  leadFoot: [78, 137],
+  leadTilt: 15,
+  nearElbow: [48, 97],
+  nearHand: [28, 80],
+  farElbow: [23, 94],
+  batAngle: -126,
 };
 
 const BAT_STRIDE: Pose = {
@@ -196,13 +233,12 @@ const BAT_STRIDE: Pose = {
   head: [62, 60],
   chest: [60, 86],
   hip: [60, 106],
-  leadKnee: [82, 123],
-  leadFoot: [90, 146],
-  nearElbow: [40, 94],
-  nearHand: [26, 84],
-  farElbow: [38, 76],
-  farHand: [30, 74],
-  batAngle: -32,
+  leadKnee: [80, 124],
+  leadFoot: [86, 146],
+  nearElbow: [52, 100],
+  nearHand: [34, 88],
+  farElbow: [30, 100],
+  batAngle: -140,
 };
 
 // 손이 먼저 나가고 배트는 뒤에 남아 있다가 다음 장에서 한 번에 돌아 나온다
@@ -211,11 +247,10 @@ const BAT_LAG: Pose = {
   head: [64, 60],
   chest: [63, 86],
   hip: [62, 106],
-  nearElbow: [54, 98],
-  nearHand: [48, 92],
-  farElbow: [52, 84],
-  farHand: [52, 88],
-  batAngle: -176,
+  nearElbow: [62, 102],
+  nearHand: [50, 94],
+  farElbow: [44, 102],
+  batAngle: -172,
 };
 
 const BAT_CONTACT: Pose = {
@@ -223,27 +258,27 @@ const BAT_CONTACT: Pose = {
   head: [66, 60],
   chest: [66, 86],
   hip: [64, 106],
-  backKnee: [42, 124],
-  backFoot: [34, 146],
-  nearElbow: [56, 98],
-  nearHand: [62, 90],
-  farElbow: [52, 92],
-  farHand: [58, 90],
+  backKnee: [44, 125],
+  backFoot: [38, 146],
+  nearElbow: [72, 100],
+  nearHand: [62, 92],
+  farElbow: [50, 100],
   batAngle: -360,
 };
 
+// 앞어깨 위로 배트를 넘긴다
 const BAT_FOLLOW: Pose = {
   ...BAT_CONTACT,
   head: [65, 60],
   chest: [66, 86],
   hip: [65, 106],
-  backKnee: [46, 122],
-  backFoot: [40, 143],
-  nearElbow: [68, 96],
-  nearHand: [46, 86],
-  farElbow: [64, 88],
-  farHand: [50, 82],
-  batAngle: -522,
+  backKnee: [48, 123],
+  backFoot: [44, 144],
+  backTilt: 25,
+  nearElbow: [90, 94],
+  nearHand: [84, 80],
+  farElbow: [62, 96],
+  batAngle: -520,
 };
 
 // 스탠스는 앞발 위치를 바꾼다. 오픈은 앞발을 바깥으로 빼고, 클로즈드는 안쪽으로 내디딘다
@@ -261,20 +296,17 @@ function withStance(pose: Pose, stance: Stance): Pose {
 export type Motion = { keys: Key[]; duration: number; impact: number };
 
 function pitchMotion({ delivery }: PitcherGear): Motion {
-  const release = pitchRelease(delivery);
+  const { kick, stride, cock, release, follow, frames } = DELIVERY_KEYS[delivery];
+  const kickPose = { ...PITCH_SET, ...kick };
+  const stridePose = { ...kickPose, ...stride };
+  const cockPose = { ...stridePose, ...cock };
+  const releasePose = { ...cockPose, ...release };
+  const followPose = { ...releasePose, ...follow };
+  const poses = [PITCH_SET, kickPose, stridePose, cockPose, releasePose, followPose, followPose, PITCH_SET];
   return {
-    keys: [
-      { frame: 0, pose: PITCH_SET },
-      { frame: 7, pose: PITCH_KICK },
-      { frame: 12, pose: PITCH_STRIDE },
-      { frame: 14, pose: PITCH_COCK },
-      { frame: 15, pose: release },
-      { frame: 18, pose: PITCH_FOLLOW },
-      { frame: 23, pose: PITCH_FOLLOW },
-      { frame: 30, pose: PITCH_SET },
-    ],
-    duration: 30 / FPS,
-    impact: 15 / FPS,
+    keys: poses.map((pose, index) => ({ frame: frames[index], pose })),
+    duration: frames[frames.length - 1] / FPS,
+    impact: frames[4] / FPS,
   };
 }
 
@@ -289,8 +321,8 @@ function swingMotion({ stance }: BatterGear): Motion {
       { frame: 10, pose: BAT_CONTACT },
       { frame: 12, pose: BAT_FOLLOW },
       { frame: 17, pose: BAT_FOLLOW },
-      // -424도는 -64도와 같은 방향이다
-      { frame: 24, pose: { ...shifted(BAT_READY), batAngle: -424 } },
+      // -478도는 -118도와 같은 방향이다
+      { frame: 24, pose: { ...shifted(BAT_READY), batAngle: -478 } },
     ],
     duration: 24 / FPS,
     impact: 10 / FPS,
@@ -318,10 +350,12 @@ function mixPose(a: Pose, b: Pose, t: number): Pose {
     leadKnee: mixPoint(a.leadKnee, b.leadKnee, t),
     leadFoot: mixPoint(a.leadFoot, b.leadFoot, t),
     leadDir: near.leadDir,
+    leadTilt: mix(a.leadTilt, b.leadTilt, t),
     leadInFront: near.leadInFront,
     backKnee: mixPoint(a.backKnee, b.backKnee, t),
     backFoot: mixPoint(a.backFoot, b.backFoot, t),
     backDir: near.backDir,
+    backTilt: mix(a.backTilt, b.backTilt, t),
     nearElbow: mixPoint(a.nearElbow, b.nearElbow, t),
     nearHand: mixPoint(a.nearHand, b.nearHand, t),
     farElbow: mixPoint(a.farElbow, b.farElbow, t),

@@ -15,7 +15,7 @@ import styles from "./PlayerAvatar.module.css";
 export type AvatarCrop = { x: number; y: number; width: number; height: number };
 
 // 머리와 어깨만 보여 주는 영역. 왼손잡이는 좌우가 뒤집힌다
-export const BUST_CROP: AvatarCrop = { x: 42, y: 14, width: 72, height: 72 };
+export const BUST_CROP: AvatarCrop = { x: 19, y: 3, width: 32, height: 32 };
 
 type Props = {
   spec: AvatarSpec;

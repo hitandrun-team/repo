@@ -133,7 +133,7 @@ export function CreateScreen() {
 
         <section className={create.controls}>
           {step === 0 && <BasicInfoStep input={input} onChange={edit} />}
-          {step === 1 && <CustomizeStep input={input} spec={spec} side={side} onSide={setSide} onChange={edit} />}
+          {step === 1 && <CustomizeStep input={input} spec={spec} side={side} onSide={setSide} onChange={edit} reducedMotion={reducedMotion} />}
           {step === 2 && <ConfirmStep input={input} />}
 
           {step === 1 && (

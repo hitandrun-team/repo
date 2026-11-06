@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import styles from "@/components/game.module.css";
+import type { PitcherGear } from "@/engine";
 import { AVATAR_WIDTH, AVATAR_HEIGHT, type AvatarSpec } from "@/lib/character/avatar";
 import { CONFETTI, HIT_SPARK } from "@/lib/character/effects";
 import { breathing, motionFor, poseAt } from "@/lib/character/poses";
@@ -20,8 +21,8 @@ type Props = {
 type Mode = "still" | "idle" | "action";
 
 // 공을 맞히는 지점. 그림 좌표이고 왼손잡이는 좌우로 뒤집는다
-const CONTACT: readonly [number, number] = [136, 90];
-const SPARK_SCALE = 0.5;
+const CONTACT: readonly [number, number] = [60, 36];
+const SPARK_SCALE = 0.22;
 
 // 실시간 미리보기. 처음에는 멈춰 있고, 버튼을 눌러야 움직인다
 export function AvatarPreview({ spec, effects, reducedMotion, celebrating, onCelebrated }: Props) {
@@ -30,6 +31,15 @@ export function AvatarPreview({ spec, effects, reducedMotion, celebrating, onCel
   const [spark, setSpark] = useState(false);
   const motion = useMemo(() => motionFor(spec.playerType, spec.gear), [spec.playerType, spec.gear]);
   const isBatter = spec.playerType === "batter";
+
+  // 투구폼을 바꾸면 그 폼을 바로 한 번 던져 보인다. 렌더 중에 값을 비교하는 React 권장 방식이다
+  const delivery = isBatter ? null : (spec.gear as PitcherGear).delivery;
+  const [shownDelivery, setShownDelivery] = useState(delivery);
+  if (delivery !== shownDelivery) {
+    setShownDelivery(delivery);
+    setMode(reducedMotion ? "still" : "action");
+    setTime(reducedMotion ? motion.impact : 0);
+  }
 
   useEffect(() => {
     if (mode === "still") return;
