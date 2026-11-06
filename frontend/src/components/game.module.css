@@ -421,43 +421,22 @@
   color: var(--warn);
 }
 
-/* 이적 제안 목록 */
-.offers {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.offers li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-radius: 8px;
-  padding: 10px 12px;
-  background: var(--surface);
-}
-
-.offers .offerName {
-  display: block;
-  color: var(--text);
-  font-weight: 700;
-}
-
-.offers small {
-  color: var(--text-muted);
-}
-
-.offers button {
-  flex-shrink: 0;
-}
-
 /* 시즌 표의 구단 이름은 줄바꿈하지 않는다 */
 .cellTeam {
   white-space: nowrap;
+}
+
+/* 엠블럼을 붙인 구단·학교 이름 */
+.teamName {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.emblem {
+  flex-shrink: 0;
+  image-rendering: pixelated;
 }
 
 .actions {

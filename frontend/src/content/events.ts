@@ -268,6 +268,27 @@ export const EVENTS: EventContent[] = [
       },
     ],
   },
+  // 젊을 때 드물게 나오는 큰 이벤트. 최대 OVR 자체가 오른다
+  {
+    code: "hidden_talent",
+    title: "숨은 재능의 발견",
+    text: "전담 코치가 훈련 영상을 돌려 보더니 눈을 크게 떴다. 아직 드러나지 않은 재능이 있다고 한다.",
+    when: { minAge: 20, maxAge: 23 },
+    weight: 0.15,
+    options: [
+      {
+        label: "몸을 처음부터 다시 만든다",
+        chance: 0.7,
+        skill: "morale",
+        success: { text: "한계가 한 단계 넓어졌다", effect: { potential: 3, status: { fatigue: 10 } } },
+        failure: { text: "몸이 아직 따라오지 못했다", effect: { status: { fatigue: 12, condition: -5 } } },
+      },
+      {
+        label: "하던 대로 시즌에 집중한다",
+        success: { text: "흔들리지 않고 시즌에 집중했다", effect: { status: { morale: 4 } } },
+      },
+    ],
+  },
 ];
 
 export function findEvent(code: string): EventContent | undefined {

@@ -1,7 +1,7 @@
-import { BATTER_FOCUS, PITCHER_FOCUS } from "@/content/tuning";
+import { ATTRIBUTE, BATTER_FOCUS, PITCHER_FOCUS, POTENTIAL_CAP_RANGE } from "@/content/tuning";
 import { clamp } from "../match/performance";
 import type { Effect, GameState } from "../model/types";
-import type { Attribute, StatusKey } from "../model/values";
+import { POTENTIAL_GRADES, type Attribute, type StatusKey } from "../model/values";
 import { calculateOvr, hasAttribute, lowerAttribute, raiseAttribute } from "../player/attributes";
 
 // 아이템·이벤트·수상의 효과를 적용한다. 효과는 content의 데이터이고, 해석하는 코드는 여기 하나뿐이다 (FE.md 8장).
@@ -16,7 +16,16 @@ export function focusAttribute(player: GameState["player"]): Attribute {
   return player.playerType === "batter" ? BATTER_FOCUS[player.archetype][0] : PITCHER_FOCUS[player.archetype][0];
 }
 
+function raisePotential(draft: GameState, amount: number): void {
+  const { potential } = draft.player;
+  const potentialCap = Math.min(ATTRIBUTE.max, draft.player.potentialCap + amount);
+  const better = POTENTIAL_GRADES[POTENTIAL_GRADES.indexOf(potential) - 1];
+  const grade = better && potentialCap > POTENTIAL_CAP_RANGE[potential][1] ? better : potential;
+  draft.player = { ...draft.player, potentialCap, potential: grade };
+}
+
 export function applyEffect(draft: GameState, effect: Effect): void {
+  if (effect.potential) raisePotential(draft, effect.potential);
   for (const [attribute, amount] of Object.entries(effect.attributes ?? {})) {
     changeAttribute(draft, attribute as Attribute, amount);
   }

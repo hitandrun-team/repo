@@ -12,6 +12,7 @@ import {
   type Action,
   type GameState,
 } from "@/engine";
+import { applyEffect } from "@/engine/progression/effects";
 import { BATTER, STARTER, answerEvents, playCareer, playToWrapUp } from "./helpers";
 
 // 첫 이벤트에서 멈춘 상태
@@ -110,6 +111,54 @@ describe("성공 확률", () => {
 
   it("확률이 없는 선택지는 항상 성공한다", () => {
     expect(eventChance({ label: "시험", success: { text: "", effect: {} } }, withMorale(50))).toBe(1);
+  });
+});
+
+describe("숨은 재능 이벤트", () => {
+  const event = findEvent("hidden_talent");
+
+  it("만 20~23세에만, 다른 이벤트보다 훨씬 드물게 나온다", () => {
+    expect(event?.when).toMatchObject({ minAge: 20, maxAge: 23 });
+    const others = EVENTS.filter((other) => other.code !== "hidden_talent").map((other) => other.weight);
+    expect(event?.weight).toBeLessThan(Math.min(...others) / 5);
+  });
+
+  it("성공하면 최대 OVR이 오르고 실패하면 그대로다", () => {
+    const start = createGame("talent", BATTER);
+    const pending = { ...start, age: 21, pendingEvent: { code: "hidden_talent", gameNumber: 10 }, phase: "first_half" as const };
+    const results = Array.from({ length: 40 }, (_, seed) =>
+      step({ ...pending, rngState: seed * 7919 + 1 }, { type: "event_choice", option: 0 }),
+    );
+    const raised = results.filter((state) => state.player.potentialCap > start.player.potentialCap);
+    const same = results.filter((state) => state.player.potentialCap === start.player.potentialCap);
+    expect(raised.length).toBeGreaterThan(0);
+    expect(same.length).toBeGreaterThan(0);
+    for (const state of raised) expect(state.player.potentialCap).toBe(Math.min(99, start.player.potentialCap + 3));
+  });
+});
+
+describe("최대 OVR 효과", () => {
+  const withCap = (potential: GameState["player"]["potential"], potentialCap: number): GameState => {
+    const state = createGame("cap", BATTER);
+    return { ...state, player: { ...state.player, potential, potentialCap } };
+  };
+
+  it("등급 범위를 넘으면 등급이 한 칸 오른다", () => {
+    const draft = withCap("C", 89);
+    applyEffect(draft, { potential: 3 });
+    expect(draft.player).toMatchObject({ potential: "B", potentialCap: 92 });
+  });
+
+  it("등급 범위 안이면 등급은 그대로다", () => {
+    const draft = withCap("C", 86);
+    applyEffect(draft, { potential: 3 });
+    expect(draft.player).toMatchObject({ potential: "C", potentialCap: 89 });
+  });
+
+  it("99를 넘지 않고 S 위로는 오르지 않는다", () => {
+    const draft = withCap("S", 98);
+    applyEffect(draft, { potential: 3 });
+    expect(draft.player).toMatchObject({ potential: "S", potentialCap: 99 });
   });
 });
 

@@ -11,6 +11,7 @@ import {
   rankStatus,
   sumBattingLines,
   sumPitchingLines,
+  type EventRecord,
   type GameLogEntry,
   type GameState,
   type PendingEvent,
@@ -18,6 +19,7 @@ import {
   type Split,
   type TeamRecord,
 } from "@/engine";
+import { describeEffect } from "@/lib/effects";
 import { battingTones, buildEventHighlights, buildHighlights, pitchingTones, rankTone } from "@/lib/highlights";
 import { regularBatting, regularPitching } from "@/lib/stats";
 import type { Playback } from "@/store/gameReducer";
@@ -104,6 +106,34 @@ function EventPanel({ game, event, onChoose }: EventPanelProps) {
   );
 }
 
+type EventResultProps = { game: GameState; record: EventRecord; onConfirm: () => void };
+
+// 이벤트를 고른 결과를 보여 주는 작은 팝업. 확인을 누르면 남은 경기가 이어진다
+function EventResult({ game, record, onConfirm }: EventResultProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const option = findEvent(record.code)?.options[record.option];
+
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, []);
+
+  if (!option) return null;
+  const outcome = record.success ? option.success : (option.failure ?? option.success);
+  const effect = describeEffect(outcome.effect, game.player);
+  const tag = option.chance === undefined ? "결과" : record.success ? "성공" : "실패";
+
+  return (
+    <dialog ref={dialog} className={modal.resultDialog} onClose={onConfirm} aria-labelledby="event-result-title">
+      <span className={record.success ? modal.resultGood : modal.resultBad}>{tag}</span>
+      <h3 id="event-result-title">{outcome.text}</h3>
+      {effect && <p>{effect}</p>}
+      <button type="button" className={styles.primary} autoFocus onClick={() => dialog.current?.close()}>
+        확인
+      </button>
+    </dialog>
+  );
+}
+
 type Props = {
   game: GameState;
   playback: Playback;
@@ -121,6 +151,9 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   const [counted, setCounted] = useState(0);
   const [skipping, setSkipping] = useState(reducedMotion);
   const [fast, setFast] = useState(false);
+  // 고른 이벤트가 시즌 이벤트 목록의 몇 번째인지. 값이 있는 동안은 결과 팝업을 띄우고 경기를 멈춘다
+  const [resultIndex, setResultIndex] = useState<number | null>(null);
+  const result = resultIndex === null ? undefined : game.season.events[resultIndex];
   const shown = skipping ? log.length : counted;
   const done = shown >= log.length;
   const event = done ? game.pendingEvent : null;
@@ -136,10 +169,10 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   }, []);
 
   useEffect(() => {
-    if (done) return;
+    if (done || result) return;
     const timer = setTimeout(() => setCounted((count) => count + 1), fast ? FAST_DELAY : NORMAL_DELAY);
     return () => clearTimeout(timer);
-  }, [counted, fast, done]);
+  }, [counted, fast, done, result]);
 
   const totals = totalsSoFar(before, log, shown);
   const lastEntry = shown > 0 ? log[shown - 1] : undefined;
@@ -165,6 +198,7 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   function choose(option: number) {
     setCounted(shown);
     setSkipping(reducedMotion);
+    setResultIndex(game.season.events.length);
     onChoose(option);
   }
 
@@ -182,75 +216,78 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      className={modal.dialog}
-      onCancel={handleCancel}
-      onClose={handleClose}
-      aria-labelledby="playback-title"
-    >
-      <h2 id="playback-title" className={modal.title}>
-        {SPLIT_LABELS[split]} {done && !event ? "종료" : "진행 중"}
-      </h2>
-
-      <div
-        className={modal.track}
-        role="progressbar"
-        aria-label="경기 진행"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={progress}
+    <>
+      <dialog
+        ref={dialog}
+        className={modal.dialog}
+        onCancel={handleCancel}
+        onClose={handleClose}
+        aria-labelledby="playback-title"
       >
-        <span className={modal.fill} style={{ width: `${(progress / total) * 100}%` }} />
-      </div>
-      <p className={modal.progress}>
-        <span>
-          {progress} / {total}경기
-        </span>
-        <span>출전 {isBatter ? totals.batting.games : totals.pitching.games}경기</span>
-      </p>
+        <h2 id="playback-title" className={modal.title}>
+          {SPLIT_LABELS[split]} {done && !event ? "종료" : "진행 중"}
+        </h2>
 
-      <RankRow status={status} team={totals.team} game={before} inPostseason={totals.inPostseason} />
-
-      <StatCards
-        batting={isBatter ? totals.batting : undefined}
-        pitching={isBatter ? undefined : totals.pitching}
-        only={cards}
-        tones={isBatter ? battingTones(totals.batting) : pitchingTones(totals.pitching)}
-      />
-
-      {event ? (
-        <EventPanel game={game} event={event} onChoose={choose} />
-      ) : (
-        <ul className={modal.highlights}>
-          {recent.length === 0 && <li className={modal.waiting}>경기가 진행되고 있어요</li>}
-          {recent.map((highlight) => (
-            <li key={`${highlight.gameNumber}-${highlight.text}`} className={modal[highlight.tone]}>
-              <span>{highlight.gameNumber}경기</span>
-              {highlight.text}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {!event && (
-        <div className={styles.actions}>
-          {done ? (
-            <button type="button" className={styles.primary} onClick={() => dialog.current?.close()} autoFocus>
-              결과 보기
-            </button>
-          ) : (
-            <>
-              <button type="button" onClick={() => setFast((value) => !value)}>
-                {fast ? "보통 속도" : "빠르게"}
-              </button>
-              <button type="button" onClick={() => setSkipping(true)}>
-                건너뛰기
-              </button>
-            </>
-          )}
+        <div
+          className={modal.track}
+          role="progressbar"
+          aria-label="경기 진행"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={progress}
+        >
+          <span className={modal.fill} style={{ width: `${(progress / total) * 100}%` }} />
         </div>
-      )}
-    </dialog>
+        <p className={modal.progress}>
+          <span>
+            {progress} / {total}경기
+          </span>
+          <span>출전 {isBatter ? totals.batting.games : totals.pitching.games}경기</span>
+        </p>
+
+        <RankRow status={status} team={totals.team} game={before} inPostseason={totals.inPostseason} />
+
+        <StatCards
+          batting={isBatter ? totals.batting : undefined}
+          pitching={isBatter ? undefined : totals.pitching}
+          only={cards}
+          tones={isBatter ? battingTones(totals.batting) : pitchingTones(totals.pitching)}
+        />
+
+        {event ? (
+          <EventPanel game={game} event={event} onChoose={choose} />
+        ) : (
+          <ul className={modal.highlights}>
+            {recent.length === 0 && <li className={modal.waiting}>경기가 진행되고 있어요</li>}
+            {recent.map((highlight) => (
+              <li key={`${highlight.gameNumber}-${highlight.text}`} className={modal[highlight.tone]}>
+                <span>{highlight.gameNumber}경기</span>
+                {highlight.text}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {!event && (
+          <div className={styles.actions}>
+            {done ? (
+              <button type="button" className={styles.primary} onClick={() => dialog.current?.close()} autoFocus>
+                결과 보기
+              </button>
+            ) : (
+              <>
+                <button type="button" onClick={() => setFast((value) => !value)}>
+                  {fast ? "보통 속도" : "빠르게"}
+                </button>
+                <button type="button" onClick={() => setSkipping(true)}>
+                  건너뛰기
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </dialog>
+      {result && <EventResult game={game} record={result} onConfirm={() => setResultIndex(null)} />}
+    </>
   );
 }

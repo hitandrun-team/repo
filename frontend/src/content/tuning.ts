@@ -107,6 +107,9 @@ export const TRANSFER = {
   baseChance: 0.2,
   // 이번 시즌에 상을 받았으면 더해지는 확률
   awardChance: 0.3,
+  // 같은 리그 구단의 제안 확률. 해외 제안과 따로 뽑는다
+  sameLeagueChance: 0.08,
+  sameLeagueAwardChance: 0.12,
   maxOffers: 3,
   minYears: 2,
   maxYears: 4,

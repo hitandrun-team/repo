@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { findTeam } from "@/content/teams";
+import { TeamName } from "@/components/TeamName";
 import { LEVEL_LABELS, SPLIT_LABELS } from "@/content/labels";
 import {
   SPLITS,
@@ -208,7 +208,7 @@ export function SeasonTable({ game }: { game: GameState }) {
                       )}
                     </th>
                     <td>{row.age ?? ""}</td>
-                    <td className={styles.cellTeam}>{row.teamCode ? findTeam(row.teamCode)?.name : ""}</td>
+                    <td className={styles.cellTeam}>{row.teamCode && <TeamName code={row.teamCode} />}</td>
                     <td>{row.level ? LEVEL_LABELS[row.level] : ""}</td>
                     <td>{row.ovr ?? ""}</td>
                     <td>

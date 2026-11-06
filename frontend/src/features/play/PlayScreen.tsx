@@ -9,6 +9,7 @@ import { PhaseTimeline } from "./PhaseTimeline";
 import { PlaybackModal } from "./PlaybackModal";
 import { PlayerPanel } from "./PlayerPanel";
 import { SeasonSummaryModal } from "./SeasonSummaryModal";
+import { TransferOffers } from "./TransferOffers";
 
 export function PlayScreen() {
   const { store, dispatch } = useGame();
@@ -39,6 +40,14 @@ export function PlayScreen() {
         />
       )}
       {store.seasonSummary && <SeasonSummaryModal game={game} onClose={() => dispatch({ type: "summary_close" })} />}
+      {/* 제안은 시즌 결산을 닫은 뒤에 뜬다 */}
+      {game.pendingDecision === "transfer" && !store.playback && !store.seasonSummary && (
+        <TransferOffers
+          game={game}
+          onAct={(action) => dispatch({ type: "act", action })}
+          onOpenSummary={() => dispatch({ type: "summary_open" })}
+        />
+      )}
     </>
   );
 }

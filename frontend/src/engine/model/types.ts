@@ -135,6 +135,8 @@ export type Effect = {
   attributes?: Partial<Record<Attribute, number>>;
   // 아키타입의 주 능력치 변화량. 타자와 투수가 함께 쓰는 이벤트에 쓴다
   focus?: number;
+  // 최대 OVR 변화량. 등급 범위를 넘으면 잠재력 등급도 한 칸 오른다
+  potential?: number;
   status?: Partial<Status>;
   season?: SeasonBoost;
   money?: number;
