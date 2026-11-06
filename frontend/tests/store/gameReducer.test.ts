@@ -34,6 +34,21 @@ describe("게임 화면 상태", () => {
     expect(back.input.position).toBe("RP");
   });
 
+  it("변화구형을 고르면 언더핸드가 기본이 되고, 바꿀 수도 있다", () => {
+    const pitcher = run([
+      { type: "edit", input: { playerType: "pitcher" } },
+      { type: "edit", input: { archetype: "breaking" } },
+    ]);
+    expect(pitcher.input.gear.pitcher.delivery).toBe("underhand");
+
+    const sidearm = { ...pitcher.input.gear, pitcher: { ...pitcher.input.gear.pitcher, delivery: "sidearm" as const } };
+    const changed = gameReducer(pitcher, { type: "edit", input: { gear: sidearm } });
+    expect(changed.input.gear.pitcher.delivery).toBe("sidearm");
+
+    const back = gameReducer(pitcher, { type: "edit", input: { archetype: "control" } });
+    expect(back.input.gear.pitcher.delivery).toBe("overhand");
+  });
+
   it("초기화하면 지금 유형은 두고 나머지를 처음 값으로 돌린다", () => {
     const state = run([
       { type: "edit", input: { playerType: "pitcher" } },

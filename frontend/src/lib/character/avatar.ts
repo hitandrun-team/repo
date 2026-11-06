@@ -148,11 +148,6 @@ function face(q: Pixels, x: number, y: number, skin: Colors): void {
 function features(q: Pixels, x: number, y: number, kind: number, skin: Colors, hair: Colors): void {
   const dark = color("#1d1a1f");
   const eye = (ex: number) => {
-    if (kind === 2) {
-      line(q, [ex - 1, y + 3], [ex, y + 2], dark);
-      line(q, [ex + 1, y + 2], [ex + 2, y + 3], dark);
-      return;
-    }
     rect(q, ex - 1, y + 1, 3, 4, dark);
     put(q, ex - 1, y + 1, WHITE);
     put(q, ex, y + 4, color("#2e6f6a"));
@@ -167,13 +162,7 @@ function features(q: Pixels, x: number, y: number, kind: number, skin: Colors, h
     line(q, [x - 1, y - 1], [x + 3, y - 1], hair[1]);
   }
   rect(q, x - 4, y + 6, 2, 1, skin[0]);
-  if (kind === 2) {
-    line(q, [x - 7, y + 8], [x - 5, y + 9], dark);
-    line(q, [x - 5, y + 9], [x - 2, y + 9], dark);
-    line(q, [x - 2, y + 9], [x, y + 8], dark);
-  } else {
-    line(q, [x - 6, y + 8], [x - 1, y + 8], skin[0]);
-  }
+  line(q, [x - 6, y + 8], [x - 1, y + 8], skin[0]);
 }
 
 // 모자 아래로 보이는 앞머리와 구레나룻. 눈썹을 가리지 않게 외곽선 없이 바로 그린다

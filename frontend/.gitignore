@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 목업 일부가 들어간 비교용 그림
+/art/preview/compare*.png

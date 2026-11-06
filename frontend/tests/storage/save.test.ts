@@ -173,10 +173,24 @@ describe("옛 세이브 (형식 v2)", () => {
   it("v2 세이브를 불러오면 기본 외형을 넣는다", () => {
     const result = parseSave(saveV2());
     if (!result.ok) throw new Error(result.message);
-    expect(result.save.saveVersion).toBe(3);
+    expect(result.save.saveVersion).toBe(4);
     expect(result.save.state.player.look).toEqual(BATTER.look);
     expect(result.save.state.player.gear).toEqual(BATTER.gear.batter);
     expect(result.save.createdWith.gear).toEqual(BATTER.gear);
+  });
+});
+
+describe("옛 세이브 (형식 v3)", () => {
+  it("없어진 웃는 눈을 고른 선수는 차분한 눈으로 바꾼다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 3;
+    raw.state.player.look.face = 2;
+    raw.createdWith.look.face = 2;
+
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.state.player.look.face).toBe(0);
+    expect(result.save.createdWith.look.face).toBe(0);
   });
 });
 
@@ -211,7 +225,7 @@ describe("옛 세이브 (형식 v1)", () => {
     if (!result.ok) throw new Error(result.message);
 
     const { state } = result.save;
-    expect(result.save.saveVersion).toBe(3);
+    expect(result.save.saveVersion).toBe(4);
     expect(state.pendingEvent).toBeNull();
     expect(state.history[0]).toMatchObject({ rank: null, awards: [], items: [] });
     const mine = state.season.standings.find((row) => row.teamCode === state.teamCode);

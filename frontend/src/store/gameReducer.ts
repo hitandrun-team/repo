@@ -101,10 +101,23 @@ function firstRoleDraft(playerType: PlayerType): RoleDraft {
     : { position: PITCHER_POSITIONS[0], archetype: PITCHER_ARCHETYPES[0] };
 }
 
+// 변화구형은 언더핸드로 던지는 모습을 기본으로 한다. 다른 유형으로 바꾸면 오버핸드로 돌아온다
+function withArchetypeDelivery(input: CreationInput, next: CreationInput): CreationInput {
+  if (next.archetype === input.archetype) return next;
+  const { pitcher } = next.gear;
+  if (next.archetype === "breaking") {
+    return { ...next, gear: { ...next.gear, pitcher: { ...pitcher, delivery: "underhand" } } };
+  }
+  if (input.archetype === "breaking" && pitcher.delivery === "underhand") {
+    return { ...next, gear: { ...next.gear, pitcher: { ...pitcher, delivery: "overhand" } } };
+  }
+  return next;
+}
+
 // 유형을 바꾸면 지금 값을 맡겨 두고, 그 유형에서 고른 값이나 첫 값을 꺼낸다. 외형은 그대로 둔다
 function editInput(state: GameStore, change: Partial<CreationInput>): GameStore {
   const { input, roleDrafts } = state;
-  const next = { ...input, ...change };
+  const next = withArchetypeDelivery(input, { ...input, ...change });
   if (!change.playerType || change.playerType === input.playerType) return { ...state, input: next };
 
   const { position, archetype } = input;

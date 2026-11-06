@@ -43,7 +43,7 @@ describe("선수 그림", () => {
 
   it("피부, 머리, 머리색, 유니폼, 등번호를 바꾸면 그림이 바뀐다", () => {
     const base = picture(pitcher);
-    const changes: Partial<Look>[] = [{ skin: 4 }, { hair: 3 }, { hairColor: 3 }, { uniform: 3 }, { number: 42 }, { face: 2 }, { body: 2 }];
+    const changes: Partial<Look>[] = [{ skin: 4 }, { hair: 3 }, { hairColor: 3 }, { uniform: 3 }, { number: 42 }, { face: 1 }, { body: 2 }];
     for (const change of changes) expect(picture(withLook(change))).not.toEqual(base);
   });
 

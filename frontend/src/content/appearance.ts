@@ -24,7 +24,7 @@ export const HAIR_COLORS: { label: string; ramp: Ramp }[] = [
   { label: "금발", ramp: ["#8a6426", "#c49a45", "#e6c777"] },
 ];
 
-export const FACES = [{ label: "차분한 눈" }, { label: "매서운 눈" }, { label: "웃는 눈" }];
+export const FACES = [{ label: "차분한 눈" }, { label: "매서운 눈" }];
 
 // 어깨와 팔다리 두께에 더하는 값
 export const BODIES: { label: string; width: number }[] = [
