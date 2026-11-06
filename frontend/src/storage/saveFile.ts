@@ -5,8 +5,8 @@
 import { z } from "zod";
 import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
 import { findEvent } from "@/content/events";
-import { PRO_TEAMS } from "@/content/teams";
-import { ATTRIBUTE } from "@/content/tuning";
+import { PRO_TEAMS, findTeam } from "@/content/teams";
+import { ATTRIBUTE, TRANSFER } from "@/content/tuning";
 import {
   BATTER_ARCHETYPES,
   BATTER_ATTRIBUTES,
@@ -265,7 +265,10 @@ const gameState: z.ZodType<GameState> = z.object({
   trainingsLeft: count,
   specialTrainingsLeft: count,
   retirementRefusals: count,
-  pendingDecision: z.literal("retirement").nullable(),
+  pendingDecision: z.enum(["retirement", "transfer"]).nullable(),
+  transferOffers: z
+    .array(z.object({ teamCode: code.refine((value) => findTeam(value) !== undefined), years: count, salary: count }))
+    .max(TRANSFER.maxOffers),
   pendingEvent: z
     .object({ code: code.refine((value) => findEvent(value) !== undefined), gameNumber: count })
     .nullable(),
@@ -293,6 +296,7 @@ const action: z.ZodType<Action> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("advance") }),
   z.object({ type: z.literal("event_choice"), option: count }),
   z.object({ type: z.literal("retirement_decision"), retire: z.boolean() }),
+  z.object({ type: z.literal("transfer_decision"), offer: count.nullable() }),
 ]);
 
 export const saveFileSchema: z.ZodType<SaveFile> = z

@@ -1,4 +1,4 @@
-import { PRO_TEAMS } from "@/content/teams";
+import { LEAGUE_TEAMS, PRO_TEAMS, type LeagueCode } from "@/content/teams";
 import { POSTSEASON, STANDINGS } from "@/content/tuning";
 import type { RankStatus, Standing, TeamRecord } from "../model/types";
 import type { Level } from "../model/values";
@@ -6,9 +6,9 @@ import { chance, intBetween, type Rng } from "../rng/rng";
 
 // 리그 순위표. 이 선수의 구단 경기는 시뮬레이션 결과를 쓰고, 다른 구단끼리의 경기만 여기서 정한다.
 
-export function newStandings(rng: Rng): Standing[] {
+export function newStandings(rng: Rng, league: LeagueCode): Standing[] {
   const { maxStrengthPercent: max } = STANDINGS;
-  return PRO_TEAMS.map(({ code }) => ({
+  return LEAGUE_TEAMS[league].map(({ code }) => ({
     teamCode: code,
     wins: 0,
     losses: 0,

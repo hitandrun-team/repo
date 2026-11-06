@@ -1,4 +1,5 @@
-import { ECONOMY, FIRST_TEAM_OVR, POSTSEASON, SIM, TRAINING } from "@/content/tuning";
+import { leagueOf, type LeagueCode } from "@/content/teams";
+import { ECONOMY, FIRST_TEAM_OVR, LEAGUE_RULES, POSTSEASON, SIM, TRAINING } from "@/content/tuning";
 import { matchRole, simulateMatch, withoutPlayer } from "../match/matchSimulator";
 import { addBattingLines, addPitchingLines, emptyBattingLine, emptyPitchingLine } from "../model/lines";
 import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RETIREMENT_RECOMMEND_AGE } from "../model/rules";
@@ -24,26 +25,29 @@ const SPLIT_START: Record<Split, number> = {
   postseason: GAMES_PER_HALF * 2,
 };
 
-export function newSeasonProgress(rng: Rng): SeasonProgress {
+export function newSeasonProgress(rng: Rng, league: LeagueCode): SeasonProgress {
   return {
     team: { wins: 0, losses: 0 },
     postseason: false,
     rotationSlot: intBetween(rng, 0, SIM.rotationSize - 1),
     injuries: [],
     gamesMissed: 0,
-    standings: newStandings(rng),
+    standings: newStandings(rng, league),
     events: [],
     items: [],
   };
 }
 
-export function salaryFor(ovr: number, level: Level): number {
-  if (level === "futures") return ECONOMY.minSalary;
-  return Math.max(ECONOMY.minSalary, ECONOMY.minSalary + (ovr - ECONOMY.salaryBaseOvr) * ECONOMY.salaryPerOvrAboveBase);
+export function salaryFor(ovr: number, level: Level, league: LeagueCode): number {
+  const base =
+    level === "futures"
+      ? ECONOMY.minSalary
+      : Math.max(ECONOMY.minSalary, ECONOMY.minSalary + (ovr - ECONOMY.salaryBaseOvr) * ECONOMY.salaryPerOvrAboveBase);
+  return base * LEAGUE_RULES[league].salaryRate;
 }
 
-export function levelFor(ovr: number): Level {
-  return ovr >= FIRST_TEAM_OVR ? "first_team" : "futures";
+export function levelFor(ovr: number, league: LeagueCode): Level {
+  return ovr >= FIRST_TEAM_OVR + LEAGUE_RULES[league].ovrBonus ? "first_team" : "futures";
 }
 
 export function currentContract(state: GameState): Contract {
@@ -71,6 +75,7 @@ export function playSplit(draft: GameState, split: Split, games: number, rng: Rn
         : simulateMatch(rng, {
             player: draft.player,
             status: draft.status,
+            league: leagueOf(draft.teamCode),
             level: draft.level,
             ovr: draft.ovr,
             gameNumber,
@@ -180,7 +185,11 @@ export function startNextSeason(draft: GameState, rng: Rng): void {
   draft.seasonNo++;
   applyAging(draft, rng);
   draft.status = statusAtNewSeason(rng, draft.status);
-  draft.level = levelFor(draft.ovr);
+
+  // 이적 계약을 맺었으면 이때 새 구단으로 옮긴다
+  draft.teamCode = currentContract(draft).teamCode;
+  const league = leagueOf(draft.teamCode);
+  draft.level = levelFor(draft.ovr, league);
 
   if (currentContract(draft).endSeason < draft.seasonNo) {
     draft.contracts.push({
@@ -188,7 +197,7 @@ export function startNextSeason(draft: GameState, rng: Rng): void {
       teamCode: draft.teamCode,
       startSeason: draft.seasonNo,
       endSeason: draft.seasonNo,
-      salary: salaryFor(draft.ovr, draft.level),
+      salary: salaryFor(draft.ovr, draft.level, league),
     });
   }
 
@@ -196,5 +205,5 @@ export function startNextSeason(draft: GameState, rng: Rng): void {
   draft.trainingsLeft = TRAINING.perHub;
   draft.specialTrainingsLeft = 0;
   draft.pendingDecision = null;
-  draft.season = newSeasonProgress(rng);
+  draft.season = newSeasonProgress(rng, league);
 }

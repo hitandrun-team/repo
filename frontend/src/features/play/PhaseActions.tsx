@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { RETIRE_REASON_LABELS } from "@/content/labels";
-import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, type Action, type GameState } from "@/engine";
+import { teamLabel } from "@/content/teams";
+import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, nextTeam, type Action, type GameState } from "@/engine";
 import styles from "@/components/game.module.css";
+import { TransferOffers } from "./TransferOffers";
 
 type Props = {
   game: GameState;
@@ -58,9 +60,17 @@ export function PhaseActions({ game, onAct, onAuto }: Props) {
     );
   }
 
+  if (game.pendingDecision === "transfer") return <TransferOffers game={game} onAct={onAct} />;
+
   const isHub = game.phase === "preseason" || game.phase === "allstar";
+  const movingTo = nextTeam(game);
   return (
     <section className={styles.actionBar}>
+      {movingTo && (
+        <p className={styles.hint}>
+          다음 시즌부터 <strong>{teamLabel(movingTo)}</strong> 소속이에요.
+        </p>
+      )}
       {isHub && (
         <p className={styles.hint}>
           남은 훈련 <strong>{game.trainingsLeft}회</strong>

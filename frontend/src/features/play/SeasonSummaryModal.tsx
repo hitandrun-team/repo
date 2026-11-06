@@ -5,7 +5,7 @@ import { StatCards } from "@/components/StatCards";
 import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
 import { LEVEL_LABELS } from "@/content/labels";
-import { findTeam } from "@/content/teams";
+import { findTeam, teamLabel } from "@/content/teams";
 import { POSTSEASON } from "@/content/tuning";
 import { gamesBehind, sortStandings, winPct, type GameState, type Standing } from "@/engine";
 import { battingTones, pitchingTones, rankTone } from "@/lib/highlights";
@@ -83,7 +83,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
     >
       <div className={modal.summaryBody}>
         <p className={modal.overline}>
-          {findTeam(record.teamCode)?.name} · {LEVEL_LABELS[record.level]} · 만 {record.age}세 · OVR {record.ovrEnd}
+          {teamLabel(record.teamCode)} · {LEVEL_LABELS[record.level]} · 만 {record.age}세 · OVR {record.ovrEnd}
         </p>
         <h2 id="season-summary-title" className={modal.title}>
           {record.year}년 시즌 결산

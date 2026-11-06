@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AGING, ATTRIBUTE, GROWTH, TRAINING } from "@/content/tuning";
 import { createGame, getAttribute, step, type GameState } from "@/engine";
 import { ageMultiplier, developmentLimit, limitMultiplier, potentialMultiplier } from "@/engine/progression/growth";
-import { BATTER, advance, fixedFirstTeamPlayer, playCareer } from "./helpers";
+import { BATTER, advance, fixedFirstTeamPlayer, playCareer, nextAction } from "./helpers";
 
 type Career = { potential: string; peak: number; peakAge: number; at40: number };
 
@@ -14,7 +14,7 @@ function careers(count: number, train: boolean): Career[] {
       state = playCareer(state);
     } else {
       while (state.careerStatus === "active") {
-        state = state.pendingDecision ? step(state, { type: "retirement_decision", retire: false }) : advance(state);
+        state = state.pendingDecision ? step(state, nextAction(state)) : advance(state);
       }
     }
     const best = state.history.reduce((a, b) => (b.ovrEnd > a.ovrEnd ? b : a));

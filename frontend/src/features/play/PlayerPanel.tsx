@@ -10,7 +10,7 @@ import {
   THROWING_HAND_LABELS,
 } from "@/content/labels";
 import { findInjuryName } from "@/content/injuries";
-import { findTeam } from "@/content/teams";
+import { findTeam, teamLabel } from "@/content/teams";
 import {
   FATIGUE_PENALTY_FROM,
   STATUS_KEYS,
@@ -70,7 +70,7 @@ export function PlayerPanel({ game, changeFrom, onAct }: Props) {
             {BATTING_HAND_LABELS[player.bats]} · {findTeam(player.school)?.name} 출신
           </p>
           <p className={styles.meta}>
-            {findTeam(game.teamCode)?.name} · 만 {game.age}세 · 연봉 {formatSalary(currentContract(game).salary)}
+            {teamLabel(game.teamCode)} · 만 {game.age}세 · 연봉 {formatSalary(currentContract(game).salary)}
           </p>
           <div className={styles.badges}>
             <span className={game.level === "first_team" ? styles.badgeFirst : styles.badgeFutures}>

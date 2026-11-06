@@ -4,7 +4,7 @@ import { DEFAULT_BATTER_GEAR, DEFAULT_GEAR, DEFAULT_LOOK, DEFAULT_PITCHER_GEAR }
 import { PRO_TEAMS } from "@/content/teams";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -83,6 +83,14 @@ function migrateV3(raw: SaveV3): unknown {
   };
 }
 
+type SaveV4 = { state?: object };
+
+// v5에서 이적 제안이 생겼다. 진행 중인 커리어는 받은 제안 없이 이어 간다
+function migrateV4(raw: SaveV4): unknown {
+  if (!raw.state) return raw;
+  return { ...raw, saveVersion: 5, state: { ...raw.state, transferOffers: [] } };
+}
+
 export function migrateSave(raw: unknown): MigrateResult {
   const version = (raw as { saveVersion?: unknown } | null)?.saveVersion;
   if (typeof version !== "number") {
@@ -93,5 +101,6 @@ export function migrateSave(raw: unknown): MigrateResult {
   }
   const v2 = version === 1 ? migrateV1(raw as SaveV1) : raw;
   const v3 = version <= 2 ? migrateV2(v2 as SaveV2) : v2;
-  return { ok: true, value: version <= 3 ? migrateV3(v3 as SaveV3) : v3 };
+  const v4 = version <= 3 ? migrateV3(v3 as SaveV3) : v3;
+  return { ok: true, value: version <= 4 ? migrateV4(v4 as SaveV4) : v4 };
 }

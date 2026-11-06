@@ -6,6 +6,7 @@ export { EngineError } from "./errors";
 export { validateCreationInput, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NAME_PATTERN } from "./player/createPlayer";
 export { attributeKeys, getAttribute } from "./player/attributes";
 export { currentContract } from "./season/seasonSimulator";
+export { nextTeam } from "./season/transfer";
 export { eventChance } from "./season/events";
 export { canBuyItem, shopStock } from "./progression/shop";
 export { focusAttribute } from "./progression/effects";

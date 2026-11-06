@@ -17,9 +17,10 @@ export function suggestTraining(state: GameState): TrainingTarget {
     .sort((a, b) => getAttribute(player, a) - getAttribute(player, b))[0];
 }
 
-// 남은 훈련을 다 쓰고 다음 단계로 간다. 이벤트에는 첫 번째 선택지로 답하고, 아이템은 사지 않는다. 은퇴 권고에는 retireAt 나이 이상이면 은퇴, 아니면 계속.
+// 남은 훈련을 다 쓰고 다음 단계로 간다. 이벤트에는 첫 번째 선택지로 답하고, 아이템은 사지 않고 이적 제안은 거절한다. 은퇴 권고에는 retireAt 나이 이상이면 은퇴, 아니면 계속.
 export function suggestAction(state: GameState, retireAt?: number): Action {
   if (state.pendingEvent) return { type: "event_choice", option: 0 };
+  if (state.pendingDecision === "transfer") return { type: "transfer_decision", offer: null };
   if (state.pendingDecision === "retirement") {
     return { type: "retirement_decision", retire: retireAt !== undefined && state.age >= retireAt };
   }

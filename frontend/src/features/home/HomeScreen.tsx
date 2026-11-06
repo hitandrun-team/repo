@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ImportSaveButton } from "@/components/ImportSaveButton";
 import styles from "@/components/game.module.css";
 import { LEVEL_LABELS, PHASE_LABELS, POSITION_LABELS } from "@/content/labels";
-import { findTeam } from "@/content/teams";
+import { teamLabel } from "@/content/teams";
 import { START_AGE } from "@/engine";
 import { useGame } from "@/store/GameProvider";
 
@@ -45,7 +45,7 @@ export function HomeScreen() {
               </p>
               <h2 className={styles.playerName}>{game.player.name}</h2>
               <p className={styles.meta}>
-                {POSITION_LABELS[game.player.position]} · {findTeam(game.teamCode)?.name} ·{" "}
+                {POSITION_LABELS[game.player.position]} · {teamLabel(game.teamCode)} ·{" "}
                 {LEVEL_LABELS[game.level]} · 만 {game.age}세
               </p>
             </div>

@@ -126,7 +126,7 @@ function editInput(state: GameStore, change: Partial<CreationInput>): GameStore 
   return { ...state, input: { ...next, ...draft }, roleDrafts: drafts };
 }
 
-// 추천 선택으로 여러 걸음을 진행한다. 결산에 닿거나, 은퇴 권고가 나오거나, 은퇴하면 멈춘다
+// 추천 선택으로 여러 걸음을 진행한다. 결산에 닿거나, 은퇴 권고나 이적 제안이 나오거나, 은퇴하면 멈춘다
 function runAuto(game: GameState, actions: Action[], stopAt: "wrap_up" | "decision") {
   let current = game;
   const log = [...actions];
