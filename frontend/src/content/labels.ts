@@ -5,6 +5,7 @@ import type {
   BatterArchetype,
   BatterPosition,
   BattingHand,
+  ContractType,
   Level,
   Phase,
   PitcherArchetype,
@@ -44,6 +45,18 @@ export const ARCHETYPE_LABELS: Record<BatterArchetype | PitcherArchetype, string
   breaking: "변화구 특화형",
   control: "제구형",
   management: "경기 운영형",
+};
+
+// 선수 생성 화면의 아키타입 설명. 주 능력치와 맞춘다 (tuning.ts의 BATTER_FOCUS, PITCHER_FOCUS)
+export const ARCHETYPE_HINTS: Record<BatterArchetype | PitcherArchetype, string> = {
+  contact: "정확한 타격으로 꾸준히 출루하는 유형",
+  power: "큰 타구로 경기를 뒤집는 유형",
+  speed: "빠른 발로 흔드는 유형",
+  plate_discipline: "공을 골라내며 출루하는 유형",
+  fastball: "빠른 공으로 타자를 압도하는 유형",
+  breaking: "날카로운 변화구로 헛스윙을 끌어내는 유형",
+  control: "정교한 제구로 맞혀 잡는 유형",
+  management: "노련한 운영으로 경기를 끌고 가는 유형",
 };
 
 export const ATTRIBUTE_LABELS: Record<Attribute, string> = {
@@ -86,6 +99,14 @@ export const SPLIT_LABELS: Record<Split, string> = {
 export const LEVEL_LABELS: Record<Level, string> = {
   first_team: "1군",
   futures: "퓨처스",
+};
+
+export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
+  rookie: "신인 계약",
+  re_sign: "재계약",
+  fa: "FA",
+  trade: "트레이드",
+  posting: "포스팅",
 };
 
 export const RETIRE_REASON_LABELS: Record<RetireReason, string> = {

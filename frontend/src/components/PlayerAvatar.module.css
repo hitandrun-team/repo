@@ -1,0 +1,5 @@
+/* 픽셀 그림은 키워도 흐려지지 않게 한다 */
+.avatar {
+  display: block;
+  image-rendering: pixelated;
+}

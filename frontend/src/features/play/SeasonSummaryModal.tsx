@@ -62,10 +62,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
   const record = game.history[game.history.length - 1];
 
   useEffect(() => {
-    if (!dialog.current || dialog.current.open) return;
-    dialog.current.showModal();
-    // 포커스가 맨 아래 확인 버튼으로 가도 내용은 맨 위부터 보여 준다
-    dialog.current.scrollTop = 0;
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
   }, []);
 
   if (!record) return null;
@@ -78,65 +75,70 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
   const prize = awards.reduce((sum, award) => sum + (award.effect.money ?? 0), 0);
 
   return (
-    <dialog ref={dialog} className={modal.dialog} onClose={onClose} aria-labelledby="season-summary-title">
-      <p className={modal.overline}>
-        {findTeam(record.teamCode)?.name} · {LEVEL_LABELS[record.level]} · 만 {record.age}세 · OVR {record.ovrEnd}
-      </p>
-      <h2 id="season-summary-title" className={modal.title}>
-        {record.year}년 시즌 결산
-      </h2>
+    <dialog
+      ref={dialog}
+      className={`${modal.dialog} ${modal.summaryDialog}`}
+      onClose={onClose}
+      aria-labelledby="season-summary-title"
+    >
+      <div className={modal.summaryBody}>
+        <p className={modal.overline}>
+          {findTeam(record.teamCode)?.name} · {LEVEL_LABELS[record.level]} · 만 {record.age}세 · OVR {record.ovrEnd}
+        </p>
+        <h2 id="season-summary-title" className={modal.title}>
+          {record.year}년 시즌 결산
+        </h2>
 
-      <p className={`${modal.rank} ${tone ? RANK_CLASSES[tone] : ""}`}>
-        <strong>{record.rank ? `${record.rank}위` : "순위 없음"}</strong>
-        <span>
-          {record.team.wins}승 {record.team.losses}패
-        </span>
-        {record.level === "first_team" && (
-          <span className={modal.tag}>{record.postseason ? "가을야구 진출" : "가을야구 탈락"}</span>
+        <p className={`${modal.rank} ${tone ? RANK_CLASSES[tone] : ""}`}>
+          <strong>{record.rank ? `${record.rank}위` : "순위 없음"}</strong>
+          <span>
+            {record.team.wins}승 {record.team.losses}패
+          </span>
+          {record.level === "first_team" && (
+            <span className={modal.tag}>{record.postseason ? "가을야구 진출" : "가을야구 탈락"}</span>
+          )}
+        </p>
+
+        <StatCards
+          batting={isBatter ? batting : undefined}
+          pitching={isBatter ? undefined : pitching}
+          tones={isBatter ? battingTones(batting) : pitchingTones(pitching)}
+        />
+
+        {record.postseason && (
+          <>
+            <h3 className={modal.subtitle}>포스트시즌</h3>
+            <StatCards batting={record.batting?.postseason} pitching={record.pitching?.postseason} />
+          </>
         )}
-      </p>
 
-      <StatCards
-        batting={isBatter ? batting : undefined}
-        pitching={isBatter ? undefined : pitching}
-        tones={isBatter ? battingTones(batting) : pitchingTones(pitching)}
-      />
+        {awards.length > 0 && (
+          <>
+            <h3 className={modal.subtitle}>수상</h3>
+            <ul className={modal.awards}>
+              {awards.map((award) => (
+                <li key={award.code}>
+                  {award.name}
+                  {award.effect.money && <span>상금 {formatSalary(award.effect.money)}</span>}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
 
-      {record.postseason && (
-        <>
-          <h3 className={modal.subtitle}>포스트시즌</h3>
-          <StatCards batting={record.batting?.postseason} pitching={record.pitching?.postseason} />
-        </>
-      )}
+        <p className={modal.money}>
+          <span>연봉 {formatSalary(record.salary)}</span>
+          {prize > 0 && <span>상금 {formatSalary(prize)}</span>}
+          <span>보유 자금 {formatSalary(game.money)}</span>
+        </p>
 
-      {awards.length > 0 && (
-        <>
-          <h3 className={modal.subtitle}>수상</h3>
-          <ul className={modal.awards}>
-            {awards.map((award) => (
-              <li key={award.code}>
-                {award.name}
-                {award.effect.money && <span>상금 {formatSalary(award.effect.money)}</span>}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      <p className={modal.money}>
-        <span>연봉 {formatSalary(record.salary)}</span>
-        {prize > 0 && <span>상금 {formatSalary(prize)}</span>}
-        <span>보유 자금 {formatSalary(game.money)}</span>
-      </p>
-
-      <h3 className={modal.subtitle}>{LEVEL_LABELS[record.level]} 순위표</h3>
-      <StandingsTable game={game} />
-
-      <div className={`${styles.actions} ${modal.stickyActions}`}>
-        <button type="button" className={styles.primary} onClick={() => dialog.current?.close()}>
-          확인
-        </button>
+        <h3 className={modal.subtitle}>{LEVEL_LABELS[record.level]} 순위표</h3>
+        <StandingsTable game={game} />
       </div>
+
+      <button type="button" className={`${styles.primary} ${modal.confirm}`} onClick={() => dialog.current?.close()} autoFocus>
+        확인
+      </button>
     </dialog>
   );
 }

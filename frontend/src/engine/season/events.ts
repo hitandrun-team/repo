@@ -55,7 +55,7 @@ export function resolveEvent(draft: GameState, optionIndex: number, rng: Rng): v
   if (!pending || !option) throw new EngineError("지금은 고를 수 있는 이벤트가 없습니다.");
 
   const success = chance(rng, eventChance(option, draft));
-  applyEffect(draft, (success ? option.success : (option.failure ?? option.success)).effect, rng);
+  applyEffect(draft, (success ? option.success : (option.failure ?? option.success)).effect);
   draft.season.events.push({ ...pending, option: optionIndex, success });
   draft.pendingEvent = null;
 }

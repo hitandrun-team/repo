@@ -2,20 +2,49 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { ImportSaveButton } from "@/components/ImportSaveButton";
 import styles from "@/components/game.module.css";
-import { validateCreationInput } from "@/engine";
+import { PLAYER_TYPE_LABELS } from "@/content/labels";
+import { PLAYER_TYPES, validateCreationInput, type CreationInput } from "@/engine";
+import { specOfInput } from "@/lib/character/avatar";
+import { randomAppearance } from "@/lib/character/random";
 import { newSeed } from "@/lib/seed";
 import { useGame } from "@/store/GameProvider";
-import { CreationForm } from "./CreationForm";
+import { AvatarPreview } from "./AvatarPreview";
+import { BasicInfoStep } from "./BasicInfoStep";
+import { ConfirmStep } from "./ConfirmStep";
+import { CustomizeStep } from "./CustomizeStep";
+import create from "./create.module.css";
+
+const STEPS = ["기본 정보", "선수 커스터마이징", "확인"];
+
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return reduced;
+}
 
 export function CreateScreen() {
   const { store, dispatch } = useGame();
   const router = useRouter();
+  const [step, setStep] = useState(0);
+  const [side, setSide] = useState<"right" | "left">("right");
+  const [effectsOn, setEffectsOn] = useState(true);
+  const [celebrating, setCelebrating] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const { input } = store;
+  const spec = useMemo(() => specOfInput(input, side), [input, side]);
 
   if (!store.ready) return null;
 
-  if (store.game) {
+  if (store.game && !celebrating) {
     return (
       <section className={styles.card}>
         <h1 className={styles.cardTitle}>이미 진행 중인 커리어가 있어요</h1>
@@ -29,23 +58,126 @@ export function CreateScreen() {
     );
   }
 
-  function create() {
-    const errors = validateCreationInput(store.input);
-    if (errors.length > 0) {
-      dispatch({ type: "notice", message: errors.join(" ") });
-      return;
-    }
+  const edit = (change: Partial<CreationInput>) => dispatch({ type: "edit", input: change });
+  const effects = effectsOn && !reducedMotion;
+
+  function nameIsReady(): boolean {
+    const errors = validateCreationInput(input);
+    if (errors.length > 0) dispatch({ type: "notice", message: errors.join(" ") });
+    return errors.length === 0;
+  }
+
+  function start() {
     // 시드는 커리어를 만들 때 한 번만 뽑는다. 이후 결과는 전부 이 시드와 선택 기록으로 정해진다
     dispatch({ type: "create", seed: newSeed() });
     router.push("/play");
   }
 
+  function next() {
+    if (!nameIsReady()) return;
+    if (step < STEPS.length - 1) {
+      setStep(step + 1);
+      return;
+    }
+    if (effects) setCelebrating(true);
+    else start();
+  }
+
   return (
-    <>
-      <CreationForm input={store.input} onChange={(input) => dispatch({ type: "edit", input })} onCreate={create} />
-      <div className={styles.actions}>
-        <ImportSaveButton onImported={() => router.push("/play")} />
+    <div className={create.creator} data-wide>
+      <header className={create.header}>
+        <div>
+          <h1>선수 생성</h1>
+          <p>나만의 선수를 만들어 커리어를 시작하세요.</p>
+        </div>
+        <ol className={create.steps} aria-label="선수 생성 단계">
+          {STEPS.map((label, index) => (
+            <li
+              key={label}
+              className={index === step ? create.stepCurrent : index < step ? create.stepDone : undefined}
+              aria-current={index === step ? "step" : undefined}
+            >
+              <span>{index < step ? "✓" : index + 1}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
+      </header>
+
+      <div className={create.roles} role="group" aria-label="선수 구분">
+        {PLAYER_TYPES.slice()
+          .reverse()
+          .map((type) => (
+            <button
+              key={type}
+              type="button"
+              className={input.playerType === type ? create.roleActive : undefined}
+              aria-pressed={input.playerType === type}
+              disabled={step === 2}
+              onClick={() => edit({ playerType: type })}
+            >
+              {type === "pitcher" ? "⚾" : "🏏"} {PLAYER_TYPE_LABELS[type]}
+            </button>
+          ))}
       </div>
-    </>
+
+      <div className={create.layout}>
+        <AvatarPreview
+          key={input.playerType}
+          spec={spec}
+          effects={effects}
+          reducedMotion={reducedMotion}
+          celebrating={celebrating}
+          onCelebrated={start}
+        />
+
+        <section className={create.controls}>
+          {step === 0 && <BasicInfoStep input={input} onChange={edit} />}
+          {step === 1 && <CustomizeStep input={input} spec={spec} side={side} onSide={setSide} onChange={edit} reducedMotion={reducedMotion} />}
+          {step === 2 && <ConfirmStep input={input} />}
+
+          {step === 1 && (
+            <div className={styles.actions}>
+              <button type="button" onClick={() => edit(randomAppearance())}>
+                무작위 생성
+              </button>
+              <button type="button" onClick={() => dispatch({ type: "edit_reset" })}>
+                초기화
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className={create.footer}>
+        <div className={create.cta}>
+          {step > 0 && (
+            <button type="button" onClick={() => setStep(step - 1)}>
+              이전
+            </button>
+          )}
+          <button type="button" className={styles.primary} disabled={celebrating} onClick={next}>
+            {step === 2 ? "이 선수로 시작하기" : "다음"} ›
+          </button>
+        </div>
+        <div className={create.tip}>
+          <p>외형과 폼은 그림만 바뀌고 능력치나 경기 결과에는 영향을 주지 않아요.</p>
+          <label>
+            <input
+              type="checkbox"
+              checked={effects}
+              disabled={reducedMotion}
+              onChange={(event) => setEffectsOn(event.target.checked)}
+            />
+            특별 연출 미리보기
+          </label>
+        </div>
+        {step === 0 && (
+          <div className={styles.actions}>
+            <ImportSaveButton onImported={() => router.push("/play")} />
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

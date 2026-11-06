@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   ARCHETYPE_LABELS,
   ATTRIBUTE_LABELS,
@@ -20,6 +21,8 @@ import {
   type Attribute,
   type GameState,
 } from "@/engine";
+import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
+import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary } from "@/lib/stats";
 import styles from "@/components/game.module.css";
 
@@ -50,10 +53,12 @@ export function PlayerPanel({ game, changeFrom, onAct }: Props) {
   // 가을야구 배지는 진출이 확정된 시즌 결산 화면에서만 붙인다
   const postseasonConfirmed = game.phase === "wrap_up" && game.season.postseason;
   const previous = changeFrom as Record<Attribute, number> | null;
+  const avatar = useMemo(() => specOfPlayer(player), [player]);
 
   return (
     <section className={styles.card}>
       <div className={styles.profile}>
+        <PlayerAvatar spec={avatar} crop={BUST_CROP} className={styles.bust} />
         <div className={styles.identity}>
           <p className={styles.overline}>
             {game.year}년 · {game.seasonNo}년 차 · {PHASE_LABELS[game.phase]}

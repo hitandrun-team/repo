@@ -1,9 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { POTENTIAL_CAP_RANGE } from "@/content/tuning";
-import { EngineError, START_AGE, createGame, validateCreationInput, type CreationInput } from "@/engine";
+import { EngineError, START_AGE, createGame, step, validateCreationInput, type CreationInput } from "@/engine";
 import { createPlayer } from "@/engine/player/createPlayer";
 import { createRng, seedToState } from "@/engine/rng/rng";
 import { BATTER, STARTER } from "./helpers";
+
+describe("선수 외형", () => {
+  it("외형과 고른 유형의 장비가 선수에게 들어간다", () => {
+    const look = { ...BATTER.look, skin: 3, number: 42 };
+    const batter = createGame("look-batter", { ...BATTER, look }).player;
+    expect(batter.look).toEqual(look);
+    expect(batter.gear).toEqual(BATTER.gear.batter);
+    expect(createGame("look-pitcher", STARTER).player.gear).toEqual(STARTER.gear.pitcher);
+  });
+
+  it("외형을 바꿔도 능력치와 경기 결과는 같다", () => {
+    const changed = { ...BATTER, look: { ...BATTER.look, skin: 4, hair: 3, body: 2, uniform: 3, number: 99 } };
+    const plain = step(createGame("look-same", BATTER), { type: "advance" });
+    const dressed = step(createGame("look-same", changed), { type: "advance" });
+    expect(dressed.player.attributes).toEqual(plain.player.attributes);
+    expect(dressed.ovr).toBe(plain.ovr);
+    expect(dressed.season.batting).toEqual(plain.season.batting);
+  });
+
+  it("없는 외형이나 범위를 벗어난 등번호는 막는다", () => {
+    expect(validateCreationInput({ ...BATTER, look: { ...BATTER.look, skin: 99 } })).toContain("외형을 다시 골라 주세요.");
+    expect(validateCreationInput({ ...BATTER, look: { ...BATTER.look, number: 100 } })).toContain("외형을 다시 골라 주세요.");
+    expect(validateCreationInput({ ...BATTER, look: { ...BATTER.look, number: 1.5 } })).toContain("외형을 다시 골라 주세요.");
+  });
+});
 
 describe("선수 생성 입력 검사", () => {
   it("올바른 입력은 통과한다", () => {

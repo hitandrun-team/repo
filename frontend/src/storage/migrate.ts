@@ -1,9 +1,10 @@
 // 옛 세이브를 지금 형식으로 바꾼다. 형식이 바뀌면 SAVE_VERSION을 올리고 여기에 "v1 → v2" 변환을 추가한다.
 
+import { DEFAULT_BATTER_GEAR, DEFAULT_GEAR, DEFAULT_LOOK, DEFAULT_PITCHER_GEAR } from "@/content/appearance";
 import { PRO_TEAMS } from "@/content/teams";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 4;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -46,6 +47,42 @@ function migrateV1(raw: SaveV1): unknown {
   };
 }
 
+type SaveV2 = {
+  createdWith?: object;
+  state?: { player?: { playerType?: string } };
+};
+
+// v3에서 선수 외형이 생겼다. 이전 선수는 기본 외형으로 시작한다
+function migrateV2(raw: SaveV2): unknown {
+  const { state, createdWith } = raw;
+  if (!state?.player || !createdWith) return raw;
+  const gear = state.player.playerType === "batter" ? DEFAULT_BATTER_GEAR : DEFAULT_PITCHER_GEAR;
+  return {
+    ...raw,
+    saveVersion: 3,
+    createdWith: { ...createdWith, look: DEFAULT_LOOK, gear: DEFAULT_GEAR },
+    state: { ...state, player: { ...state.player, look: DEFAULT_LOOK, gear } },
+  };
+}
+
+type SaveV3 = {
+  createdWith?: { look?: { face?: number } };
+  state?: { player?: { look?: { face?: number } } };
+};
+
+// v4에서 웃는 눈(2번)이 없어졌다. 고른 선수는 차분한 눈으로 바꾼다
+function migrateV3(raw: SaveV3): unknown {
+  const { state, createdWith } = raw;
+  if (!state?.player?.look || !createdWith?.look) return raw;
+  const calm = <T extends { face?: number }>(look: T): T => (look.face === 2 ? { ...look, face: 0 } : look);
+  return {
+    ...raw,
+    saveVersion: 4,
+    createdWith: { ...createdWith, look: calm(createdWith.look) },
+    state: { ...state, player: { ...state.player, look: calm(state.player.look) } },
+  };
+}
+
 export function migrateSave(raw: unknown): MigrateResult {
   const version = (raw as { saveVersion?: unknown } | null)?.saveVersion;
   if (typeof version !== "number") {
@@ -54,5 +91,7 @@ export function migrateSave(raw: unknown): MigrateResult {
   if (version > SAVE_VERSION) {
     return { ok: false, message: "더 새로운 버전의 게임에서 만든 세이브예요. 게임을 새로고침해 주세요." };
   }
-  return { ok: true, value: version === 1 ? migrateV1(raw as SaveV1) : raw };
+  const v2 = version === 1 ? migrateV1(raw as SaveV1) : raw;
+  const v3 = version <= 2 ? migrateV2(v2 as SaveV2) : v2;
+  return { ok: true, value: version <= 3 ? migrateV3(v3 as SaveV3) : v3 };
 }

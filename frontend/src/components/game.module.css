@@ -1,5 +1,10 @@
 /* 색은 globals.css의 변수만 쓴다. 메인 청록은 행동과 핵심 수치에, 브론즈는 특별한 순간에만 쓴다. */
 
+/* 선수 생성은 미리보기를 옆에 두려고 넓게 쓴다 (create.module.css) */
+.page:has(> [data-wide]) {
+  max-width: 1240px;
+}
+
 .page {
   max-width: 880px;
   margin: 0 auto;
@@ -469,6 +474,33 @@
   background: var(--accent-soft);
 }
 
+.table .rowDetail th,
+.table .rowDetail td {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.table .rowDetail th {
+  padding-left: 22px;
+}
+
+.table button.seasonToggle {
+  height: auto;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.table button.seasonToggle:hover:not(:disabled) {
+  background: none;
+  color: var(--accent-strong);
+}
+
 .table .rowTotal th,
 .table .rowTotal td {
   background: var(--surface-muted);
@@ -702,4 +734,24 @@
 .awards span {
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* 선수 얼굴 그림 */
+.bust {
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  background: var(--surface-muted);
+  border-radius: 8px;
+}
+
+.careerHead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile .identity {
+  flex: 1;
+  min-width: 0;
 }

@@ -159,11 +159,59 @@ describe("세이브 검사 (FE.md 9장)", () => {
   });
 });
 
+describe("옛 세이브 (형식 v2)", () => {
+  function saveV2(): string {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 2;
+    delete raw.createdWith.look;
+    delete raw.createdWith.gear;
+    delete raw.state.player.look;
+    delete raw.state.player.gear;
+    return JSON.stringify(raw);
+  }
+
+  it("v2 세이브를 불러오면 기본 외형을 넣는다", () => {
+    const result = parseSave(saveV2());
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(4);
+    expect(result.save.state.player.look).toEqual(BATTER.look);
+    expect(result.save.state.player.gear).toEqual(BATTER.gear.batter);
+    expect(result.save.createdWith.gear).toEqual(BATTER.gear);
+  });
+});
+
+describe("옛 세이브 (형식 v3)", () => {
+  it("없어진 웃는 눈을 고른 선수는 차분한 눈으로 바꾼다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 3;
+    raw.state.player.look.face = 2;
+    raw.createdWith.look.face = 2;
+
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.state.player.look.face).toBe(0);
+    expect(result.save.createdWith.look.face).toBe(0);
+  });
+});
+
+describe("선수 외형 검사", () => {
+  it("범위를 벗어난 외형을 막는다", () => {
+    expect(parseEdited((raw) => (raw.state.player.look.skin = 99)).ok).toBe(false);
+    expect(parseEdited((raw) => (raw.state.player.look.number = 100)).ok).toBe(false);
+    expect(parseEdited((raw) => (raw.state.player.gear.stance = "weird")).ok).toBe(false);
+    expect(parseEdited((raw) => (raw.createdWith.look.hair = -1)).ok).toBe(false);
+  });
+});
+
 describe("옛 세이브 (형식 v1)", () => {
   // v2에서 생긴 칸을 지워 v1 세이브를 만든다
   function saveV1(): string {
     const raw = JSON.parse(JSON.stringify(seasonSave()));
     raw.saveVersion = 1;
+    delete raw.createdWith.look;
+    delete raw.createdWith.gear;
+    delete raw.state.player.look;
+    delete raw.state.player.gear;
     delete raw.state.pendingEvent;
     for (const key of ["standings", "events", "items"]) delete raw.state.season[key];
     for (const season of raw.state.history) {
@@ -177,7 +225,7 @@ describe("옛 세이브 (형식 v1)", () => {
     if (!result.ok) throw new Error(result.message);
 
     const { state } = result.save;
-    expect(result.save.saveVersion).toBe(2);
+    expect(result.save.saveVersion).toBe(4);
     expect(state.pendingEvent).toBeNull();
     expect(state.history[0]).toMatchObject({ rank: null, awards: [], items: [] });
     const mine = state.season.standings.find((row) => row.teamCode === state.teamCode);
@@ -228,7 +276,7 @@ describe("이벤트와 아이템이 들어간 세이브", () => {
   });
 
   it("아이템 구매와 이벤트 선택도 선택 기록으로 저장된다", () => {
-    const actions: Action[] = [{ type: "buy_item", item: "vitamin_pack" }, { type: "event_choice", option: 1 }];
+    const actions: Action[] = [{ type: "buy_item", item: "custom_bat_basic" }, { type: "event_choice", option: 1 }];
     const parsed = parseSave(JSON.stringify(createSave(BATTER, actions, createGame("save-actions", BATTER))));
     if (!parsed.ok) throw new Error(parsed.message);
     expect(parsed.save.actions).toEqual(actions);

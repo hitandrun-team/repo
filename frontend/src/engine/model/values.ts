@@ -24,6 +24,13 @@ export type ThrowingHand = (typeof THROWING_HANDS)[number];
 export const BATTING_HANDS = ["right", "left", "switch"] as const;
 export type BattingHand = (typeof BATTING_HANDS)[number];
 
+// 외형 전용 값. 경기 결과에는 영향을 주지 않는다
+export const DELIVERIES = ["overhand", "three_quarter", "sidearm", "underhand"] as const;
+export type Delivery = (typeof DELIVERIES)[number];
+
+export const STANCES = ["open", "square", "closed"] as const;
+export type Stance = (typeof STANCES)[number];
+
 export const POTENTIAL_GRADES = ["S", "A", "B", "C", "D"] as const;
 export type PotentialGrade = (typeof POTENTIAL_GRADES)[number];
 

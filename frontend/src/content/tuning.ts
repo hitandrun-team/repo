@@ -174,8 +174,9 @@ export const INJURY = {
   // 유효 피로가 이만큼 오르면 확률이 2배가 된다
   fatigueDoubling: 8,
   maxChance: 0.15,
-  // 한 번 나갈 때의 부담. 선발은 등판이 적은 대신 한 경기의 부담이 크다
-  roleMultiplier: { batter: 1, starter: 3.5, reliever: 1.5 },
+  // 한 번 나갈 때의 부담. 선발은 등판이 적은 대신 한 경기의 부담이 크다.
+  // 타자는 쉬는 날이 생기면서 피로가 덜 쌓여서 시즌 부상 수를 맞추려고 올렸다
+  roleMultiplier: { batter: 1.45, starter: 3.5, reliever: 1.5 },
   severityWeights: { minor: 60, moderate: 30, major: 10 },
   games: {
     minor: [3, 8],
@@ -193,6 +194,32 @@ export const ECONOMY = {
   salaryBaseOvr: 50,
 };
 
+// 상점 규칙 (GAME_RULES 4.3 TBD). 허브마다 무작위로 몇 개만 뜨고, 시즌에 이만큼만 살 수 있다
+export const SHOP = {
+  itemsPerSeason: 1,
+  minStock: 5,
+  maxStock: 6,
+};
+
+// 타자의 휴식. 주전도 시즌 내내 모든 경기에 나오지 않는다 (임시, GAME_RULES 5 TBD).
+// 투수는 선발 로테이션과 불펜 등판 확률로 이미 쉰다
+export const REST = {
+  baseChance: 0.05,
+  // 포수는 체력 부담이 커서 더 자주 쉰다
+  catcherChance: 0.1,
+  // 내구성이 이 값보다 1 낮으면 쉬는 날이 늘고, 1 높으면 준다
+  durabilityFrom: 70,
+  perDurability: 0.003,
+  // 피로도가 이 값을 넘으면 1마다 쉬는 날이 는다
+  fatigueFrom: 30,
+  perFatigue: 0.006,
+  // OVR이 리그 수준 + 이 값에 못 미치면 주전이 아니라서 1마다 벤치 날이 는다
+  regularMargin: 4,
+  perOvrBelowRegular: 0.03,
+  minChance: 0.01,
+  maxChance: 0.5,
+};
+
 // 포스트시즌 진출: 정규시즌 이 순위 안에 들면 진출 (임시 규칙, FE.md 💬G6)
 export const POSTSEASON = {
   teams: 5,
@@ -202,10 +229,10 @@ export const POSTSEASON = {
 // 진행 팝업의 기록 카드 강조 기준. good은 청록, great는 브론즈로 보인다. great는 수상 기준과 맞췄다
 export const STAT_GOALS: Record<string, { good: number; great: number; lowerIsBetter?: boolean }> = {
   타율: { good: 0.3, great: 0.35 },
-  안타: { good: 150, great: 185 },
-  홈런: { good: 20, great: 30 },
-  타점: { good: 80, great: 100 },
-  도루: { good: 20, great: 55 },
+  안타: { good: 140, great: 175 },
+  홈런: { good: 20, great: 28 },
+  타점: { good: 75, great: 94 },
+  도루: { good: 20, great: 52 },
   승: { good: 12, great: 23 },
   평균자책점: { good: 3, great: 2.1, lowerIsBetter: true },
   탈삼진: { good: 120, great: 220 },

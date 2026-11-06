@@ -46,10 +46,11 @@ describe("팀 성적 균형", () => {
 });
 
 describe("피로 균형 (GAME_RULES 3.6)", () => {
-  it("다치지 않은 타자는 훈련을 다 쓰면 시즌 막판에 경기력 저하 기준을 넘는다", () => {
-    const fatigue = averageFatigue((seed) => healthySeason(BATTER, seed));
-    expect(fatigue).toBeGreaterThan(FATIGUE_PENALTY_FROM);
-    expect(fatigue).toBeLessThan(60);
+  it("훈련을 다 쓴 타자는 피로가 쌓이지만, 쉬는 날 덕분에 시즌 끝까지 치솟지는 않는다", () => {
+    const trained = averageFatigue((seed) => healthySeason(BATTER, seed));
+    const rested = averageFatigue((seed) => playSeason(createGame(seed, BATTER)));
+    expect(trained).toBeGreaterThan(rested * 3);
+    expect(trained).toBeLessThan(FATIGUE_PENALTY_FROM);
   });
 
   it("훈련을 쉬면 타자는 기준을 넘지 않는다", () => {

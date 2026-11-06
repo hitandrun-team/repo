@@ -1,5 +1,18 @@
-import { LEVEL_LABELS } from "@/content/labels";
-import { sumBattingLines, sumPitchingLines, type GameState, type Level, type SplitLines, type TeamRecord } from "@/engine";
+"use client";
+
+import { Fragment, useState } from "react";
+import { LEVEL_LABELS, SPLIT_LABELS } from "@/content/labels";
+import {
+  SPLITS,
+  sumBattingLines,
+  sumPitchingLines,
+  type BattingLine,
+  type GameState,
+  type Level,
+  type PitchingLine,
+  type SplitLines,
+  type TeamRecord,
+} from "@/engine";
 import {
   avg,
   era,
@@ -53,10 +66,61 @@ function rowsOf(game: GameState): Row[] {
   return rows;
 }
 
-// 정규시즌 기록만 보여 준다. 포스트시즌은 따로 누적한다 (GAME_RULES 7.4)
+type LineProps = { batting: BattingLine; pitching: PitchingLine; isBatter: boolean };
+
+function LineCells({ batting: b, pitching: p, isBatter }: LineProps) {
+  return isBatter ? (
+    <>
+      <td>{formatRate(avg(b))}</td>
+      <td>{formatRate(obp(b))}</td>
+      <td>{formatRate(slg(b))}</td>
+      <td>{b.hr}</td>
+      <td>{b.rbi}</td>
+      <td>{b.sb}</td>
+    </>
+  ) : (
+    <>
+      <td>{p.wins}</td>
+      <td>{p.losses}</td>
+      <td>{p.saves}</td>
+      <td>{p.holds}</td>
+      <td>{formatInnings(p.outs)}</td>
+      <td>{formatTwoDecimals(era(p))}</td>
+      <td>{formatTwoDecimals(whip(p))}</td>
+      <td>{p.so}</td>
+    </>
+  );
+}
+
+// 시즌을 펼치면 나오는 구간별 줄. 나이부터 순위까지 5칸은 시즌 줄과 같아서 비워 둔다
+function SplitRows({ row, isBatter }: { row: Row; isBatter: boolean }) {
+  return SPLITS.map((split) => {
+    const batting = row.batting?.[split];
+    const pitching = row.pitching?.[split];
+    if (!batting && !pitching) return null;
+    const lines = { batting: sumBattingLines([batting]), pitching: sumPitchingLines([pitching]) };
+    return (
+      <tr key={split} className={styles.rowDetail}>
+        <th scope="row">{SPLIT_LABELS[split]}</th>
+        <td colSpan={5} />
+        <td>{isBatter ? lines.batting.games : lines.pitching.games}</td>
+        <td />
+        <LineCells {...lines} isBatter={isBatter} />
+        <td />
+      </tr>
+    );
+  });
+}
+
+// 시즌 줄은 정규시즌 기록이다. 포스트시즌은 펼쳐서 보고, 통산은 따로 누적한다 (GAME_RULES 7.4)
 export function SeasonTable({ game }: { game: GameState }) {
+  const [opened, setOpened] = useState<string[]>([]);
   const rows = rowsOf(game);
   if (rows.length === 0) return null;
+
+  function toggle(key: string) {
+    setOpened((keys) => (keys.includes(key) ? keys.filter((item) => item !== key) : [...keys, key]));
+  }
 
   const isBatter = game.player.playerType === "batter";
   // 통산 합계를 한 구간에 넣어 두면 시즌 줄과 같은 계산 함수를 그대로 쓸 수 있다
@@ -78,6 +142,7 @@ export function SeasonTable({ game }: { game: GameState }) {
   return (
     <section className={styles.card}>
       <h3 className={styles.sectionTitle}>시즌 기록 (정규시즌)</h3>
+      <p className={styles.hint}>시즌을 누르면 전반기·후반기·포스트시즌 기록이 펼쳐져요.</p>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -118,42 +183,40 @@ export function SeasonTable({ game }: { game: GameState }) {
             {[...rows, total].map((row) => {
               const b = regularBatting(row);
               const p = regularPitching(row);
+              const isTotal = row.key === "total";
+              const isOpen = opened.includes(row.key);
               return (
-                <tr key={row.key} className={row.current ? styles.rowCurrent : row.key === "total" ? styles.rowTotal : undefined}>
-                  <th scope="row">{row.year}</th>
-                  <td>{row.age ?? ""}</td>
-                  <td>{row.level ? LEVEL_LABELS[row.level] : ""}</td>
-                  <td>{row.ovr ?? ""}</td>
-                  <td>
-                    {row.team ? `${row.team.wins}-${row.team.losses}` : ""}
-                    {row.postseason && <span className={styles.ps}>PS</span>}
-                  </td>
-                  <td>{row.rank ? `${row.rank}위` : ""}</td>
-                  <td>{isBatter ? b.games : p.games}</td>
-                  <td>{row.gamesMissed}</td>
-                  {isBatter ? (
-                    <>
-                      <td>{formatRate(avg(b))}</td>
-                      <td>{formatRate(obp(b))}</td>
-                      <td>{formatRate(slg(b))}</td>
-                      <td>{b.hr}</td>
-                      <td>{b.rbi}</td>
-                      <td>{b.sb}</td>
-                    </>
-                  ) : (
-                    <>
-                      <td>{p.wins}</td>
-                      <td>{p.losses}</td>
-                      <td>{p.saves}</td>
-                      <td>{p.holds}</td>
-                      <td>{formatInnings(p.outs)}</td>
-                      <td>{formatTwoDecimals(era(p))}</td>
-                      <td>{formatTwoDecimals(whip(p))}</td>
-                      <td>{p.so}</td>
-                    </>
-                  )}
-                  <td>{row.salary === null ? "" : formatSalary(row.salary)}</td>
-                </tr>
+                <Fragment key={row.key}>
+                  <tr className={row.current ? styles.rowCurrent : isTotal ? styles.rowTotal : undefined}>
+                    <th scope="row">
+                      {isTotal ? (
+                        row.year
+                      ) : (
+                        <button
+                          type="button"
+                          className={styles.seasonToggle}
+                          aria-expanded={isOpen}
+                          onClick={() => toggle(row.key)}
+                        >
+                          {isOpen ? "▾" : "▸"} {row.year}
+                        </button>
+                      )}
+                    </th>
+                    <td>{row.age ?? ""}</td>
+                    <td>{row.level ? LEVEL_LABELS[row.level] : ""}</td>
+                    <td>{row.ovr ?? ""}</td>
+                    <td>
+                      {row.team ? `${row.team.wins}-${row.team.losses}` : ""}
+                      {row.postseason && <span className={styles.ps}>PS</span>}
+                    </td>
+                    <td>{row.rank ? `${row.rank}위` : ""}</td>
+                    <td>{isBatter ? b.games : p.games}</td>
+                    <td>{row.gamesMissed}</td>
+                    <LineCells batting={b} pitching={p} isBatter={isBatter} />
+                    <td>{row.salary === null ? "" : formatSalary(row.salary)}</td>
+                  </tr>
+                  {isOpen && <SplitRows row={row} isBatter={isBatter} />}
+                </Fragment>
               );
             })}
           </tbody>

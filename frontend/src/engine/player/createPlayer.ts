@@ -1,3 +1,4 @@
+import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
 import { SCHOOLS } from "@/content/teams";
 import {
   ATTRIBUTE,
@@ -10,7 +11,9 @@ import type { CreationInput, Player } from "../model/types";
 import {
   BATTER_ATTRIBUTES,
   BATTING_HANDS,
+  DELIVERIES,
   PITCHER_ATTRIBUTES,
+  STANCES,
   THROWING_HANDS,
   isBatterArchetype,
   isBatterPosition,
@@ -24,6 +27,22 @@ export const NAME_MIN_LENGTH = 2;
 export const NAME_MAX_LENGTH = 12;
 // 한글, 영문, 숫자, 띄어쓰기만 쓸 수 있다
 export const NAME_PATTERN = /^[가-힣a-zA-Z0-9 ]+$/;
+
+function validChoice(value: number, count: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value < count;
+}
+
+// 외형은 경기에 영향이 없지만, 세이브에 그대로 들어가서 입력 때도 같은 범위를 검사한다
+function appearanceValid({ look, gear }: CreationInput): boolean {
+  return (
+    Object.entries(LOOK_OPTION_COUNTS).every(([key, count]) => validChoice(look[key as keyof typeof LOOK_OPTION_COUNTS], count)) &&
+    validChoice(look.number, 100) &&
+    validChoice(gear.batter.bat, BATS.length) &&
+    validChoice(gear.pitcher.glove, GLOVES.length) &&
+    STANCES.includes(gear.batter.stance) &&
+    DELIVERIES.includes(gear.pitcher.delivery)
+  );
+}
 
 // 생성 화면의 입력을 검사한다. 문제가 없으면 빈 배열을 돌려준다.
 export function validateCreationInput(input: CreationInput): string[] {
@@ -46,6 +65,7 @@ export function validateCreationInput(input: CreationInput): string[] {
 
   if (!(THROWING_HANDS as readonly string[]).includes(input.throws)) errors.push("투구 방향을 골라 주세요.");
   if (!(BATTING_HANDS as readonly string[]).includes(input.bats)) errors.push("타격 방향을 골라 주세요.");
+  if (!appearanceValid(input)) errors.push("외형을 다시 골라 주세요.");
   return errors;
 }
 
@@ -81,6 +101,7 @@ export function createPlayer(input: CreationInput, rng: Rng): Player {
     throws: input.throws,
     bats: input.bats,
     school,
+    look: input.look,
     potential,
     potentialCap,
   };
@@ -92,6 +113,7 @@ export function createPlayer(input: CreationInput, rng: Rng): Player {
       position: input.position,
       archetype: input.archetype,
       attributes: initialAttributes(rng, BATTER_ATTRIBUTES, BATTER_FOCUS[input.archetype]),
+      gear: input.gear.batter,
     };
   }
   if (input.playerType === "pitcher" && isPitcherPosition(input.position) && isPitcherArchetype(input.archetype)) {
@@ -101,6 +123,7 @@ export function createPlayer(input: CreationInput, rng: Rng): Player {
       position: input.position,
       archetype: input.archetype,
       attributes: initialAttributes(rng, PITCHER_ATTRIBUTES, PITCHER_FOCUS[input.archetype]),
+      gear: input.gear.pitcher,
     };
   }
   throw new Error("createPlayer: 검사하지 않은 입력입니다. validateCreationInput을 먼저 호출하세요.");

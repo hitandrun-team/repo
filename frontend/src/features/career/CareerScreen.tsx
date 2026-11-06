@@ -1,13 +1,16 @@
 "use client";
 
 import { EmptyCareer } from "@/components/EmptyCareer";
+import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
 import { StatCards } from "@/components/StatCards";
 import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
 import { findInjuryName } from "@/content/injuries";
-import { POSITION_LABELS, RETIRE_REASON_LABELS } from "@/content/labels";
+import { CONTRACT_TYPE_LABELS, POSITION_LABELS, RETIRE_REASON_LABELS } from "@/content/labels";
 import { findTeam } from "@/content/teams";
+import { ECONOMY } from "@/content/tuning";
 import { sumBattingLines, sumPitchingLines, type GameState } from "@/engine";
+import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
 import { useGame } from "@/store/GameProvider";
 import { SeasonTable } from "./SeasonTable";
@@ -43,6 +46,60 @@ function Totals({ game }: { game: GameState }) {
         {missed}경기 결장
       </p>
     </section>
+  );
+}
+
+// 은퇴한 커리어를 한눈에 정리한다
+function RetirementSummary({ game }: { game: GameState }) {
+  const { history } = game;
+  if (game.careerStatus !== "retired" || history.length === 0) return null;
+
+  const best = history.reduce((a, b) => (b.ovrEnd > a.ovrEnd ? b : a));
+  const firstTeamSeasons = history.filter((season) => season.level === "first_team").length;
+  const postseasons = history.filter((season) => season.postseason).length;
+  const awards = history.reduce((sum, season) => sum + season.awards.length, 0);
+
+  return (
+    <section className={styles.notice}>
+      <strong>은퇴 요약</strong>
+      <p>
+        {history[0].year}~{history[history.length - 1].year}년 · {history.length}시즌 · 1군 {firstTeamSeasons}시즌
+      </p>
+      <p>
+        전성기 {best.year}년 OVR {best.ovrEnd} · 가을야구 {postseasons}회 · 수상 {awards}회
+      </p>
+    </section>
+  );
+}
+
+// 시즌마다 다시 계약해서 줄이 많으므로 접어 둔다
+function ContractHistory({ game }: { game: GameState }) {
+  return (
+    <details className={styles.card}>
+      <summary className={styles.sectionTitle}>계약 이력 ({game.contracts.length}건)</summary>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>시즌</th>
+              <th>구분</th>
+              <th>구단</th>
+              <th>연봉</th>
+            </tr>
+          </thead>
+          <tbody>
+            {game.contracts.map((contract) => (
+              <tr key={contract.startSeason}>
+                <th scope="row">{ECONOMY.startYear + contract.startSeason - 1}</th>
+                <td>{CONTRACT_TYPE_LABELS[contract.type]}</td>
+                <td>{findTeam(contract.teamCode)?.name}</td>
+                <td>{formatSalary(contract.salary)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 
@@ -118,7 +175,8 @@ export function CareerScreen() {
 
   return (
     <>
-      <section className={styles.card}>
+      <section className={`${styles.card} ${styles.careerHead}`}>
+        <PlayerAvatar spec={specOfPlayer(game.player)} crop={BUST_CROP} className={styles.bust} />
         <div className={styles.identity}>
           <p className={styles.overline}>
             {game.retireReason ? `${RETIRE_REASON_LABELS[game.retireReason]} · 만 ${game.age}세` : `현역 · 만 ${game.age}세`}
@@ -130,6 +188,7 @@ export function CareerScreen() {
         </div>
       </section>
 
+      <RetirementSummary game={game} />
       {game.history.length > 0 ? (
         <Totals game={game} />
       ) : (
@@ -137,6 +196,7 @@ export function CareerScreen() {
       )}
       <SeasonTable game={game} />
       <AwardHistory game={game} />
+      <ContractHistory game={game} />
       <InjuryHistory game={game} />
     </>
   );

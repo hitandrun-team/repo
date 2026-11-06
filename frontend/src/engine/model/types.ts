@@ -6,6 +6,7 @@ import type {
   BattingHand,
   CareerStatus,
   ContractType,
+  Delivery,
   Level,
   Phase,
   PitcherArchetype,
@@ -15,9 +16,25 @@ import type {
   PotentialGrade,
   RetireReason,
   Split,
+  Stance,
   StatusKey,
   ThrowingHand,
 } from "./values";
+
+// 선수 외형. 숫자는 content/appearance.ts 목록의 순서다. 경기 결과에는 영향을 주지 않는다
+export type Look = {
+  skin: number;
+  hair: number;
+  hairColor: number;
+  face: number;
+  body: number;
+  uniform: number;
+  // 등번호 0~99
+  number: number;
+};
+
+export type BatterGear = { stance: Stance; bat: number };
+export type PitcherGear = { delivery: Delivery; glove: number };
 
 // 선수 생성 화면에서 사용자가 고르는 값 (GAME_RULES 3.1)
 export type CreationInput = {
@@ -27,6 +44,9 @@ export type CreationInput = {
   archetype: BatterArchetype | PitcherArchetype;
   throws: ThrowingHand;
   bats: BattingHand;
+  look: Look;
+  // 유형을 바꿔도 각자의 선택이 남도록 둘 다 들고 있는다. 선수에게는 고른 유형의 값만 들어간다
+  gear: { batter: BatterGear; pitcher: PitcherGear };
 };
 
 // 유형에 따라 포지션·아키타입·능력치 종류가 달라서 둘로 나눈다.
@@ -35,6 +55,7 @@ export type BatterProfile = {
   position: BatterPosition;
   archetype: BatterArchetype;
   attributes: Record<BatterAttribute, number>;
+  gear: BatterGear;
 };
 
 export type PitcherProfile = {
@@ -42,6 +63,7 @@ export type PitcherProfile = {
   position: PitcherPosition;
   archetype: PitcherArchetype;
   attributes: Record<PitcherAttribute, number>;
+  gear: PitcherGear;
 };
 
 export type Player = (BatterProfile | PitcherProfile) & {
@@ -49,6 +71,7 @@ export type Player = (BatterProfile | PitcherProfile) & {
   throws: ThrowingHand;
   bats: BattingHand;
   school: string;
+  look: Look;
   potential: PotentialGrade;
   // 잠재력으로 정해진 최대 OVR (GAME_RULES 3.3)
   potentialCap: number;
@@ -103,13 +126,17 @@ export type Standing = TeamRecord & { teamCode: string; strength: number };
 // 지금 순위. gap은 비교 대상(target위) 구단과의 경기 차다
 export type RankStatus = { rank: number; target: number; gap: number };
 
+// 시즌이 끝날 때까지 가는 효과. 컨디션과 사기는 돌아가는 기준값이 오르고, recovery는 경기당 피로 회복량에 더한다
+export type SeasonBoost = { condition?: number; morale?: number; recovery?: number };
+
 // 아이템·이벤트·수상이 함께 쓰는 효과 형식 (FE.md 8장)
 export type Effect = {
-  // 능력치 성장량. 훈련처럼 나이와 잠재력에 따라 줄어든다. 음수는 그대로 깎인다
+  // 능력치 변화량. 잠재력이 정한 최대 OVR은 넘지 않는다
   attributes?: Partial<Record<Attribute, number>>;
-  // 아키타입의 주 능력치 성장량. 타자와 투수가 함께 쓰는 이벤트에 쓴다
+  // 아키타입의 주 능력치 변화량. 타자와 투수가 함께 쓰는 이벤트에 쓴다
   focus?: number;
   status?: Partial<Status>;
+  season?: SeasonBoost;
   money?: number;
   trainings?: number;
 };
