@@ -28,8 +28,6 @@ export type BattingHand = (typeof BATTING_HANDS)[number];
 export const DELIVERIES = ["overhand", "three_quarter", "sidearm", "underhand"] as const;
 export type Delivery = (typeof DELIVERIES)[number];
 
-export const STANCES = ["open", "square", "closed"] as const;
-export type Stance = (typeof STANCES)[number];
 
 // 포스트시즌 단계. 아래 순위 팀이 윗 순위 팀에 차례로 도전한다
 export const POSTSEASON_STAGES = ["wild_card", "semi_playoff", "playoff", "final"] as const;

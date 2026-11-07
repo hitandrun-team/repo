@@ -4,7 +4,7 @@ import { DEFAULT_BATTER_GEAR, DEFAULT_GEAR, DEFAULT_LOOK, DEFAULT_PITCHER_GEAR }
 import { PRO_TEAMS } from "@/content/teams";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -125,6 +125,70 @@ function migrateV6(raw: SaveV6): unknown {
   };
 }
 
+// v8에서 구단 코드가 바뀌었다
+const RENAMED_TEAMS: Record<string, string> = {
+  seoul_comets: "seoul_twins",
+  incheon_waves: "incheon_landers",
+  suwon_irons: "suwon_wiz",
+  daejeon_racers: "daejeon_eagles",
+  gwangju_sunrise: "gwangju_tigers",
+  daegu_blaze: "daegu_lions",
+  busan_oceans: "busan_giants",
+  changwon_forges: "changwon_dinos",
+  cheongju_pulse: "gocheok_heroes",
+  jeju_tide: "jamsil_bears",
+  tokyo_blooms: "tokyo_giants",
+  osaka_flares: "osaka_tigers",
+  nagoya_steamers: "nagoya_dragons",
+  yokohama_harbors: "yokohama_baystars",
+  fukuoka_gales: "fukuoka_hawks",
+  sapporo_snows: "sapporo_fighters",
+  sendai_maples: "sendai_eagles",
+  hiroshima_cranes: "hiroshima_carp",
+  kobe_anchors: "kobe_buffaloes",
+  kyoto_lanterns: "jingu_swallows",
+  newyork_skylines: "bronx_yankees",
+  boston_freedoms: "fenway_redsox",
+  chicago_gusts: "wrigley_cubs",
+  losangeles_surf: "hollywood_dodgers",
+  seattle_cascades: "california_padres",
+  houston_orbits: "texas_astros",
+  atlanta_peaches: "georgia_braves",
+  denver_summits: "missouri_cardinals",
+  miami_corals: "queens_mets",
+  sanfrancisco_fogs: "bay_giants",
+};
+
+function withNewTeamCodes(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withNewTeamCodes);
+  if (typeof value === "string") return RENAMED_TEAMS[value] ?? value;
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withNewTeamCodes(item)]));
+}
+
+type BatterGearV7 = { stance?: unknown; bat?: number };
+type SaveV7 = {
+  createdWith?: { gear?: { batter?: BatterGearV7 } };
+  state?: { player?: { playerType?: string; gear?: BatterGearV7 } };
+};
+
+// v8에서 타격폼이 없어졌고 구단 이름과 코드가 바뀌었다
+function migrateV7(raw: SaveV7): unknown {
+  const { state, createdWith } = raw;
+  if (!state?.player || !createdWith?.gear?.batter) return raw;
+  const withoutStance = (gear: BatterGearV7) => ({ bat: gear.bat });
+  const isBatter = state.player.playerType === "batter" && state.player.gear;
+  return {
+    ...raw,
+    saveVersion: 8,
+    createdWith: { ...createdWith, gear: { ...createdWith.gear, batter: withoutStance(createdWith.gear.batter) } },
+    state: withNewTeamCodes({
+      ...state,
+      player: isBatter ? { ...state.player, gear: withoutStance(state.player.gear as BatterGearV7) } : state.player,
+    }),
+  };
+}
+
 export function migrateSave(raw: unknown): MigrateResult {
   const version = (raw as { saveVersion?: unknown } | null)?.saveVersion;
   if (typeof version !== "number") {
@@ -138,5 +202,6 @@ export function migrateSave(raw: unknown): MigrateResult {
   const v4 = version <= 3 ? migrateV3(v3 as SaveV3) : v3;
   const v5 = version <= 4 ? migrateV4(v4 as SaveV4) : v4;
   const v6 = version <= 5 ? migrateV5(v5 as SaveV5) : v5;
-  return { ok: true, value: version <= 6 ? migrateV6(v6 as SaveV6) : v6 };
+  const v7 = version <= 6 ? migrateV6(v6 as SaveV6) : v6;
+  return { ok: true, value: version <= 7 ? migrateV7(v7 as SaveV7) : v7 };
 }

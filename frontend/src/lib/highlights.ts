@@ -49,12 +49,6 @@ export function buildHighlights(log: GameLogEntry[], before: GameState): Highlig
       inPostseason = true;
       add(gameNumber, "special", COMMENTARY.postseasonStart);
     }
-    if (game.series?.finished) {
-      const stage = POSTSEASON_STAGE_LABELS[game.series.stage];
-      const won = game.series.wins > game.series.losses;
-      if (won) add(gameNumber, "special", game.series.stage === "final" ? COMMENTARY.champion : COMMENTARY.seriesWon, { stage });
-      else add(gameNumber, "danger", COMMENTARY.seriesLost, { stage });
-    }
     if (wasOut && !game.missed) add(gameNumber, "normal", COMMENTARY.comeback);
     wasOut = game.missed;
 
@@ -106,6 +100,14 @@ export function buildHighlights(log: GameLogEntry[], before: GameState): Highlig
 
     if (game.injury) {
       add(gameNumber, "danger", COMMENTARY.injury, { name: findInjuryName(game.injury.code), count: game.injury.games });
+    }
+
+    // 시리즈 결과는 그 경기의 마지막에 온다
+    if (game.series?.finished) {
+      const stage = POSTSEASON_STAGE_LABELS[game.series.stage];
+      const won = game.series.wins > game.series.losses;
+      if (won) add(gameNumber, "special", game.series.stage === "final" ? COMMENTARY.champion : COMMENTARY.seriesWon, { stage });
+      else add(gameNumber, "danger", COMMENTARY.seriesLost, { stage });
     }
   }
   return highlights;

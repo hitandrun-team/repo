@@ -13,7 +13,6 @@ import {
   BATTING_HANDS,
   DELIVERIES,
   PITCHER_ATTRIBUTES,
-  STANCES,
   THROWING_HANDS,
   isBatterArchetype,
   isBatterPosition,
@@ -39,7 +38,6 @@ function appearanceValid({ look, gear }: CreationInput): boolean {
     validChoice(look.number, 100) &&
     validChoice(gear.batter.bat, BATS.length) &&
     validChoice(gear.pitcher.glove, GLOVES.length) &&
-    STANCES.includes(gear.batter.stance) &&
     DELIVERIES.includes(gear.pitcher.delivery)
   );
 }

@@ -44,11 +44,7 @@ function parseEdited(edit: (raw: any) => void) { // eslint-disable-line @typescr
 
 // 올스타 브레이크를 넘겨서 치료 중인 상태
 function injuredAtAllstar(): GameState {
-  for (let i = 0; i < 500; i++) {
-    const state = advance(createGame(`allstar-injury-${i}`, BATTER));
-    if (state.injury) return state;
-  }
-  throw new Error("치료 중인 상태를 찾지 못했습니다.");
+  return { ...advance(createGame("allstar-injury", BATTER)), injury: { code: "wrist_soreness", gamesLeft: 6 } };
 }
 
 describe("저장과 불러오기", () => {
@@ -238,13 +234,37 @@ describe("옛 세이브 (형식 v6)", () => {
   });
 });
 
+describe("옛 세이브 (형식 v7)", () => {
+  it("타격폼을 지우고 구단 코드를 새 코드로 바꾼다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 7;
+    raw.createdWith.gear.batter = { stance: "open", bat: 1 };
+    raw.state.player.gear = { stance: "open", bat: 1 };
+    raw.state.teamCode = "seoul_comets";
+    raw.state.contracts[0].teamCode = "seoul_comets";
+    raw.state.season.standings[0].teamCode = "seoul_comets";
+    raw.state.history[0].teamCode = "seoul_comets";
+
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    const { state, createdWith } = result.save;
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(createdWith.gear.batter).toEqual({ bat: 1 });
+    expect(state.player.gear).toEqual({ bat: 1 });
+    expect(state.teamCode).toBe("seoul_twins");
+    expect(state.contracts[0].teamCode).toBe("seoul_twins");
+    expect(state.season.standings[0].teamCode).toBe("seoul_twins");
+    expect(state.history[0].teamCode).toBe("seoul_twins");
+  });
+});
+
 describe("이적 제안 검사", () => {
   it("없는 구단의 제안을 막는다", () => {
     expect(parseEdited((raw) => (raw.state.transferOffers = [{ teamCode: "no_team", years: 2, salary: 100 }])).ok).toBe(false);
   });
 
   it("받은 제안과 답이 든 세이브를 불러온다", () => {
-    const offers = [{ teamCode: "tokyo_blooms", years: 2, salary: 30000 }];
+    const offers = [{ teamCode: "tokyo_giants", years: 2, salary: 30000 }];
     const result = parseEdited((raw) => {
       raw.state.transferOffers = offers;
       raw.state.pendingDecision = "transfer";
@@ -258,7 +278,7 @@ describe("선수 외형 검사", () => {
   it("범위를 벗어난 외형을 막는다", () => {
     expect(parseEdited((raw) => (raw.state.player.look.skin = 99)).ok).toBe(false);
     expect(parseEdited((raw) => (raw.state.player.look.number = 100)).ok).toBe(false);
-    expect(parseEdited((raw) => (raw.state.player.gear.stance = "weird")).ok).toBe(false);
+    expect(parseEdited((raw) => (raw.state.player.gear.bat = 99)).ok).toBe(false);
     expect(parseEdited((raw) => (raw.createdWith.look.hair = -1)).ok).toBe(false);
   });
 });

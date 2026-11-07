@@ -118,6 +118,9 @@ export const TRANSFER = {
   // 해외에서 이 나이가 되거나 퓨처스로 내려가면 국내 복귀 제안이 온다
   returnAge: 36,
   returnChance: 0.5,
+  // 퓨처스 선수에게 국내 구단이 기회를 주는 제안. 이만큼 뛴 뒤부터 온다
+  futuresMinSeasons: 2,
+  futuresChance: 0.2,
   returnOffers: 2,
   returnYears: 2,
   // 리그 기준 연봉에 곱하는 범위 (퍼센트)
@@ -277,10 +280,10 @@ export const POSTSEASON: { teams: number; rounds: { stage: PostseasonStage; wins
 
 // 진행 팝업의 기록 카드 강조 기준. good은 청록, great는 브론즈로 보인다. great는 수상 기준과 맞췄다
 export const STAT_GOALS: Record<string, { good: number; great: number; lowerIsBetter?: boolean }> = {
-  타율: { good: 0.3, great: 0.35 },
-  안타: { good: 140, great: 175 },
-  홈런: { good: 20, great: 28 },
-  타점: { good: 75, great: 94 },
+  타율: { good: 0.3, great: 0.375 },
+  안타: { good: 140, great: 195 },
+  홈런: { good: 20, great: 42 },
+  타점: { good: 75, great: 115 },
   도루: { good: 20, great: 52 },
   승: { good: 12, great: 23 },
   평균자책점: { good: 3, great: 2.1, lowerIsBetter: true },
@@ -320,16 +323,16 @@ export const SIM = {
     single: 0.165,
   },
   // 능력치가 League OVR보다 이만큼 높으면 해당 결과가 2배(나쁜 결과는 절반)가 된다. 클수록 완만하다.
-  // 훈련을 다 쓰는 선수의 1군 평균 타율 약 .300, 상위 5% 시즌 약 .345, 평균자책점 약 3.4가 나오도록 맞췄다.
+  // OVR이 오르면 기록이 눈에 띄게 달라지도록 맞췄다. 컨택은 타율에, 파워는 홈런에 크게 드러난다.
   batterScales: {
     bb: 90,
-    so: 110,
+    so: 60,
     soByDiscipline: 120,
-    hr: 44,
+    hr: 26,
     triple: 30,
-    double: 120,
-    single: 220,
-    singleBySpeed: 200,
+    double: 100,
+    single: 130,
+    singleBySpeed: 320,
   },
   pitcherScales: {
     kByStuff: 160,

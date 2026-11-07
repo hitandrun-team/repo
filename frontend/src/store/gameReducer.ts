@@ -15,6 +15,7 @@ import {
   type CreationInput,
   type GameLogEntry,
   type GameState,
+  type Level,
   type PlayerType,
 } from "@/engine";
 import { deepEqual } from "@/lib/deepEqual";
@@ -42,6 +43,8 @@ export type GameStore = {
   playback: Playback | null;
   // 시즌 결산 팝업을 띄울지
   seasonSummary: boolean;
+  // 시즌이 바뀌며 1군·퓨처스가 달라졌을 때 알릴 새 소속
+  levelChange: Level | null;
   actions: Action[];
   message: string | null;
   replayCheck: "same" | "different" | "other_engine" | null;
@@ -61,6 +64,7 @@ export type GameEvent =
   | { type: "playback_end" }
   | { type: "summary_open" }
   | { type: "summary_close" }
+  | { type: "level_change_close" }
   | { type: "verify" }
   | { type: "reset" };
 
@@ -84,6 +88,7 @@ export const INITIAL_STORE: GameStore = {
   changeFrom: null,
   playback: null,
   seasonSummary: false,
+  levelChange: null,
   actions: [],
   message: null,
   replayCheck: null,
@@ -126,6 +131,10 @@ function editInput(state: GameStore, change: Partial<CreationInput>): GameStore 
   const drafts = { ...roleDrafts, [input.playerType]: { position, archetype } };
   const draft = drafts[change.playerType] ?? firstRoleDraft(change.playerType);
   return { ...state, input: { ...next, ...draft }, roleDrafts: drafts };
+}
+
+function levelChangeOf(before: GameState, after: GameState): Level | null {
+  return after.seasonNo !== before.seasonNo && after.level !== before.level ? after.level : null;
 }
 
 // 추천 선택으로 여러 걸음을 진행한다. 결산에 닿거나, 은퇴 권고나 이적 제안이 나오거나, 은퇴하면 멈춘다
@@ -196,6 +205,7 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
           game,
           playback: played.length > 0 || game.pendingEvent ? { before: running?.before ?? state.game, log: played } : null,
           seasonSummary: false,
+          levelChange: levelChangeOf(state.game, game),
           changeFrom: running ? state.changeFrom : state.game.player.attributes,
           actions: [...state.actions, event.action],
           message: null,
@@ -219,6 +229,8 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
         return { ...state, seasonSummary: true };
       case "summary_close":
         return { ...state, seasonSummary: false };
+      case "level_change_close":
+        return { ...state, levelChange: null };
       case "auto": {
         if (!state.game) return state;
         const result = runAuto(state.game, state.actions, event.stopAt);
@@ -226,6 +238,7 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
           ...state,
           ...result,
           seasonSummary: result.game.phase === "wrap_up" && result.game.careerStatus === "active",
+          levelChange: levelChangeOf(state.game, result.game),
           changeFrom: state.game.player.attributes,
           message: null,
           replayCheck: null,

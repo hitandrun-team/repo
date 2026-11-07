@@ -1,7 +1,7 @@
 // 외형을 무작위로 고른다. 그림만 바뀌고 경기에는 영향이 없어서 시드 고정 난수를 쓰지 않는다.
 
 import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
-import { DELIVERIES, STANCES, type CreationInput } from "@/engine";
+import { DELIVERIES, type CreationInput } from "@/engine";
 
 function randomIndex(count: number): number {
   return Math.floor(Math.random() * count);
@@ -23,7 +23,7 @@ export function randomAppearance(): Pick<CreationInput, "look" | "gear"> {
       number: randomIndex(100),
     },
     gear: {
-      batter: { stance: randomOf(STANCES), bat: randomIndex(BATS.length) },
+      batter: { bat: randomIndex(BATS.length) },
       pitcher: { delivery: randomOf(DELIVERIES), glove: randomIndex(GLOVES.length) },
     },
   };

@@ -2,7 +2,7 @@
 // 팀 색은 가상 구단용이라 실제 구단의 색 조합이나 로고를 쓰지 않는다.
 
 import type { BatterGear, Look, PitcherGear } from "@/engine/model/types";
-import type { Delivery, Stance } from "@/engine/model/values";
+import type { Delivery } from "@/engine/model/values";
 
 // 색은 어두운 쪽부터 밝은 쪽 순서다
 export type Ramp = [string, string, string];
@@ -24,7 +24,7 @@ export const HAIR_COLORS: { label: string; ramp: Ramp }[] = [
   { label: "금발", ramp: ["#8a6426", "#c49a45", "#e6c777"] },
 ];
 
-export const FACES = [{ label: "차분한 눈" }, { label: "매서운 눈" }];
+export const FACES = [{ label: "차분한 눈" }, { label: "집중하는 눈" }];
 
 // 어깨와 팔다리 두께에 더하는 값
 export const BODIES: { label: string; width: number }[] = [
@@ -89,14 +89,8 @@ export const DELIVERY_LABELS: Record<Delivery, string> = {
   underhand: "언더핸드",
 };
 
-export const STANCE_LABELS: Record<Stance, string> = {
-  open: "오픈",
-  square: "스퀘어",
-  closed: "클로즈드",
-};
-
 export const DEFAULT_LOOK: Look = { skin: 1, hair: 0, hairColor: 1, face: 0, body: 1, uniform: 0, number: 7 };
-export const DEFAULT_BATTER_GEAR: BatterGear = { stance: "square", bat: 0 };
+export const DEFAULT_BATTER_GEAR: BatterGear = { bat: 0 };
 export const DEFAULT_PITCHER_GEAR: PitcherGear = { delivery: "overhand", glove: 0 };
 export const DEFAULT_GEAR = { batter: DEFAULT_BATTER_GEAR, pitcher: DEFAULT_PITCHER_GEAR };
 

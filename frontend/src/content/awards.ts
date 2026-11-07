@@ -49,7 +49,12 @@ export const AWARDS: AwardContent[] = [
     role: "batter",
     conditions: [
       [
-        { stat: "ops", min: 1.0 },
+        { stat: "ops", min: 1.18 },
+        { stat: "pa", min: QUALIFIED_PA },
+        { stat: "rank", max: 5 },
+      ],
+      [
+        { stat: "avg", min: 0.4 },
         { stat: "pa", min: QUALIFIED_PA },
         { stat: "rank", max: 5 },
       ],
@@ -114,7 +119,7 @@ export const AWARDS: AwardContent[] = [
     role: "batter",
     conditions: [
       [
-        { stat: "avg", min: 0.35 },
+        { stat: "avg", min: 0.375 },
         { stat: "pa", min: QUALIFIED_PA },
       ],
     ],
@@ -125,7 +130,7 @@ export const AWARDS: AwardContent[] = [
     name: "최다안타상",
     level: "first_team",
     role: "batter",
-    conditions: [[{ stat: "hits", min: 175 }]],
+    conditions: [[{ stat: "hits", min: 195 }]],
     effect: { money: 1000, status: { popularity: 3 } },
   },
   {
@@ -133,7 +138,7 @@ export const AWARDS: AwardContent[] = [
     name: "홈런왕",
     level: "first_team",
     role: "batter",
-    conditions: [[{ stat: "hr", min: 28 }]],
+    conditions: [[{ stat: "hr", min: 42 }]],
     effect: { money: 1500, status: { popularity: 6 } },
   },
   {
@@ -141,7 +146,7 @@ export const AWARDS: AwardContent[] = [
     name: "타점왕",
     level: "first_team",
     role: "batter",
-    conditions: [[{ stat: "rbi", min: 94 }]],
+    conditions: [[{ stat: "rbi", min: 115 }]],
     effect: { money: 1500, status: { popularity: 5 } },
   },
   {
@@ -204,7 +209,11 @@ export const AWARDS: AwardContent[] = [
     role: "batter",
     conditions: [
       [
-        { stat: "ops", min: 0.93 },
+        { stat: "ops", min: 1.1 },
+        { stat: "pa", min: QUALIFIED_PA },
+      ],
+      [
+        { stat: "avg", min: 0.36 },
         { stat: "pa", min: QUALIFIED_PA },
       ],
     ],

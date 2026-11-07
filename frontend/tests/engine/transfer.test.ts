@@ -97,8 +97,9 @@ describe("이적 제안", () => {
     expect(offeredLeagues(withAwards(young, ["mvp_batter"]))).toEqual(new Set(["KBO"]));
   });
 
-  it("퓨처스 선수에게는 제안이 오지 않는다", () => {
-    expect(offeredLeagues(star({ level: "futures" })).size).toBe(0);
+  it("퓨처스 선수에게는 국내 구단만 제안한다", () => {
+    expect(offeredLeagues(star({ level: "futures" }))).toEqual(new Set(["KBO"]));
+    expect(offeredLeagues(star({ level: "futures", seasonNo: 1 })).size).toBe(0);
   });
 
   it("OVR이 모자라거나 나이가 많으면 같은 리그 제안만 온다", () => {

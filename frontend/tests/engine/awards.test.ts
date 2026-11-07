@@ -10,7 +10,7 @@ function record(change: Partial<SeasonRecord>): SeasonRecord {
     seasonNo: 1,
     year: 2026,
     age: 25,
-    teamCode: "seoul_comets",
+    teamCode: "seoul_twins",
     level: "first_team",
     ovrEnd: 80,
     team: { wins: 80, losses: 64 },
@@ -36,7 +36,7 @@ function awardCodes(season: SeasonRecord, state = veteran()): string[] {
   return computeAwards(season, state).map((award) => award.code);
 }
 
-const greatBatter = { ...emptyBattingLine(), pa: 600, ab: 500, hits: 180, doubles: 30, hr: 35, rbi: 110, bb: 80, sb: 5 };
+const greatBatter = { ...emptyBattingLine(), pa: 600, ab: 500, hits: 180, doubles: 30, hr: 45, rbi: 120, bb: 80, sb: 5 };
 
 describe("수상", () => {
   it("기준을 넘은 타자 타이틀을 준다", () => {
@@ -48,7 +48,7 @@ describe("수상", () => {
   });
 
   it("전반기와 후반기를 더해서 판단한다", () => {
-    const half = { ...emptyBattingLine(), pa: 300, ab: 270, hits: 80, hr: 16 };
+    const half = { ...emptyBattingLine(), pa: 300, ab: 270, hits: 80, hr: 22 };
     expect(awardCodes(record({ batting: { first_half: half, second_half: half } }))).toContain("home_run_king");
   });
 

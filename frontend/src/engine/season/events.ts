@@ -3,8 +3,9 @@ import { EVENT_RULES } from "@/content/tuning";
 import { EngineError } from "../errors";
 import { clamp } from "../match/performance";
 import type { GameState } from "../model/types";
-import { getAttribute } from "../player/attributes";
-import { applyEffect, focusAttribute } from "../progression/effects";
+import type { Attribute } from "../model/values";
+import { getAttribute, hasAttribute } from "../player/attributes";
+import { applyEffect, canImprove, focusAttribute } from "../progression/effects";
 import { chance, weightedPick, type Rng } from "../rng/rng";
 
 // GAME_RULES 6의 시즌 중 이벤트. 경기를 치르다 이벤트가 나오면 답할 때까지 멈춘다.
@@ -20,9 +21,19 @@ function matches(when: EventCondition, state: GameState): boolean {
   });
 }
 
+// 성공해도 아무것도 안 오르는 이벤트는 뽑지 않는다. 예: 주·보조 능력치가 모두 99인 선수의 집중 훈련
+function raisesNothing({ options }: EventContent, { player }: GameState): boolean {
+  return options.some(({ success: { effect } }) => {
+    const raised = Object.entries(effect.attributes ?? {}).filter(([attribute, amount]) => amount > 0 && hasAttribute(player, attribute as Attribute));
+    const targets = raised.map(([attribute]) => attribute as Attribute);
+    if ((effect.focus ?? 0) > 0) targets.push(focusAttribute(player));
+    return targets.length > 0 && !targets.some((attribute) => canImprove(player, attribute));
+  });
+}
+
 function available(state: GameState): EventContent[] {
   const used = state.season.events.map((event) => event.code);
-  return EVENTS.filter((event) => !used.includes(event.code) && matches(event.when, state));
+  return EVENTS.filter((event) => !used.includes(event.code) && matches(event.when, state) && !raisesNothing(event, state));
 }
 
 // 경기가 끝날 때마다 부른다. 이벤트가 뽑히면 pendingEvent에 넣는다

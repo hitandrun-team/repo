@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { GameState } from "@/engine";
 import { INITIAL_STORE, gameReducer, type GameEvent, type GameStore } from "@/store/gameReducer";
 
 function run(events: GameEvent[], start: GameStore = INITIAL_STORE): GameStore {
@@ -211,13 +212,32 @@ describe("게임 화면 상태", () => {
     expect(state.actions).toHaveLength(start.actions.length + 2);
   });
 
+  it("시즌이 바뀌며 1군으로 올라가면 알리고, 닫으면 사라진다", () => {
+    const start = run([
+      { type: "edit", input: { name: "시험선수" } },
+      { type: "create", seed: "promote" },
+    ]);
+    if (!start.game) throw new Error("게임이 없다");
+    const attributes = Object.fromEntries(Object.keys(start.game.player.attributes).map((key) => [key, 75]));
+    const game = {
+      ...start.game,
+      phase: "wrap_up" as const,
+      level: "futures" as const,
+      ovr: 75,
+      player: { ...start.game.player, attributes } as GameState["player"],
+    };
+    const promoted = gameReducer({ ...start, game }, { type: "act", action: { type: "advance" } });
+    expect(promoted.levelChange).toBe("first_team");
+    expect(gameReducer(promoted, { type: "level_change_close" }).levelChange).toBeNull();
+  });
+
   it("이적 제안이 오면 자동 진행이 멈춘다", () => {
     let state = run([
       { type: "edit", input: { name: "시험선수" } },
       { type: "create", seed: "decision" },
     ]);
     if (!state.game) throw new Error("게임이 없다");
-    const pending = { ...state.game, pendingDecision: "transfer" as const, transferOffers: [{ teamCode: "tokyo_blooms", years: 2, salary: 30000 }] };
+    const pending = { ...state.game, pendingDecision: "transfer" as const, transferOffers: [{ teamCode: "tokyo_giants", years: 2, salary: 30000 }] };
     state = gameReducer({ ...state, game: pending }, { type: "auto", stopAt: "decision" });
     expect(state.game).toBe(pending);
   });

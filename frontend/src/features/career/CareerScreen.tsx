@@ -77,18 +77,17 @@ function RetirementSummary({ game }: { game: GameState }) {
   );
 }
 
-// 시즌마다 다시 계약해서 줄이 많으므로 접어 둔다
 export function ContractHistory({ game }: { game: GameState }) {
   return (
-    <details className={styles.card}>
-      <summary className={styles.sectionTitle}>계약 이력 ({game.contracts.length}건)</summary>
+    <section className={styles.card}>
+      <h2 className={styles.sectionTitle}>계약 이력</h2>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
             <tr>
               <th>시즌</th>
               <th>구분</th>
-              <th>구단</th>
+              <th className={styles.cellTeam}>구단</th>
               <th>연봉</th>
             </tr>
           </thead>
@@ -106,7 +105,7 @@ export function ContractHistory({ game }: { game: GameState }) {
           </tbody>
         </table>
       </div>
-    </details>
+    </section>
   );
 }
 

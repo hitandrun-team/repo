@@ -481,12 +481,18 @@
   }
 }
 
-/* 훈련 횟수 고르기 */
+/* 훈련 횟수 고르기. 일반 훈련과 특별 훈련 사이에 옅은 세로선을 둔다 */
 .stepper {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: 13px;
+}
+
+.stepper + .stepper {
+  margin-left: 2px;
+  border-left: 1px solid rgb(127 127 127 / 0.35);
+  padding-left: 8px;
 }
 
 .stepper small {
@@ -523,8 +529,10 @@
   font-size: 13px;
 }
 
-/* 시즌 표의 구단 이름은 줄바꿈하지 않는다 */
-.cellTeam {
+/* 표의 구단 칸은 왼쪽으로 맞추고 줄바꿈하지 않는다 */
+.table th.cellTeam,
+.table td.cellTeam {
+  text-align: left;
   white-space: nowrap;
 }
 

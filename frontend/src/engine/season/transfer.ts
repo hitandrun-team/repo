@@ -42,10 +42,16 @@ function awardCount(draft: GameState): number {
   return draft.history[draft.history.length - 1].awards.length;
 }
 
-// 1군이 아니면 다른 구단이 찾지 않는다. 국내 구단은 정해진 시즌을 채우거나, 상을 받을 만큼 잘해야 움직인다
+// 국내 구단은 정해진 시즌을 채우거나, 상을 받을 만큼 잘해야 움직인다
 function canMove(draft: GameState, league: LeagueCode): boolean {
-  if (draft.level === "futures") return false;
   return league !== "KBO" || draft.seasonNo >= TRANSFER.minSeasons || awardCount(draft) > 0;
+}
+
+// 퓨처스 선수에게 다른 국내 구단이 기회를 준다
+function futuresOffers(draft: GameState, rng: Rng): TransferOffer[] {
+  if (draft.seasonNo < TRANSFER.futuresMinSeasons || !chance(rng, TRANSFER.futuresChance)) return [];
+  const teams = drawTeams(rng, ["KBO"], intBetween(rng, 1, 2), draft.teamCode);
+  return teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
 }
 
 // 상을 많이 받은 시즌일수록 제안이 온다
@@ -78,6 +84,8 @@ export function offerTransfers(draft: GameState, rng: Rng): void {
       const teams = drawTeams(rng, ["KBO"], TRANSFER.returnOffers, draft.teamCode);
       offers = teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
     }
+  } else if (draft.level === "futures") {
+    offers = futuresOffers(draft, rng);
   } else if (canMove(draft, league)) {
     offers = moveOffers(draft, league, rng);
   }

@@ -12,7 +12,9 @@ import {
   type Action,
   type GameState,
 } from "@/engine";
-import { applyEffect } from "@/engine/progression/effects";
+import { applyEffect, focusAttribute } from "@/engine/progression/effects";
+import { createRng } from "@/engine/rng/rng";
+import { rollEvent } from "@/engine/season/events";
 import { BATTER, STARTER, answerEvents, playCareer, playToWrapUp } from "./helpers";
 
 // 첫 이벤트에서 멈춘 상태
@@ -111,6 +113,47 @@ describe("성공 확률", () => {
 
   it("확률이 없는 선택지는 항상 성공한다", () => {
     expect(eventChance({ label: "시험", success: { text: "", effect: {} } }, withMorale(50))).toBe(1);
+  });
+});
+
+describe("더 오를 수 없는 능력치", () => {
+  const maxed = (change: (attributes: Record<string, number>) => void): GameState => {
+    const state = createGame("maxed", BATTER);
+    const attributes = { ...state.player.attributes };
+    change(attributes);
+    return { ...state, player: { ...state.player, attributes, potentialCap: 99 } as GameState["player"], age: 25, level: "first_team" };
+  };
+  const rolled = (state: GameState) => {
+    const codes = new Set<string>();
+    for (let seed = 1; seed < 800; seed++) {
+      const draft = structuredClone(state);
+      rollEvent(draft, 50, createRng(seed));
+      if (draft.pendingEvent) codes.add(draft.pendingEvent.code);
+    }
+    return codes;
+  };
+
+  it("주 능력치가 99면 보조 능력치가 대신 오른다", () => {
+    const state = maxed((attributes) => (attributes.contact = 99));
+    expect(focusAttribute(state.player)).toBe("plate_discipline");
+    expect(rolled(state)).toContain("night_practice");
+  });
+
+  it("주·보조 능력치가 모두 99면 그 능력치를 올리는 이벤트가 뜨지 않는다", () => {
+    const state = maxed((attributes) => {
+      attributes.contact = 99;
+      attributes.plate_discipline = 99;
+    });
+    const codes = rolled(state);
+    expect(codes).not.toContain("night_practice");
+    expect(codes).not.toContain("extra_batting");
+    expect(codes.size).toBeGreaterThan(0);
+  });
+
+  it("최대 OVR에 닿으면 능력치를 올리는 이벤트가 뜨지 않는다", () => {
+    const state = createGame("capped", BATTER);
+    const capped = { ...state, age: 25, player: { ...state.player, potentialCap: 40 } };
+    expect(rolled(capped)).not.toContain("night_practice");
   });
 });
 

@@ -1,7 +1,7 @@
 // 선수의 자세와 동작 시간표. 오른손잡이가 오른쪽을 보는 자세가 기준이고, 왼손잡이는 그림을 좌우로 뒤집는다.
 // 좌표는 104×152 칸 기준이고 땅은 y = 146이다.
 
-import type { BatterGear, Delivery, PitcherGear, PlayerType, Stance } from "@/engine";
+import type { BatterGear, Delivery, PitcherGear, PlayerType } from "@/engine";
 import type { Point } from "./pixels";
 
 export type Pose = {
@@ -281,18 +281,6 @@ const BAT_FOLLOW: Pose = {
   batAngle: -520,
 };
 
-// 스탠스는 앞발 위치를 바꾼다. 오픈은 앞발을 바깥으로 빼고, 클로즈드는 안쪽으로 내디딘다
-const STANCE_SHIFT: Record<Stance, number> = { open: 7, square: 0, closed: -7 };
-
-function withStance(pose: Pose, stance: Stance): Pose {
-  const shift = STANCE_SHIFT[stance];
-  return {
-    ...pose,
-    leadFoot: [pose.leadFoot[0] + shift, pose.leadFoot[1]],
-    leadKnee: [pose.leadKnee[0] + shift * 0.6, pose.leadKnee[1]],
-  };
-}
-
 export type Motion = { keys: Key[]; duration: number; impact: number };
 
 function pitchMotion({ delivery }: PitcherGear): Motion {
@@ -310,19 +298,18 @@ function pitchMotion({ delivery }: PitcherGear): Motion {
   };
 }
 
-function swingMotion({ stance }: BatterGear): Motion {
-  const shifted = (pose: Pose) => withStance(pose, stance);
+function swingMotion(): Motion {
   return {
     keys: [
-      { frame: 0, pose: shifted(BAT_READY) },
-      { frame: 5, pose: shifted(BAT_LOAD) },
+      { frame: 0, pose: BAT_READY },
+      { frame: 5, pose: BAT_LOAD },
       { frame: 8, pose: BAT_STRIDE },
       { frame: 9, pose: BAT_LAG },
       { frame: 10, pose: BAT_CONTACT },
       { frame: 12, pose: BAT_FOLLOW },
       { frame: 17, pose: BAT_FOLLOW },
       // -478도는 -118도와 같은 방향이다
-      { frame: 24, pose: { ...shifted(BAT_READY), batAngle: -478 } },
+      { frame: 24, pose: { ...BAT_READY, batAngle: -478 } },
     ],
     duration: 24 / FPS,
     impact: 10 / FPS,
@@ -330,7 +317,7 @@ function swingMotion({ stance }: BatterGear): Motion {
 }
 
 export function motionFor(playerType: PlayerType, gear: BatterGear | PitcherGear): Motion {
-  return playerType === "batter" ? swingMotion(gear as BatterGear) : pitchMotion(gear as PitcherGear);
+  return playerType === "batter" ? swingMotion() : pitchMotion(gear as PitcherGear);
 }
 
 function mix(a: number, b: number, t: number): number {

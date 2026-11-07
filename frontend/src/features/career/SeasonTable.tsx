@@ -153,7 +153,7 @@ export function SeasonTable({ game }: { game: GameState }) {
             <tr>
               <th>시즌</th>
               <th>나이</th>
-              <th>구단</th>
+              <th className={styles.cellTeam}>구단</th>
               <th>소속</th>
               <th>OVR</th>
               <th>팀</th>

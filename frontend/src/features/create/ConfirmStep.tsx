@@ -4,7 +4,6 @@ import {
   DELIVERY_LABELS,
   GLOVES,
   HAIR_STYLES,
-  STANCE_LABELS,
   UNIFORMS,
 } from "@/content/appearance";
 import {
@@ -31,7 +30,7 @@ export function ConfirmStep({ input }: { input: CreationInput }) {
     ["유니폼", UNIFORMS[look.uniform].label],
     ["외형", `${HAIR_STYLES[look.hair].label} · ${BODIES[look.body].label}`],
     isBatter
-      ? ["타격", `${STANCE_LABELS[gear.batter.stance]} · ${BATS[gear.batter.bat].label}`]
+      ? ["배트", BATS[gear.batter.bat].label]
       : ["투구", `${DELIVERY_LABELS[gear.pitcher.delivery]} · ${GLOVES[gear.pitcher.glove].label}`],
   ];
 

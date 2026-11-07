@@ -28,7 +28,6 @@ import {
   PLAYER_TYPES,
   POTENTIAL_GRADES,
   RETIRE_REASONS,
-  STANCES,
   THROWING_HANDS,
   type Action,
   type BattingLine,
@@ -184,7 +183,7 @@ const look = z.object({
   number: choice(100),
 });
 
-const batterGear = z.object({ stance: z.enum(STANCES), bat: choice(BATS.length) });
+const batterGear = z.object({ bat: choice(BATS.length) });
 const pitcherGear = z.object({ delivery: z.enum(DELIVERIES), glove: choice(GLOVES.length) });
 
 const playerCommon = {

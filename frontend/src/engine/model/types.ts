@@ -17,7 +17,6 @@ import type {
   PotentialGrade,
   RetireReason,
   Split,
-  Stance,
   StatusKey,
   ThrowingHand,
 } from "./values";
@@ -34,7 +33,7 @@ export type Look = {
   number: number;
 };
 
-export type BatterGear = { stance: Stance; bat: number };
+export type BatterGear = { bat: number };
 export type PitcherGear = { delivery: Delivery; glove: number };
 
 // 선수 생성 화면에서 사용자가 고르는 값 (GAME_RULES 3.1)

@@ -41,6 +41,8 @@ export type AvatarSpec = {
   gear: BatterGear | PitcherGear;
   // 왼손잡이(좌투, 좌타)는 그림을 뒤집는다
   left: boolean;
+  // 모자를 벗은 머리로 그린다. 헤어 고르는 칸에서 쓴다
+  bareHead?: boolean;
 };
 
 type Colors = [number, number, number];
@@ -165,21 +167,24 @@ const EYES = [
     near: ["....", "KKKK", "WKGK", "WDDK", ".TT."],
     far: ["...", "KKK", "KGW", "DDW", "TT."],
   },
-  // 매서운 눈: 눈꺼풀이 코 쪽으로 비스듬히 내려오고 눈이 가늘다
+  // 집중하는 눈: 눈을 살짝 좁히고 앞을 똑바로 본다
   {
-    near: ["....", "KK..", "WKKK", ".WDK", "...."],
-    far: ["...", "..K", "KKK", "KDW", "..."],
+    near: ["....", "KKKK", "WWDK", "WWTK", "...."],
+    far: ["...", "KKK", "DKW", "TKW", "..."],
   },
 ];
 
 function hairBack(q: Pixels, x: number, y: number, brim: number, style: number, c: number): void {
   poly(q, [[x - 25, brim], [x - 8, brim], [x - 10, y + 9], [x - 15, y + 12], [x - 20, y + 9], [x - 25, y + 3], [x - 26, y - 3]], c);
   if (style === 1) {
-    poly(q, [[x - 22, y - 6], [x - 33, y - 8], [x - 26, y - 2], [x - 34, y + 2], [x - 26, y + 5], [x - 31, y + 11], [x - 18, y + 9]], c);
+    // 뻗친 머리: 뒤로 크게 뻗는다
+    poly(q, [[x - 20, y - 12], [x - 40, y - 14], [x - 28, y - 5], [x - 42, y + 1], [x - 28, y + 5], [x - 38, y + 14], [x - 18, y + 10]], c);
   } else if (style === 2) {
-    [[-26, -5], [-29, 1], [-26, 7], [-20, 11], [-13, 13]].forEach(([dx, dy]) => disc(q, x + dx, y + dy, 4.5, c));
+    // 곱슬머리: 동그란 덩어리가 뒤와 아래로 풍성하게 나온다
+    [[-28, -9], [-33, -1], [-32, 8], [-25, 14], [-16, 17], [-7, 18]].forEach(([dx, dy]) => disc(q, x + dx, y + dy, 7, c));
   } else if (style === 3) {
-    poly(q, [[x - 26, brim], [x - 8, brim], [x - 8, y + 26], [x - 18, y + 28], [x - 27, y + 20]], c);
+    // 긴 머리: 어깨 아래까지 내려온다
+    poly(q, [[x - 28, brim], [x - 8, brim], [x - 6, y + 36], [x - 16, y + 40], [x - 30, y + 30]], c);
   }
 }
 
@@ -196,8 +201,21 @@ function hairFront(q: Pixels, x: number, y: number, brim: number, style: number,
   poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], ...tips], c);
 }
 
+// 모자를 벗었을 때 보이는 정수리. brim은 모자 챙이 오는 높이다
+function hairTop(q: Pixels, x: number, brim: number, style: number, c: number): void {
+  ellipse(q, x, brim, 26, 19, c);
+  rect(q, 0, brim + 3, q.width * q.unit, 80, 0);
+  if (style === 1) {
+    poly(q, [[x - 26, brim], [x - 30, brim - 20], [x - 16, brim - 15], [x - 13, brim - 30], [x - 3, brim - 18], [x + 5, brim - 32], [x + 11, brim - 18], [x + 21, brim - 27], [x + 21, brim - 12], [x + 32, brim - 12], [x + 26, brim]], c);
+  } else if (style === 2) {
+    [[-24, -6], [-20, -15], [-11, -21], [0, -23], [11, -21], [20, -15], [24, -6]].forEach(([dx, dy]) => disc(q, x + dx, brim + dy, 7, c));
+  } else if (style === 3) {
+    poly(q, [[x - 27, brim], [x - 21, brim - 15], [x, brim - 21], [x + 21, brim - 15], [x + 27, brim], [x + 27, brim + 3], [x - 27, brim + 3]], c);
+  }
+}
+
 // 머리. (x, y)는 얼굴 가운데다. 투수와 타자가 같은 머리를 쓴다
-function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet: boolean): void {
+function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet: boolean, bare: boolean): void {
   const { skin, skinLine, hair, cap } = p;
   const brim = y - 12;
   const f = board.figure;
@@ -228,6 +246,11 @@ function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet
 
   // 앞머리: 모자 아래로 내려오고 사이로 이마가 보인다
   board.part(hair, (q, c) => hairFront(q, x, y - 2, brim, look.hair, c), 2, 1);
+
+  if (bare) {
+    board.part(hair, (q, c) => hairTop(q, x, brim, look.hair, c), 2, 1);
+    return;
+  }
 
   if (helmet) {
     board.part(cap, (q, c) => {
@@ -471,7 +494,7 @@ function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose
   torso(board, p, chest, hip, width);
   if (raw.leadInFront && raw.leadFoot[1] < GROUND) leadLeg();
 
-  head(board, p, look, headAt[0], headAt[1], isBatter);
+  head(board, p, look, headAt[0], headAt[1], isBatter, spec.bareHead === true);
   collar(figure, p, headAt[0], headAt[1]);
 
   if (isBatter) {
