@@ -1,13 +1,25 @@
 from pydantic import BaseModel
 
 
-class OAuthCallbackRequest(BaseModel):
-    provider: str
+class GoogleOAuthLoginRequest(BaseModel):
     code: str
 
 
-class TokenResponse(BaseModel):
+class LoginResponse(BaseModel):
     access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    user_id: int
+    nickname: str
+
+
+class ReissueRequest(BaseModel):
+    refresh_token: str
+
+
+class ReissueResponse(BaseModel):
+    access_token: str
+    refresh_token: str
     token_type: str = "bearer"
 
 
