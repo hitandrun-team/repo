@@ -174,29 +174,37 @@ const EYES = [
   },
 ];
 
+// 뒤통수와 뒷머리. 모자를 써도 귀 뒤로 보이는 부분이라 머리 모양의 차이가 여기서 드러난다
 function hairBack(q: Pixels, x: number, y: number, brim: number, style: number, c: number): void {
-  poly(q, [[x - 25, brim], [x - 8, brim], [x - 10, y + 9], [x - 15, y + 12], [x - 20, y + 9], [x - 25, y + 3], [x - 26, y - 3]], c);
   if (style === 1) {
-    // 뻗친 머리: 뒤로 크게 뻗는다
-    poly(q, [[x - 20, y - 12], [x - 40, y - 14], [x - 28, y - 5], [x - 42, y + 1], [x - 28, y + 5], [x - 38, y + 14], [x - 18, y + 10]], c);
-  } else if (style === 2) {
-    // 곱슬머리: 동그란 덩어리가 뒤와 아래로 풍성하게 나온다
-    [[-28, -9], [-33, -1], [-32, 8], [-25, 14], [-16, 17], [-7, 18]].forEach(([dx, dy]) => disc(q, x + dx, y + dy, 7, c));
+    // 투블럭: 옆과 뒤를 짧게 친다
+    poly(q, [[x - 25, brim], [x - 9, brim], [x - 10, y + 1], [x - 17, y + 3], [x - 23, y - 1], [x - 26, y - 6]], c);
+    return;
+  }
+  poly(q, [[x - 25, brim], [x - 8, brim], [x - 10, y + 9], [x - 15, y + 12], [x - 20, y + 9], [x - 25, y + 3], [x - 26, y - 3]], c);
+  if (style === 2) {
+    // 웨이브: 목덜미에서 안쪽으로 말린다
+    poly(q, [[x - 26, y - 6], [x - 31, y + 2], [x - 28, y + 9], [x - 31, y + 15], [x - 24, y + 21], [x - 14, y + 19], [x - 9, y + 13], [x - 15, y + 12], [x - 20, y + 13], [x - 21, y + 7]], c);
   } else if (style === 3) {
-    // 긴 머리: 어깨 아래까지 내려온다
-    poly(q, [[x - 28, brim], [x - 8, brim], [x - 6, y + 36], [x - 16, y + 40], [x - 30, y + 30]], c);
+    // 장발: 어깨까지 내려와 끝이 살짝 바깥으로 뻗친다
+    poly(q, [[x - 27, y - 10], [x - 10, y - 2], [x - 8, y + 18], [x - 13, y + 29], [x - 22, y + 33], [x - 35, y + 35], [x - 29, y + 26], [x - 29, y + 10]], c);
   }
 }
 
 function hairFront(q: Pixels, x: number, y: number, brim: number, style: number, c: number): void {
   if (style === 2) {
-    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 6], [x - 22, y - 6]], c);
-    [[-20, -4], [-13, -5], [-6, -6], [1, -6], [8, -6], [15, -6], [21, -4]].forEach(([dx, dy]) => disc(q, x + dx, y + dy, 3.6, c));
+    // 웨이브: 앞머리가 물결처럼 내려온다
+    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 4], [x + 18, y - 1], [x + 12, y - 6], [x + 5, y - 2], [x - 1, y - 7], [x - 8, y - 3], [x - 14, y - 7], [x - 20, y - 2], [x - 24, y - 4]], c);
+    return;
+  }
+  if (style === 3) {
+    // 장발: 앞머리를 옆으로 넘긴다
+    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 3], [x + 17, y - 8], [x + 6, y - 9], [x - 8, y - 6], [x - 18, y + 1], [x - 24, y + 1]], c);
     return;
   }
   const tips: Point[] =
     style === 1
-      ? [[x + 24, y - 3], [x + 24, y + 4], [x + 21, y - 4], [x + 18, y + 1], [x + 15, y - 8], [x + 11, y - 1], [x + 8, y - 8], [x + 4, y], [x + 1, y - 8], [x - 3, y + 1], [x - 7, y - 8], [x - 11, y + 4], [x - 14, y - 6], [x - 20, y + 3]]
+      ? [[x + 25, y - 7], [x + 18, y - 8], [x + 12, y - 7], [x + 5, y - 8], [x - 2, y - 7], [x - 9, y - 8], [x - 16, y - 7], [x - 24, y - 7]]
       : [[x + 24, y - 3], [x + 23, y + 3], [x + 21, y - 3], [x + 18, y - 3], [x + 15, y - 8], [x + 11, y - 3], [x + 8, y - 7], [x + 4, y - 3], [x + 1, y - 8], [x - 3, y - 2], [x - 7, y - 7], [x - 11, y + 2], [x - 14, y - 6], [x - 20, y + 1]];
   poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], ...tips], c);
 }
@@ -206,11 +214,14 @@ function hairTop(q: Pixels, x: number, brim: number, style: number, c: number): 
   ellipse(q, x, brim, 26, 19, c);
   rect(q, 0, brim + 3, q.width * q.unit, 80, 0);
   if (style === 1) {
-    poly(q, [[x - 26, brim], [x - 30, brim - 20], [x - 16, brim - 15], [x - 13, brim - 30], [x - 3, brim - 18], [x + 5, brim - 32], [x + 11, brim - 18], [x + 21, brim - 27], [x + 21, brim - 12], [x + 32, brim - 12], [x + 26, brim]], c);
+    // 투블럭: 윗머리를 세워 앞으로 올린다
+    poly(q, [[x - 22, brim + 2], [x - 24, brim - 12], [x - 15, brim - 22], [x + 6, brim - 27], [x + 23, brim - 24], [x + 29, brim - 13], [x + 24, brim + 2]], c);
   } else if (style === 2) {
-    [[-24, -6], [-20, -15], [-11, -21], [0, -23], [11, -21], [20, -15], [24, -6]].forEach(([dx, dy]) => disc(q, x + dx, brim + dy, 7, c));
+    // 웨이브: 정수리가 부드럽게 물결친다
+    poly(q, [[x - 27, brim + 2], [x - 29, brim - 9], [x - 23, brim - 14], [x - 20, brim - 21], [x - 11, brim - 20], [x - 5, brim - 25], [x + 5, brim - 21], [x + 13, brim - 24], [x + 20, brim - 17], [x + 27, brim - 13], [x + 28, brim + 2]], c);
   } else if (style === 3) {
-    poly(q, [[x - 27, brim], [x - 21, brim - 15], [x, brim - 21], [x + 21, brim - 15], [x + 27, brim], [x + 27, brim + 3], [x - 27, brim + 3]], c);
+    // 장발: 가르마를 타고 양옆으로 내린다
+    poly(q, [[x - 27, brim + 2], [x - 25, brim - 12], [x - 14, brim - 20], [x + 2, brim - 21], [x + 18, brim - 18], [x + 27, brim - 8], [x + 27, brim + 2]], c);
   }
 }
 

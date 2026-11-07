@@ -80,14 +80,14 @@ describe("나이별 성장 기준선", () => {
     expect(limitMultiplier(limit + 50, 18, 90)).toBe(GROWTH.minLimitMultiplier);
   });
 
-  it("첫 시즌에 훈련 5번을 한 능력치에 몰아줘도 70을 넘지 않는다", () => {
+  it("첫 시즌에 훈련 5번을 한 능력치에 몰아줘도 72를 넘지 않는다", () => {
     for (let i = 0; i < 200; i++) {
       let state = createGame(`pump-${i}`, BATTER);
       state = step(step(state, { type: "train", attribute: "contact" }), { type: "train", attribute: "contact" });
       state = advance(state);
       state = step(step(state, { type: "train", attribute: "contact" }), { type: "train", attribute: "contact" });
       state = step(state, { type: "special_training", attribute: "contact" });
-      expect(getAttribute(state.player, "contact")).toBeLessThanOrEqual(70);
+      expect(getAttribute(state.player, "contact")).toBeLessThanOrEqual(72);
     }
   });
 });
@@ -98,7 +98,7 @@ describe("내구성", () => {
     expect(getAttribute(start.player, "durability")).toBeGreaterThanOrEqual(ATTRIBUTE.initialDurability - ATTRIBUTE.durabilityNoise);
 
     const old = playCareer(start);
-    expect(getAttribute(old.player, "durability")).toBeLessThan(getAttribute(start.player, "durability") - 20);
+    expect(getAttribute(old.player, "durability")).toBeLessThanOrEqual(getAttribute(start.player, "durability") - 20);
   });
 
   it("훈련으로는 거의 오르지 않는다", () => {

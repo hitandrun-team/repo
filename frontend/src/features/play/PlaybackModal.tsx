@@ -9,6 +9,7 @@ import { LEVEL_LABELS, POSTSEASON_STAGE_LABELS, SPLIT_LABELS } from "@/content/l
 import {
   GAMES_PER_HALF,
   eventChance,
+  postseasonCut,
   rankStatus,
   sumBattingLines,
   sumPitchingLines,
@@ -73,7 +74,7 @@ type RankRowProps = { status: RankStatus; team: TeamRecord; game: GameState; inP
 
 // 팀 순위와 가을야구 경쟁 상황
 function RankRow({ status, team, game, inPostseason, series }: RankRowProps) {
-  const tone = rankTone(status.rank, game.level);
+  const tone = rankTone(status.rank, game.level, postseasonCut(game.teamCode));
   const started = team.wins + team.losses > 0;
   const tag = status.rank === 1 ? "선두" : tone ? "가을야구권" : null;
 

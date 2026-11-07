@@ -8,7 +8,9 @@ import {
   START_AGE,
   type CreationInput,
 } from "@/engine";
+import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
+import { SCHOOLS } from "@/content/teams";
 import create from "./create.module.css";
 
 type Props = { input: CreationInput; onChange: (change: Partial<CreationInput>) => void };
@@ -21,7 +23,7 @@ export function BasicInfoStep({ input, onChange }: Props) {
 
   return (
     <>
-      <p className={styles.hint}>만 {START_AGE}세 고졸 신인으로 시작해요. 출신 학교와 잠재력은 무작위로 정해져요.</p>
+      <p className={styles.hint}>만 {START_AGE}세 고졸 신인으로 시작해요. 잠재력은 무작위로 정해져요.</p>
 
       <label className={styles.field}>
         <span>이름</span>
@@ -32,6 +34,23 @@ export function BasicInfoStep({ input, onChange }: Props) {
           onChange={(event) => onChange({ name: event.target.value })}
         />
       </label>
+
+      <fieldset className={create.group}>
+        <legend>출신 고등학교</legend>
+        <div className={create.schools}>
+          {SCHOOLS.map((school) => (
+            <button
+              key={school.code}
+              type="button"
+              className={input.school === school.code ? styles.segmentActive : undefined}
+              aria-pressed={input.school === school.code}
+              onClick={() => onChange({ school: school.code })}
+            >
+              <TeamName code={school.code} />
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
       <fieldset className={create.group}>
         <legend>{isBatter ? "포지션" : "보직"}</legend>

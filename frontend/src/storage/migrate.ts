@@ -4,7 +4,7 @@ import { DEFAULT_BATTER_GEAR, DEFAULT_GEAR, DEFAULT_LOOK, DEFAULT_PITCHER_GEAR }
 import { PRO_TEAMS } from "@/content/teams";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -159,13 +159,6 @@ const RENAMED_TEAMS: Record<string, string> = {
   sanfrancisco_fogs: "bay_giants",
 };
 
-function withNewTeamCodes(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(withNewTeamCodes);
-  if (typeof value === "string") return RENAMED_TEAMS[value] ?? value;
-  if (typeof value !== "object" || value === null) return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withNewTeamCodes(item)]));
-}
-
 type BatterGearV7 = { stance?: unknown; bat?: number };
 type SaveV7 = {
   createdWith?: { gear?: { batter?: BatterGearV7 } };
@@ -182,10 +175,45 @@ function migrateV7(raw: SaveV7): unknown {
     ...raw,
     saveVersion: 8,
     createdWith: { ...createdWith, gear: { ...createdWith.gear, batter: withoutStance(createdWith.gear.batter) } },
-    state: withNewTeamCodes({
-      ...state,
-      player: isBatter ? { ...state.player, gear: withoutStance(state.player.gear as BatterGearV7) } : state.player,
-    }),
+    state: renamed(
+      { ...state, player: isBatter ? { ...state.player, gear: withoutStance(state.player.gear as BatterGearV7) } : state.player },
+      RENAMED_TEAMS,
+    ),
+  };
+}
+
+// v9에서 고등학교를 고르게 됐고, 학교와 미국 구단 일부가 바뀌었다
+const RENAMED_IN_V9: Record<string, string> = {
+  georgia_braves: "ontario_bluejays",
+  california_padres: "puget_mariners",
+  hanbit_hs: "duksu_hs",
+  cheongsol_hs: "jangchung_hs",
+  saesol_hs: "yusin_hs",
+  pureun_hs: "bukil_hs",
+  daon_hs: "gwangju_il_hs",
+  haeoreum_hs: "kyungnam_hs",
+  garam_hs: "busan_hs",
+  neulbom_hs: "daegu_hs",
+};
+
+function renamed(value: unknown, names: Record<string, string>): unknown {
+  if (Array.isArray(value)) return value.map((item) => renamed(item, names));
+  if (typeof value === "string") return names[value] ?? value;
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, renamed(item, names)]));
+}
+
+type SaveV8 = { createdWith?: object; state?: { player?: { school?: string } } };
+
+function migrateV8(raw: SaveV8): unknown {
+  const { state, createdWith } = raw;
+  const school = state?.player?.school;
+  if (!state || !createdWith || !school) return raw;
+  return {
+    ...raw,
+    saveVersion: 9,
+    createdWith: { ...createdWith, school: RENAMED_IN_V9[school] ?? school },
+    state: renamed(state, RENAMED_IN_V9),
   };
 }
 
@@ -203,5 +231,6 @@ export function migrateSave(raw: unknown): MigrateResult {
   const v5 = version <= 4 ? migrateV4(v4 as SaveV4) : v4;
   const v6 = version <= 5 ? migrateV5(v5 as SaveV5) : v5;
   const v7 = version <= 6 ? migrateV6(v6 as SaveV6) : v6;
-  return { ok: true, value: version <= 7 ? migrateV7(v7 as SaveV7) : v7 };
+  const v8 = version <= 7 ? migrateV7(v7 as SaveV7) : v7;
+  return { ok: true, value: version <= 8 ? migrateV8(v8 as SaveV8) : v8 };
 }

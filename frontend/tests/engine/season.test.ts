@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { USA_TEAMS, conferenceOf } from "@/content/teams";
 import { POSTSEASON } from "@/content/tuning";
 import {
   GAMES_PER_HALF,
-  POSTSEASON_STAGES,
   createGame,
   postseasonResult,
   seriesWinner,
   sumBattingLines,
   sumPitchingLines,
   type BattingLine,
+  type GameState,
   type SeasonRecord,
 } from "@/engine";
 import { era, regularBatting, avg } from "@/lib/stats";
-import { BATTER, RELIEVER, STARTER, healthySeason, playCareer, playToWrapUp, postseasonGames } from "./helpers";
+import { BATTER, RELIEVER, STARTER, fixedFirstTeamPlayer, healthySeason, playCareer, playToWrapUp, postseasonGames } from "./helpers";
 
 function expectValidBatting(line: BattingLine) {
   expect(line.ab).toBeLessThanOrEqual(line.pa);
@@ -92,7 +93,7 @@ describe("포스트시즌 대진", () => {
   const mineIn = (season: SeasonRecord) => season.bracket.filter((series) => series.high === season.teamCode || series.low === season.teamCode);
 
   it("가을야구에 나가면 4단계 대진이 모두 남고, 못 나가면 비어 있다", () => {
-    for (const season of played) expect(season.bracket.map((series) => series.stage)).toEqual(POSTSEASON_STAGES);
+    for (const season of played) expect(season.bracket.map((series) => series.stage)).toEqual(POSTSEASON.rounds.map((round) => round.stage));
     expect(seasons.filter((season) => !season.postseason).every((season) => season.bracket.length === 0)).toBe(true);
   });
 
@@ -130,5 +131,53 @@ describe("포스트시즌 대진", () => {
     const rate = played.filter((season) => season.champion).length / played.length;
     expect(rate).toBeGreaterThan(0.1);
     expect(rate).toBeLessThan(0.5);
+  });
+});
+
+describe("미국 리그 포스트시즌", () => {
+  const americanStar = (i: number): GameState => {
+    const base = fixedFirstTeamPlayer(BATTER, `mlb-${i}`, 90);
+    const teamCode = USA_TEAMS[0].code;
+    return {
+      ...base,
+      teamCode,
+      contracts: [{ ...base.contracts[0], teamCode }],
+      season: { ...base.season, standings: USA_TEAMS.map((team) => ({ teamCode: team.code, wins: 0, losses: 0, strength: 0 })) },
+    };
+  };
+  const seasons = Array.from({ length: 40 }, (_, i) => playToWrapUp(americanStar(i)).history[0]);
+  const played = seasons.filter((season) => season.postseason);
+
+  it("순위는 소속 리그 안에서 매기고, 3위까지 가을야구에 나간다", () => {
+    expect(seasons.every((season) => (season.rank ?? 9) <= 5)).toBe(true);
+    for (const season of seasons) expect(season.postseason).toBe((season.rank ?? 9) <= POSTSEASON.conferenceTeams);
+    expect(played.length).toBeGreaterThan(0);
+  });
+
+  it("두 리그가 따로 올라와 월드시리즈에서 만난다", () => {
+    for (const { bracket } of played) {
+      expect(bracket.map((series) => series.stage)).toEqual(["division_series", "division_series", "league_series", "league_series", "world_series"]);
+      const [alDivision, nlDivision, alLeague, nlLeague, world] = bracket;
+      expect(conferenceOf(alDivision.high)).toBe(conferenceOf(alDivision.low));
+      expect(conferenceOf(nlDivision.high)).toBe(conferenceOf(nlDivision.low));
+      expect(alLeague.low).toBe(seriesWinner(alDivision));
+      expect(nlLeague.low).toBe(seriesWinner(nlDivision));
+      expect(new Set([world.high, world.low])).toEqual(new Set([seriesWinner(alLeague), seriesWinner(nlLeague)]));
+      expect(conferenceOf(world.high)).not.toBe(conferenceOf(world.low));
+    }
+  });
+
+  it("월드시리즈를 이겨야 우승이다", () => {
+    for (const season of played) {
+      const world = season.bracket[season.bracket.length - 1];
+      expect(season.champion).toBe(seriesWinner(world) === season.teamCode);
+    }
+  });
+
+  it("리그 1위는 챔피언십시리즈부터 시작한다", () => {
+    const leader = played.find((season) => season.rank === 1);
+    if (!leader) throw new Error("1위 시즌을 찾지 못했다");
+    const mine = leader.bracket.filter((series) => series.high === leader.teamCode || series.low === leader.teamCode);
+    expect(mine[0].stage).toBe("league_series");
   });
 });

@@ -16,9 +16,9 @@ function makeOffer(draft: GameState, rng: Rng, teamCode: string, minYears: numbe
   return { teamCode, years: intBetween(rng, minYears, maxYears), salary: Math.round((base * percent) / 10000) * 100 };
 }
 
-// 겹치지 않게 구단을 뽑는다. 지금 구단은 뺀다
-function drawTeams(rng: Rng, leagues: LeagueCode[], count: number, current: string): string[] {
-  const pool = leagues.flatMap((league) => LEAGUE_TEAMS[league].map((team) => team.code)).filter((team) => team !== current);
+// 겹치지 않게 구단을 뽑는다. except에 든 구단은 뺀다
+function drawTeams(rng: Rng, leagues: LeagueCode[], count: number, except: string[]): string[] {
+  const pool = leagues.flatMap((league) => LEAGUE_TEAMS[league].map((team) => team.code)).filter((team) => !except.includes(team));
   const teams: string[] = [];
   for (let i = 0; i < count; i++) {
     const team = pick(rng, pool);
@@ -28,10 +28,11 @@ function drawTeams(rng: Rng, leagues: LeagueCode[], count: number, current: stri
   return teams;
 }
 
-// 이 선수를 원하는 윗 리그. 제안이 올 만한 때가 아니면 빈 목록이다
-function reachableLeagues(draft: GameState, league: LeagueCode): LeagueCode[] {
+// 이 선수를 원하는 윗 리그. 상을 받은 시즌에는 OVR 기준을 낮춰 준다. 제안이 올 만한 때가 아니면 빈 목록이다
+function reachableLeagues(draft: GameState, league: LeagueCode, awards: number): LeagueCode[] {
   if (draft.age > TRANSFER.maxAge) return [];
-  return LEAGUE_RULES[league].next.filter((next) => draft.ovr >= LEAGUE_RULES[next].offerOvr);
+  const rating = draft.ovr + Math.min(awards, 3) * TRANSFER.awardOvrBonus;
+  return LEAGUE_RULES[league].next.filter((next) => rating >= LEAGUE_RULES[next].offerOvr);
 }
 
 function wantsReturn(draft: GameState, league: LeagueCode): boolean {
@@ -50,7 +51,7 @@ function canMove(draft: GameState, league: LeagueCode): boolean {
 // 퓨처스 선수에게 다른 국내 구단이 기회를 준다
 function futuresOffers(draft: GameState, rng: Rng): TransferOffer[] {
   if (draft.seasonNo < TRANSFER.futuresMinSeasons || !chance(rng, TRANSFER.futuresChance)) return [];
-  const teams = drawTeams(rng, ["KBO"], intBetween(rng, 1, 2), draft.teamCode);
+  const teams = drawTeams(rng, ["KBO"], intBetween(rng, 1, 2), [draft.teamCode]);
   return teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
 }
 
@@ -63,13 +64,15 @@ function moveOffers(draft: GameState, league: LeagueCode, rng: Rng): TransferOff
   const awards = awardCount(draft);
   const teams: string[] = [];
 
-  const leagues = reachableLeagues(draft, league);
+  const leagues = reachableLeagues(draft, league, awards);
   if (leagues.length > 0 && chance(rng, offerChance(TRANSFER.baseChance, TRANSFER.awardChance, awards))) {
-    teams.push(...drawTeams(rng, leagues, intBetween(rng, 1, TRANSFER.maxOffers), draft.teamCode));
+    // 닿을 수 있는 가장 윗 리그의 제안은 꼭 하나 넣는다. 일본을 거치지 않고 바로 미국으로 갈 수 있다
+    teams.push(...drawTeams(rng, [leagues[leagues.length - 1]], 1, [draft.teamCode]));
+    teams.push(...drawTeams(rng, leagues, intBetween(rng, 0, TRANSFER.maxOffers - 1), [draft.teamCode, ...teams]));
   }
   const room = TRANSFER.maxOffers - teams.length;
   if (room > 0 && chance(rng, offerChance(TRANSFER.sameLeagueChance, TRANSFER.sameLeagueAwardChance, awards))) {
-    teams.push(...drawTeams(rng, [league], intBetween(rng, 1, room), draft.teamCode));
+    teams.push(...drawTeams(rng, [league], intBetween(rng, 1, room), [draft.teamCode]));
   }
   return teams.map((team) => makeOffer(draft, rng, team, TRANSFER.minYears, TRANSFER.maxYears));
 }
@@ -81,7 +84,7 @@ export function offerTransfers(draft: GameState, rng: Rng): void {
 
   if (wantsReturn(draft, league)) {
     if (chance(rng, TRANSFER.returnChance)) {
-      const teams = drawTeams(rng, ["KBO"], TRANSFER.returnOffers, draft.teamCode);
+      const teams = drawTeams(rng, ["KBO"], TRANSFER.returnOffers, [draft.teamCode]);
       offers = teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
     }
   } else if (draft.level === "futures") {

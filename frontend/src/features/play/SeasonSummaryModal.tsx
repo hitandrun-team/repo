@@ -6,7 +6,7 @@ import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
 import { LEVEL_LABELS } from "@/content/labels";
 import { TeamName } from "@/components/TeamName";
-import type { GameState } from "@/engine";
+import { postseasonCut, type GameState } from "@/engine";
 import { battingTones, pitchingTones, rankTone } from "@/lib/highlights";
 import { postseasonLabel } from "@/lib/postseason";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
@@ -32,7 +32,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
   const isBatter = game.player.playerType === "batter";
   const batting = regularBatting(record);
   const pitching = regularPitching(record);
-  const tone = record.rank ? rankTone(record.rank, record.level) : undefined;
+  const tone = record.rank ? rankTone(record.rank, record.level, postseasonCut(record.teamCode)) : undefined;
   const awards = record.awards.flatMap((code) => findAward(code) ?? []);
   const prize = awards.reduce((sum, award) => sum + (award.effect.money ?? 0), 0);
 

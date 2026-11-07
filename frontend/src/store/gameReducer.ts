@@ -1,4 +1,5 @@
 import { DEFAULT_GEAR, DEFAULT_LOOK } from "@/content/appearance";
+import { SCHOOLS } from "@/content/teams";
 import {
   BATTER_ARCHETYPES,
   BATTER_POSITIONS,
@@ -75,6 +76,7 @@ const INITIAL_INPUT: CreationInput = {
   archetype: "contact",
   throws: "right",
   bats: "right",
+  school: SCHOOLS[0].code,
   look: DEFAULT_LOOK,
   gear: DEFAULT_GEAR,
 };

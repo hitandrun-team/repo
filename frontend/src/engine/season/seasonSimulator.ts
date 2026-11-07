@@ -1,5 +1,5 @@
 import { leagueOf, type LeagueCode } from "@/content/teams";
-import { ECONOMY, FIRST_TEAM_OVR, LEAGUE_RULES, POSTSEASON, SIM, TRAINING } from "@/content/tuning";
+import { ECONOMY, FIRST_TEAM_OVR, LEAGUE_RULES, SIM, TRAINING } from "@/content/tuning";
 import { matchRole, simulateMatch, withoutPlayer, type MatchResult } from "../match/matchSimulator";
 import { addBattingLines, addPitchingLines, emptyBattingLine, emptyPitchingLine } from "../model/lines";
 import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RETIREMENT_RECOMMEND_AGE } from "../model/rules";
@@ -13,7 +13,7 @@ import { chance, intBetween, type Rng } from "../rng/rng";
 import { computeAwards } from "./awards";
 import { rollEvent } from "./events";
 import { restChance } from "./rest";
-import { newStandings, playLeagueDay, rankOf, rankStatus } from "./standings";
+import { newStandings, playLeagueDay, postseasonCut, rankOf, rankStatus } from "./standings";
 import { statusAfterGame, statusAtNewSeason } from "./status";
 
 // GAME_RULES 5.1의 SeasonSimulator: 일정에 따라 경기를 하나씩 MatchSimulator로 돌리고 기록을 쌓는다.
@@ -134,7 +134,7 @@ export function playSplit(draft: GameState, split: "first_half" | "second_half",
 
 // 포스트시즌 진출: 1군 소속이고 정규시즌 순위가 기준 안일 때 (임시 규칙, FE.md 💬G6)
 export function qualifiesForPostseason(state: GameState): boolean {
-  return state.level === "first_team" && rankOf(state.season.standings, state.teamCode) <= POSTSEASON.teams;
+  return state.level === "first_team" && rankOf(state.season.standings, state.teamCode) <= postseasonCut(state.teamCode);
 }
 
 // 시즌 결산 (GAME_RULES 2.3): 기록 정리, 수상, 연봉 정산, 은퇴 권고 확인

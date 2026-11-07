@@ -15,13 +15,17 @@ export const SKIN_TONES: { label: string; ramp: Ramp }[] = [
   { label: "어두운 톤", ramp: ["#5f3d25", "#84593a", "#a27350"] },
 ];
 
-export const HAIR_STYLES = [{ label: "단정한 머리" }, { label: "뻗친 머리" }, { label: "곱슬머리" }, { label: "긴 머리" }];
+export const HAIR_STYLES = [{ label: "단정한 머리" }, { label: "투블럭" }, { label: "웨이브" }, { label: "장발" }];
 
 export const HAIR_COLORS: { label: string; ramp: Ramp }[] = [
   { label: "검정", ramp: ["#17151b", "#2a262f", "#454049"] },
   { label: "짙은 갈색", ramp: ["#24140d", "#472a1b", "#83563a"] },
   { label: "밤색", ramp: ["#4a2815", "#7a4724", "#a0683a"] },
   { label: "금발", ramp: ["#8a6426", "#c49a45", "#e6c777"] },
+  { label: "붉은 갈색", ramp: ["#5a1f14", "#8c3a22", "#b8603a"] },
+  { label: "애쉬 브라운", ramp: ["#3f3a38", "#6a615c", "#948a82"] },
+  { label: "회색", ramp: ["#55565c", "#85878f", "#b4b6bd"] },
+  { label: "은발", ramp: ["#8e9098", "#c2c4cc", "#eceef2"] },
 ];
 
 export const FACES = [{ label: "차분한 눈" }, { label: "집중하는 눈" }];

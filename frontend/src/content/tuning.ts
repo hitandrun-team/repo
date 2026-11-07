@@ -108,6 +108,8 @@ export const TRANSFER = {
   baseChance: 0.25,
   // 이번 시즌에 받은 상 하나마다 더해지는 확률
   awardChance: 0.25,
+  // 상을 받은 시즌에는 그만큼 OVR 기준을 낮춰 준다 (상 3개까지)
+  awardOvrBonus: 2,
   // 같은 리그 구단의 제안 확률. 해외 제안과 따로 뽑는다
   sameLeagueChance: 0.1,
   sameLeagueAwardChance: 0.2,
@@ -266,9 +268,13 @@ export const REST = {
 };
 
 // 포스트시즌 진출: 정규시즌 이 순위 안에 들면 진출 (임시 규칙, FE.md 💬G6)
-// 포스트시즌 (임시, GAME_RULES 12.4 TBD). 5위까지 나가고, 아래 순위 팀이 윗 순위 팀에 차례로 도전한다.
-// 4위와 5위가 첫 단계를 치르고, 이긴 팀이 3위, 2위, 1위를 만난다. winsNeeded는 시리즈에서 먼저 이겨야 하는 수다
-export const POSTSEASON: { teams: number; rounds: { stage: PostseasonStage; winsNeeded: number }[] } = {
+// 포스트시즌 (임시, GAME_RULES 12.4 TBD). winsNeeded는 시리즈에서 먼저 이겨야 하는 수다.
+// 한국·일본: 5위까지 나가고, 4위와 5위가 첫 단계를 치른 뒤 이긴 팀이 3위, 2위, 1위에게 차례로 도전한다.
+// 미국: 아메리칸·내셔널 리그에서 3위까지 나간다. 2위와 3위가 디비전시리즈를, 이긴 팀이 1위와 챔피언십시리즈를 치르고,
+// 두 리그 챔피언이 월드시리즈에서 만난다
+type Round = { stage: PostseasonStage; winsNeeded: number };
+
+export const POSTSEASON: { teams: number; rounds: Round[]; conferenceTeams: number; conferenceRounds: Round[]; worldSeries: Round } = {
   teams: 5,
   rounds: [
     { stage: "wild_card", winsNeeded: 2 },
@@ -276,6 +282,12 @@ export const POSTSEASON: { teams: number; rounds: { stage: PostseasonStage; wins
     { stage: "playoff", winsNeeded: 3 },
     { stage: "final", winsNeeded: 4 },
   ],
+  conferenceTeams: 3,
+  conferenceRounds: [
+    { stage: "division_series", winsNeeded: 3 },
+    { stage: "league_series", winsNeeded: 4 },
+  ],
+  worldSeries: { stage: "world_series", winsNeeded: 4 },
 };
 
 // 진행 팝업의 기록 카드 강조 기준. good은 청록, great는 브론즈로 보인다. great는 수상 기준과 맞췄다

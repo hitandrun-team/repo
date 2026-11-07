@@ -9,6 +9,7 @@ export const BATTER: CreationInput = {
   archetype: "contact",
   throws: "right",
   bats: "left",
+  school: "duksu_hs",
   look: DEFAULT_LOOK,
   gear: DEFAULT_GEAR,
 };
@@ -20,6 +21,7 @@ export const STARTER: CreationInput = {
   archetype: "fastball",
   throws: "right",
   bats: "right",
+  school: "duksu_hs",
   look: DEFAULT_LOOK,
   gear: DEFAULT_GEAR,
 };
@@ -31,6 +33,7 @@ export const RELIEVER: CreationInput = {
   archetype: "control",
   throws: "left",
   bats: "left",
+  school: "duksu_hs",
   look: DEFAULT_LOOK,
   gear: DEFAULT_GEAR,
 };

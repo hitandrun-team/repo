@@ -1,20 +1,22 @@
+import { conferenceOf } from "@/content/teams";
 import { POSTSEASON } from "@/content/tuning";
 import { GAMES_PER_HALF } from "../model/rules";
-import type { BracketSeries, GameLogEntry, GameState, SeasonRecord } from "../model/types";
+import type { BracketSeries, GameLogEntry, GameState, SeasonRecord, Standing } from "../model/types";
 import type { PostseasonStage } from "../model/values";
 import { chance, type Rng } from "../rng/rng";
 import { playGame } from "./seasonSimulator";
 import { rankOf, sortStandings } from "./standings";
 
-// 포스트시즌 대진. 4위와 5위가 맞붙고, 이긴 팀이 3위, 2위, 1위에게 차례로 도전한다.
+// 포스트시즌 대진. 한국·일본은 아래 순위 팀이 차례로 도전하고, 미국은 두 리그 챔피언이 월드시리즈에서 만난다.
 // 이 선수의 구단이 끼면 경기를 하나씩 치르고, 아니면 구단 전력으로 승패만 뽑는다.
 
-// 가을야구에 나가는 구단을 순위대로 놓는다. 동률이면 이 선수의 구단을 앞에 둔다
-function seedsOf(draft: GameState): string[] {
-  const teams = sortStandings(draft.season.standings).map((row) => row.teamCode);
+// 순위표 하나에서 가을야구에 나가는 구단을 순위대로 놓는다. 동률이면 이 선수의 구단을 앞에 둔다
+function seedsOf(draft: GameState, group: Standing[], count: number): string[] {
+  const teams = sortStandings(group).map((row) => row.teamCode);
+  if (!teams.includes(draft.teamCode)) return teams.slice(0, count);
   const others = teams.filter((team) => team !== draft.teamCode);
   others.splice(rankOf(draft.season.standings, draft.teamCode) - 1, 0, draft.teamCode);
-  return others.slice(0, POSTSEASON.teams);
+  return others.slice(0, count);
 }
 
 function strengthOf(draft: GameState, team: string): number {
@@ -57,19 +59,43 @@ function playSeries(draft: GameState, series: BracketSeries, winsNeeded: number,
   return next;
 }
 
-export function playPostseason(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
-  const seeds = seedsOf(draft);
-  let challenger = seeds[seeds.length - 1];
-  let gameNumber = GAMES_PER_HALF * 2;
+type Stage = { draft: GameState; rng: Rng; log: GameLogEntry[]; gameNumber: number };
 
-  POSTSEASON.rounds.forEach(({ stage, winsNeeded }, index) => {
-    const high = seeds[seeds.length - 2 - index];
-    const series: BracketSeries = { stage, high, low: challenger, highWins: 0, lowWins: 0 };
-    gameNumber = playSeries(draft, series, winsNeeded, gameNumber, rng, log);
-    draft.season.bracket.push(series);
-    challenger = seriesWinner(series);
+// 시리즈를 치르고 대진표에 남긴 뒤 이긴 구단을 돌려준다
+function runSeries(run: Stage, { stage, winsNeeded }: (typeof POSTSEASON)["worldSeries"], high: string, low: string): string {
+  const series: BracketSeries = { stage, high, low, highWins: 0, lowWins: 0 };
+  run.gameNumber = playSeries(run.draft, series, winsNeeded, run.gameNumber, run.rng, run.log);
+  run.draft.season.bracket.push(series);
+  return seriesWinner(series);
+}
+
+// 아래 순위 팀이 윗 순위 팀에 차례로 도전한다
+function playLadder(run: Stage): string {
+  const seeds = seedsOf(run.draft, run.draft.season.standings, POSTSEASON.teams);
+  let challenger = seeds[seeds.length - 1];
+  POSTSEASON.rounds.forEach((round, index) => {
+    challenger = runSeries(run, round, seeds[seeds.length - 2 - index], challenger);
   });
-  draft.season.champion = challenger === draft.teamCode;
+  return challenger;
+}
+
+// 미국 리그: 두 리그가 따로 챔피언을 뽑고 월드시리즈를 치른다
+function playConferences(run: Stage): string {
+  const { standings } = run.draft.season;
+  const seeds = (["AL", "NL"] as const).map((conference) =>
+    seedsOf(run.draft, standings.filter((row) => conferenceOf(row.teamCode) === conference), POSTSEASON.conferenceTeams),
+  );
+  const [divisionSeries, leagueSeries] = POSTSEASON.conferenceRounds;
+  const challengers = seeds.map(([, second, third]) => runSeries(run, divisionSeries, second, third));
+  const champions = seeds.map(([first], index) => runSeries(run, leagueSeries, first, challengers[index]));
+  const [high, low] = sortStandings(standings.filter((row) => champions.includes(row.teamCode))).map((row) => row.teamCode);
+  return runSeries(run, POSTSEASON.worldSeries, high, low);
+}
+
+export function playPostseason(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
+  const run = { draft, rng, log, gameNumber: GAMES_PER_HALF * 2 };
+  const winner = conferenceOf(draft.teamCode) ? playConferences(run) : playLadder(run);
+  draft.season.champion = winner === draft.teamCode;
 }
 
 export type PostseasonResult = { champion: boolean; lastStage: PostseasonStage | null };

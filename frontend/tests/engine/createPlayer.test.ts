@@ -30,6 +30,16 @@ describe("선수 외형", () => {
   });
 });
 
+describe("출신 고등학교", () => {
+  it("고른 학교가 선수에게 들어간다", () => {
+    expect(createGame("school", { ...BATTER, school: "busan_hs" }).player.school).toBe("busan_hs");
+  });
+
+  it("목록에 없는 학교는 막는다", () => {
+    expect(validateCreationInput({ ...BATTER, school: "no_school" })).toContain("출신 고등학교를 골라 주세요.");
+  });
+});
+
 describe("선수 생성 입력 검사", () => {
   it("올바른 입력은 통과한다", () => {
     expect(validateCreationInput(BATTER)).toEqual([]);

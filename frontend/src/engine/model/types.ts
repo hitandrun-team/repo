@@ -44,6 +44,8 @@ export type CreationInput = {
   archetype: BatterArchetype | PitcherArchetype;
   throws: ThrowingHand;
   bats: BattingHand;
+  // 출신 고등학교 코드
+  school: string;
   look: Look;
   // 유형을 바꿔도 각자의 선택이 남도록 둘 다 들고 있는다. 선수에게는 고른 유형의 값만 들어간다
   gear: { batter: BatterGear; pitcher: PitcherGear };

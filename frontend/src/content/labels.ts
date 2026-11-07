@@ -107,6 +107,9 @@ export const POSTSEASON_STAGE_LABELS: Record<PostseasonStage, string> = {
   semi_playoff: "준플레이오프",
   playoff: "플레이오프",
   final: "챔피언 결정전",
+  division_series: "디비전시리즈",
+  league_series: "챔피언십시리즈",
+  world_series: "월드시리즈",
 };
 
 export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {

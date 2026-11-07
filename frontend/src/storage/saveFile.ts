@@ -287,6 +287,7 @@ const creationInput: z.ZodType<CreationInput> = z.object({
   archetype: z.enum([...BATTER_ARCHETYPES, ...PITCHER_ARCHETYPES]),
   throws: z.enum(THROWING_HANDS),
   bats: z.enum(BATTING_HANDS),
+  school: code.refine((value) => findTeam(value)?.league === "HIGH_SCHOOL"),
   look,
   gear: z.object({ batter: batterGear, pitcher: pitcherGear }),
 });

@@ -12,7 +12,7 @@ export { canBuyItem, shopStock } from "./progression/shop";
 export { trainingOutlook, type TrainingOutlook } from "./progression/growth";
 export { postseasonResult, seriesWinner } from "./season/postseason";
 export { focusAttribute, focusAttributes } from "./progression/effects";
-export { gamesBehind, rankStatus, sortStandings, winPct } from "./season/standings";
+export { gamesBehind, postseasonCut, rankGroup, rankStatus, sortStandings, winPct } from "./season/standings";
 export { FATIGUE_PENALTY_FROM } from "./match/performance";
 export { sumBattingLines, sumPitchingLines } from "./model/lines";
 export * from "./model/values";

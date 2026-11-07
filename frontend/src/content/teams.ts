@@ -11,10 +11,19 @@ export const LEAGUE_LABELS: Record<LeagueCode, string> = {
   MLB: "미국 리그",
 };
 
+export type Conference = "AL" | "NL";
+
+export const CONFERENCE_LABELS: Record<Conference, string> = {
+  AL: "아메리칸 리그",
+  NL: "내셔널 리그",
+};
+
 export type TeamContent = {
   code: string;
   name: string;
   league: LeagueCode | "HIGH_SCHOOL";
+  // 미국 리그 구단만 있다
+  conference?: Conference;
 };
 
 export const PRO_TEAMS: TeamContent[] = [
@@ -44,17 +53,18 @@ export const JAPAN_TEAMS: TeamContent[] = [
   { code: "jingu_swallows", name: "진구 스왈로즈", league: "NPB" },
 ];
 
+// 미국 리그는 아메리칸과 내셔널로 나뉘어 순위를 따로 매긴다
 export const USA_TEAMS: TeamContent[] = [
-  { code: "bronx_yankees", name: "브롱크스 양키스", league: "MLB" },
-  { code: "fenway_redsox", name: "펜웨이 레드삭스", league: "MLB" },
-  { code: "wrigley_cubs", name: "리글리 컵스", league: "MLB" },
-  { code: "hollywood_dodgers", name: "할리우드 다저스", league: "MLB" },
-  { code: "california_padres", name: "캘리포니아 파드리스", league: "MLB" },
-  { code: "texas_astros", name: "텍사스 애스트로스", league: "MLB" },
-  { code: "georgia_braves", name: "조지아 브레이브스", league: "MLB" },
-  { code: "missouri_cardinals", name: "미주리 카디널스", league: "MLB" },
-  { code: "queens_mets", name: "퀸즈 메츠", league: "MLB" },
-  { code: "bay_giants", name: "베이 자이언츠", league: "MLB" },
+  { code: "bronx_yankees", name: "브롱크스 양키스", league: "MLB", conference: "AL" },
+  { code: "fenway_redsox", name: "펜웨이 레드삭스", league: "MLB", conference: "AL" },
+  { code: "texas_astros", name: "텍사스 애스트로스", league: "MLB", conference: "AL" },
+  { code: "puget_mariners", name: "퓨젯 매리너스", league: "MLB", conference: "AL" },
+  { code: "ontario_bluejays", name: "온타리오 블루제이스", league: "MLB", conference: "AL" },
+  { code: "hollywood_dodgers", name: "할리우드 다저스", league: "MLB", conference: "NL" },
+  { code: "wrigley_cubs", name: "리글리 컵스", league: "MLB", conference: "NL" },
+  { code: "queens_mets", name: "퀸즈 메츠", league: "MLB", conference: "NL" },
+  { code: "bay_giants", name: "베이 자이언츠", league: "MLB", conference: "NL" },
+  { code: "missouri_cardinals", name: "미주리 카디널스", league: "MLB", conference: "NL" },
 ];
 
 // 리그마다 구단이 10개라서 같은 144경기 일정을 그대로 쓴다
@@ -64,19 +74,28 @@ export const LEAGUE_TEAMS: Record<LeagueCode, TeamContent[]> = {
   MLB: USA_TEAMS,
 };
 
+// 출신 고등학교. 야구 명문고의 실제 이름을 쓴다. 엠블럼은 학교 이름 첫 글자로 그렸고 실제 교표가 아니다
 export const SCHOOLS: TeamContent[] = [
-  { code: "hanbit_hs", name: "한빛고", league: "HIGH_SCHOOL" },
-  { code: "cheongsol_hs", name: "청솔고", league: "HIGH_SCHOOL" },
-  { code: "saesol_hs", name: "새솔고", league: "HIGH_SCHOOL" },
-  { code: "pureun_hs", name: "푸른고", league: "HIGH_SCHOOL" },
-  { code: "daon_hs", name: "다온고", league: "HIGH_SCHOOL" },
-  { code: "haeoreum_hs", name: "해오름고", league: "HIGH_SCHOOL" },
-  { code: "garam_hs", name: "가람고", league: "HIGH_SCHOOL" },
-  { code: "neulbom_hs", name: "늘봄고", league: "HIGH_SCHOOL" },
+  { code: "duksu_hs", name: "덕수고", league: "HIGH_SCHOOL" },
+  { code: "jangchung_hs", name: "장충고", league: "HIGH_SCHOOL" },
+  { code: "hwimoon_hs", name: "휘문고", league: "HIGH_SCHOOL" },
+  { code: "chungam_hs", name: "충암고", league: "HIGH_SCHOOL" },
+  { code: "yusin_hs", name: "유신고", league: "HIGH_SCHOOL" },
+  { code: "bukil_hs", name: "북일고", league: "HIGH_SCHOOL" },
+  { code: "gwangju_il_hs", name: "광주일고", league: "HIGH_SCHOOL" },
+  { code: "dongsung_hs", name: "동성고", league: "HIGH_SCHOOL" },
+  { code: "kyungnam_hs", name: "경남고", league: "HIGH_SCHOOL" },
+  { code: "busan_hs", name: "부산고", league: "HIGH_SCHOOL" },
+  { code: "daegu_hs", name: "대구고", league: "HIGH_SCHOOL" },
+  { code: "gangneung_hs", name: "강릉고", league: "HIGH_SCHOOL" },
 ];
 
 export function findTeam(code: string): TeamContent | undefined {
   return [...PRO_TEAMS, ...JAPAN_TEAMS, ...USA_TEAMS, ...SCHOOLS].find((team) => team.code === code);
+}
+
+export function conferenceOf(teamCode: string): Conference | undefined {
+  return USA_TEAMS.find((team) => team.code === teamCode)?.conference;
 }
 
 export function leagueOf(teamCode: string): LeagueCode {

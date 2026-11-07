@@ -52,6 +52,11 @@ function offeredLeagues(state: GameState): Set<LeagueCode> {
 }
 
 describe("리그와 구단", () => {
+  it("미국 리그는 아메리칸과 내셔널이 5개 구단씩이다", () => {
+    expect(USA_TEAMS.filter((team) => team.conference === "AL")).toHaveLength(5);
+    expect(USA_TEAMS.filter((team) => team.conference === "NL")).toHaveLength(5);
+  });
+
   it("세 리그 모두 구단이 10개이고 코드가 겹치지 않는다", () => {
     for (const teams of Object.values(LEAGUE_TEAMS)) expect(teams).toHaveLength(10);
     const codes = [...PRO_TEAMS, ...JAPAN_TEAMS, ...USA_TEAMS].map((team) => team.code);
@@ -93,7 +98,7 @@ describe("이적 제안", () => {
   });
 
   it("상을 받아도 OVR이 모자라면 해외 제안은 오지 않는다", () => {
-    const young = star({ seasonNo: 3, ovr: LEAGUE_RULES.NPB.offerOvr - 1 });
+    const young = star({ seasonNo: 3, ovr: LEAGUE_RULES.NPB.offerOvr - TRANSFER.awardOvrBonus - 1 });
     expect(offeredLeagues(withAwards(young, ["mvp_batter"]))).toEqual(new Set(["KBO"]));
   });
 
@@ -105,6 +110,21 @@ describe("이적 제안", () => {
   it("OVR이 모자라거나 나이가 많으면 같은 리그 제안만 온다", () => {
     expect(offeredLeagues(star({ ovr: LEAGUE_RULES.NPB.offerOvr - 1 }))).toEqual(new Set(["KBO"]));
     expect(offeredLeagues(star({ age: TRANSFER.maxAge + 1 }))).toEqual(new Set(["KBO"]));
+  });
+
+  it("미국 기준을 넘으면 일본을 거치지 않아도 제안에 미국 구단이 꼭 들어간다", () => {
+    for (let seed = 1; seed < 200; seed++) {
+      const draft = structuredClone(star());
+      offerTransfers(draft, createRng(seed));
+      const overseas = draft.transferOffers.filter((offer) => leagueOf(offer.teamCode) !== "KBO");
+      if (overseas.length > 0) expect(overseas.some(inLeague("MLB"))).toBe(true);
+    }
+  });
+
+  it("상을 받은 시즌에는 OVR 기준이 낮아진다", () => {
+    const short = LEAGUE_RULES.MLB.offerOvr - 3;
+    expect(offeredLeagues(withAwards(star({ ovr: short }), []))).not.toContain("MLB");
+    expect(offeredLeagues(withAwards(star({ ovr: short }), ["batting_title", "best_nine_batter"]))).toContain("MLB");
   });
 
   it("계약 기간이 남아 있어도 제안이 오고, 입단하면 새 계약으로 바뀐다", () => {

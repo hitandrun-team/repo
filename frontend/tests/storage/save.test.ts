@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createGame, step, type Action, type GameLogEntry, type GameState } from "@/engine";
 import { INITIAL_STORE, gameReducer } from "@/store/gameReducer";
 import { SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
+import { USA_TEAMS } from "@/content/teams";
 import { SAVE_VERSION } from "@/storage/migrate";
 import { createSave, parseSave, type SaveFile } from "@/storage/saveFile";
 import { MAX_SAVE_BYTES, exportSave, importSave } from "@/storage/transfer";
@@ -28,6 +29,8 @@ const brokenStorage: SaveStorage = {
     throw new Error("차단됨");
   },
 };
+
+const USA_CODES = USA_TEAMS.map((team) => team.code);
 
 function seasonSave(): SaveFile {
   const actions: Action[] = [];
@@ -255,6 +258,26 @@ describe("옛 세이브 (형식 v7)", () => {
     expect(state.contracts[0].teamCode).toBe("seoul_twins");
     expect(state.season.standings[0].teamCode).toBe("seoul_twins");
     expect(state.history[0].teamCode).toBe("seoul_twins");
+  });
+});
+
+describe("옛 세이브 (형식 v8)", () => {
+  it("출신 학교를 입력으로 옮기고 바뀐 학교와 구단 코드를 새로 쓴다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 8;
+    delete raw.createdWith.school;
+    raw.state.player.school = "hanbit_hs";
+    raw.state.teamCode = "georgia_braves";
+    raw.state.contracts[0].teamCode = "georgia_braves";
+    raw.state.history[0].teamCode = "georgia_braves";
+    for (const [index, row] of raw.state.season.standings.entries()) row.teamCode = USA_CODES[index];
+
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.createdWith.school).toBe("duksu_hs");
+    expect(result.save.state.player.school).toBe("duksu_hs");
+    expect(result.save.state.teamCode).toBe("ontario_bluejays");
   });
 });
 

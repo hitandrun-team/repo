@@ -373,7 +373,7 @@
 
 .bracket li {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr) 48px minmax(0, 1fr);
+  grid-template-columns: 118px minmax(0, 1fr) 48px minmax(0, 1fr);
   align-items: center;
   gap: 6px;
   border-radius: 8px;
@@ -426,4 +426,10 @@
   .bracket .stage {
     grid-column: 1 / -1;
   }
+}
+
+.standingsTitle {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
 }

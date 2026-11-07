@@ -1,4 +1,4 @@
-import { LEAGUE_TEAMS, PRO_TEAMS, type LeagueCode } from "@/content/teams";
+import { LEAGUE_TEAMS, PRO_TEAMS, conferenceOf, type LeagueCode } from "@/content/teams";
 import { POSTSEASON, STANDINGS } from "@/content/tuning";
 import type { RankStatus, Standing, TeamRecord } from "../model/types";
 import type { Level } from "../model/values";
@@ -59,19 +59,32 @@ export function sortStandings(standings: Standing[]): Standing[] {
   return [...standings].sort((a, b) => winPct(b) - winPct(a) || b.wins - a.wins);
 }
 
+// 같은 순위표에 묶이는 구단들. 미국 리그는 아메리칸과 내셔널로 나뉜다
+export function rankGroup(standings: Standing[], teamCode: string): Standing[] {
+  const conference = conferenceOf(teamCode);
+  return conference ? standings.filter((row) => conferenceOf(row.teamCode) === conference) : standings;
+}
+
+// 이 구단의 순위표에서 몇 위까지 가을야구에 나가는지
+export function postseasonCut(teamCode: string): number {
+  return conferenceOf(teamCode) ? POSTSEASON.conferenceTeams : POSTSEASON.teams;
+}
+
 // 승률이 같으면 같은 순위다
 export function rankOf(standings: Standing[], teamCode: string): number {
-  const mine = standings.find((row) => row.teamCode === teamCode);
-  if (!mine) return standings.length;
-  return 1 + standings.filter((row) => winPct(row) > winPct(mine)).length;
+  const group = rankGroup(standings, teamCode);
+  const mine = group.find((row) => row.teamCode === teamCode);
+  if (!mine) return group.length;
+  return 1 + group.filter((row) => winPct(row) > winPct(mine)).length;
 }
 
 // 1위는 2위와, 1군의 가을야구권 밖은 마지막 진출 순위와, 나머지는 1위와 비교한다
 export function rankStatus(standings: Standing[], teamCode: string, level: Level): RankStatus {
-  const sorted = sortStandings(standings);
+  const sorted = sortStandings(rankGroup(standings, teamCode));
   const rank = rankOf(standings, teamCode);
   const mine = sorted.find((row) => row.teamCode === teamCode) ?? sorted[0];
-  const outside = level === "first_team" && rank > POSTSEASON.teams;
-  const target = rank === 1 ? 2 : outside ? POSTSEASON.teams : 1;
+  const cut = postseasonCut(teamCode);
+  const outside = level === "first_team" && rank > cut;
+  const target = rank === 1 ? 2 : outside ? cut : 1;
   return { rank, target, gap: Math.abs(gamesBehind(sorted[target - 1], mine)) };
 }
