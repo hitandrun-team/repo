@@ -1,9 +1,10 @@
 import { LEAGUE_TEAMS, leagueOf, type LeagueCode } from "@/content/teams";
 import { LEAGUE_RULES, TRANSFER } from "@/content/tuning";
 import { EngineError } from "../errors";
-import type { GameState, TransferOffer } from "../model/types";
+import type { GameState, Standing, TransferOffer } from "../model/types";
 import { chance, intBetween, pick, type Rng } from "../rng/rng";
 import { currentContract, levelFor, salaryFor } from "./seasonSimulator";
+import { rankOf, simulatedStandings } from "./standings";
 
 // 이적 제안. 시즌 결산에 해외 구단이나 같은 리그 구단의 제안이 오고, 고르면 다음 시즌부터 그 구단 소속이 된다.
 // 계약 기간이 남아 있어도 온다. 입단하면 남은 계약은 새 계약으로 바뀐다.
@@ -77,6 +78,16 @@ function moveOffers(draft: GameState, league: LeagueCode, rng: Rng): TransferOff
   return teams.map((team) => makeOffer(draft, rng, team, TRANSFER.minYears, TRANSFER.maxYears));
 }
 
+// 제안한 구단의 지난 시즌 순위를 붙인다. 지금 리그는 실제 순위표를, 다른 리그는 전력으로 치러 본 순위표를 쓴다
+function withRanks(draft: GameState, offers: TransferOffer[], rng: Rng): TransferOffer[] {
+  const tables = new Map<LeagueCode, Standing[]>([[leagueOf(draft.teamCode), draft.season.standings]]);
+  return offers.map((offer) => {
+    const league = leagueOf(offer.teamCode);
+    if (!tables.has(league)) tables.set(league, simulatedStandings(rng, league));
+    return { ...offer, rank: rankOf(tables.get(league) ?? [], offer.teamCode) };
+  });
+}
+
 export function offerTransfers(draft: GameState, rng: Rng): void {
   if (draft.pendingDecision) return;
   const league = leagueOf(draft.teamCode);
@@ -94,7 +105,7 @@ export function offerTransfers(draft: GameState, rng: Rng): void {
   }
 
   if (offers.length === 0) return;
-  draft.transferOffers = offers.sort((a, b) => b.salary - a.salary);
+  draft.transferOffers = withRanks(draft, offers, rng).sort((a, b) => b.salary - a.salary);
   draft.pendingDecision = "transfer";
 }
 

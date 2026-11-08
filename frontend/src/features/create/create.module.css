@@ -113,12 +113,6 @@
   height: auto;
 }
 
-.effect {
-  position: absolute;
-  height: auto;
-  image-rendering: pixelated;
-  pointer-events: none;
-}
 
 .previewButtons {
   display: grid;

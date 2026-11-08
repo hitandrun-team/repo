@@ -13,7 +13,7 @@ import { chance, intBetween, type Rng } from "../rng/rng";
 import { computeAwards } from "./awards";
 import { rollEvent } from "./events";
 import { restChance } from "./rest";
-import { newStandings, playLeagueDay, postseasonCut, rankOf, rankStatus } from "./standings";
+import { newStandings, playLeagueDay, postseasonCut, rankOf, rankStatus, todaysEdge } from "./standings";
 import { statusAfterGame, statusAtNewSeason } from "./status";
 
 // GAME_RULES 5.1의 SeasonSimulator: 일정에 따라 경기를 하나씩 MatchSimulator로 돌리고 기록을 쌓는다.
@@ -67,7 +67,9 @@ function addToSplit(draft: GameState, split: Split, batting?: BattingLine, pitch
 }
 
 // 경기 하나를 치른다. gameNumber는 시즌 안에서 몇 번째 경기인지 (0부터)
-export function playGame(draft: GameState, split: Split, gameNumber: number, rng: Rng, log: GameLogEntry[]): MatchResult {
+// edge는 상대보다 우리 구단 전력이 앞선 정도다. 정규시즌은 그날 대진으로 구한다
+export function playGame(draft: GameState, split: Split, gameNumber: number, rng: Rng, log: GameLogEntry[], edge?: number): MatchResult {
+  const teamEdge = edge ?? todaysEdge(draft.season.standings, draft.teamCode, gameNumber);
   const boost = seasonBoost(draft.season.items);
   const missed = draft.injury !== null;
   // 부상 중이면 결장한다. 기록은 남지 않고 피로만 회복된다 (GAME_RULES 5.2).
@@ -75,7 +77,7 @@ export function playGame(draft: GameState, split: Split, gameNumber: number, rng
   const resting = !missed && split !== "postseason" && chance(rng, restChance(draft));
   const result =
     missed || resting
-      ? withoutPlayer(rng)
+      ? withoutPlayer(rng, teamEdge)
       : simulateMatch(rng, {
           player: draft.player,
           status: draft.status,
@@ -84,6 +86,7 @@ export function playGame(draft: GameState, split: Split, gameNumber: number, rng
           ovr: draft.ovr,
           gameNumber,
           rotationSlot: draft.season.rotationSlot,
+          edge: teamEdge,
         });
   addToSplit(draft, split, result.batting, result.pitching);
   if (split !== "postseason") {

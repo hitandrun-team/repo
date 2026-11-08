@@ -231,6 +231,25 @@ describe("게임 화면 상태", () => {
     expect(gameReducer(promoted, { type: "level_change_close" }).levelChange).toBeNull();
   });
 
+  it("메이저리그 MVP를 받은 시즌에는 축하 팝업이 먼저 뜨고, 닫으면 결산 팝업이 뜬다", () => {
+    const start = run([
+      { type: "edit", input: { name: "시험선수" } },
+      { type: "create", seed: "mvp" },
+    ]);
+    if (!start.game) throw new Error("게임이 없다");
+    const record = { ...(start.game.history[0] ?? {}), seasonNo: 1, teamCode: "bronx_yankees", awards: ["mvp_batter"] } as GameState["history"][number];
+    const game = { ...start.game, phase: "wrap_up" as const, history: [record] };
+    const ended = gameReducer({ ...start, game, playback: { before: game, log: [] } }, { type: "playback_end" });
+    expect(ended.celebration).toBe(true);
+    expect(ended.seasonSummary).toBe(false);
+    const closed = gameReducer(ended, { type: "celebration_close" });
+    expect(closed.celebration).toBe(false);
+    expect(closed.seasonSummary).toBe(true);
+
+    const korean = { ...game, history: [{ ...record, teamCode: "seoul_twins" }] };
+    expect(gameReducer({ ...start, game: korean, playback: { before: korean, log: [] } }, { type: "playback_end" }).celebration).toBe(false);
+  });
+
   it("이적 제안이 오면 자동 진행이 멈춘다", () => {
     let state = run([
       { type: "edit", input: { name: "시험선수" } },

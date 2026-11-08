@@ -6,6 +6,7 @@ import { useGame } from "@/store/GameProvider";
 import { BottomTabs, type PlayTab } from "./BottomTabs";
 import { ItemShop } from "./ItemShop";
 import { LevelChangeModal } from "./LevelChangeModal";
+import { MvpCelebration } from "./MvpCelebration";
 import { PhaseActions } from "./PhaseActions";
 import { PhaseSummary } from "./PhaseSummary";
 import { PhaseTimeline } from "./PhaseTimeline";
@@ -71,10 +72,11 @@ export function PlayScreen() {
           onClose={() => dispatch({ type: "playback_end" })}
         />
       )}
+      {store.celebration && <MvpCelebration game={game} onClose={() => dispatch({ type: "celebration_close" })} />}
       {store.seasonSummary && <SeasonSummaryModal game={game} onClose={() => dispatch({ type: "summary_close" })} />}
       {store.levelChange && <LevelChangeModal level={store.levelChange} onClose={() => dispatch({ type: "level_change_close" })} />}
       {/* 제안은 시즌 결산을 닫은 뒤에 뜬다 */}
-      {game.pendingDecision === "transfer" && !store.playback && !store.seasonSummary && (
+      {game.pendingDecision === "transfer" && !store.playback && !store.seasonSummary && !store.celebration && (
         <TransferOffers
           game={game}
           onAct={(action) => dispatch({ type: "act", action })}

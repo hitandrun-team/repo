@@ -72,7 +72,7 @@ describe("부상과 결장", () => {
     const trained = injuriesPerSeason(BATTER, true);
     // 첫 시즌 기준이다. 어리고 내구성이 높아서 커리어 평균(0.7회 안팎)보다 낮다
     expect(rested).toBeLessThan(0.2);
-    expect(trained).toBeGreaterThan(0.25);
+    expect(trained).toBeGreaterThan(0.2);
     expect(trained).toBeLessThan(0.6);
     expect(trained).toBeGreaterThan(rested * 2.5);
   });

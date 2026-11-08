@@ -7,7 +7,7 @@ import type { PitcherGear } from "@/engine";
 import { AVATAR_WIDTH, AVATAR_HEIGHT, type AvatarSpec } from "@/lib/character/avatar";
 import { HIT_SPARK } from "@/lib/character/effects";
 import { breathing, motionFor, poseAt } from "@/lib/character/poses";
-import { EffectOverlay } from "./EffectOverlay";
+import { EffectOverlay } from "@/components/EffectOverlay";
 import create from "./create.module.css";
 
 type Props = {

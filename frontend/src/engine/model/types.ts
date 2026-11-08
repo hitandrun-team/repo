@@ -235,8 +235,8 @@ type SplitGame = { batting?: BattingLine; pitching?: PitchingLine };
 
 export type PendingDecision = "retirement" | "transfer" | null;
 
-// 시즌 결산에 온 이적 제안. years는 계약 기간이다
-export type TransferOffer = { teamCode: string; years: number; salary: number };
+// 시즌 결산에 온 이적 제안. years는 계약 기간, rank는 그 구단의 지난 시즌 순위다 (옛 세이브에는 없다)
+export type TransferOffer = { teamCode: string; years: number; salary: number; rank?: number };
 
 // 엔진의 현재 상태 전체. 로컬 세이브와 서버의 career_saves.snapshot에 그대로 들어간다.
 export type GameState = {

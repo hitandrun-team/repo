@@ -433,3 +433,28 @@
   font-size: 14px;
   font-weight: 700;
 }
+
+/* 메이저리그 MVP 축하 팝업 */
+.celebration[open] {
+  align-items: center;
+  text-align: center;
+}
+
+/* 불꽃이 잘 보이도록 밝은 팝업 안에 밤하늘을 깐다 */
+.celebrationStage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 210px;
+  padding-bottom: 14px;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 4px);
+  background: radial-gradient(ellipse at 50% 100%, var(--night-glow), var(--night) 70%);
+}
+
+.trophy {
+  position: relative;
+  image-rendering: pixelated;
+}

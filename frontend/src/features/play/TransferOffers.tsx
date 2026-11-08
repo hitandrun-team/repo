@@ -3,10 +3,16 @@
 import { useEffect, useRef, type SyntheticEvent } from "react";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
-import { LEAGUE_LABELS, leagueOf } from "@/content/teams";
+import { CONFERENCE_LABELS, LEAGUE_LABELS, conferenceOf, leagueOf } from "@/content/teams";
 import type { Action, GameState } from "@/engine";
 import { formatSalary } from "@/lib/stats";
 import modal from "./modal.module.css";
+
+// 미국 리그는 소속 리그 안의 순위라서 어느 리그인지 함께 적는다
+function rankLabel(teamCode: string, rank: number): string {
+  const conference = conferenceOf(teamCode);
+  return conference ? `${CONFERENCE_LABELS[conference]} ${rank}위` : `${rank}위`;
+}
 
 type Props = {
   game: GameState;
@@ -60,6 +66,7 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
               <small>
                 {LEAGUE_LABELS[leagueOf(offer.teamCode)]} · {offer.years}년 · 연봉 {formatSalary(offer.salary)}
               </small>
+              {offer.rank && <small>지난 시즌 {rankLabel(offer.teamCode, offer.rank)}</small>}
             </div>
             <button type="button" onClick={() => onAct({ type: "transfer_decision", offer: index })}>
               입단

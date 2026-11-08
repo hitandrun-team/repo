@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import type { EffectSheet } from "@/lib/character/effects";
-import styles from "./create.module.css";
+import styles from "./EffectOverlay.module.css";
 
-type Props = { sheet: EffectSheet; style: CSSProperties; onDone: () => void };
+// loop면 끝나도 처음부터 다시 재생하고 onDone을 부르지 않는다. delay(밀리초)만큼 기다렸다가 시작한다
+type Props = { sheet: EffectSheet; style: CSSProperties; onDone?: () => void; loop?: boolean; delay?: number };
 
 // pixelfx로 미리 뽑은 효과를 한 번 재생한다. 그림이 없거나 끝나면 onDone을 부른다
-export function EffectOverlay({ sheet, style, onDone }: Props) {
+export function EffectOverlay({ sheet, style, onDone, loop = false, delay = 0 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const done = useRef(onDone);
 
@@ -23,11 +24,16 @@ export function EffectOverlay({ sheet, style, onDone }: Props) {
     let shown = -1;
 
     function tick(now: number, start: number) {
-      const frame = Math.floor(((now - start) / 1000) * sheet.fps);
-      if (frame >= sheet.frames) {
-        done.current();
+      const played = Math.floor(((now - start - delay) / 1000) * sheet.fps);
+      if (played < 0) {
+        handle = requestAnimationFrame((next) => tick(next, start));
         return;
       }
+      if (played >= sheet.frames && !loop) {
+        done.current?.();
+        return;
+      }
+      const frame = played % sheet.frames;
       if (frame !== shown && context) {
         shown = frame;
         const { frameWidth: w, frameHeight: h, columns } = sheet;
@@ -40,13 +46,13 @@ export function EffectOverlay({ sheet, style, onDone }: Props) {
     image.onload = () => {
       handle = requestAnimationFrame((now) => tick(now, now));
     };
-    image.onerror = () => done.current();
+    image.onerror = () => done.current?.();
     image.src = sheet.src;
     return () => {
       image.onload = null;
       cancelAnimationFrame(handle);
     };
-  }, [sheet]);
+  }, [sheet, loop, delay]);
 
   return (
     <canvas

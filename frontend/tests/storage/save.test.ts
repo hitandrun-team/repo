@@ -136,6 +136,17 @@ describe("세이브 검사 (FE.md 9장)", () => {
     expect(parseEdited((raw) => (raw.createdWith.name = "김")).ok).toBe(false);
   });
 
+  it("MLB에서 오래 뛰어 돈과 연봉이 100억 원을 넘어도 읽는다", () => {
+    const rich = parseEdited((raw) => {
+      raw.state.money = 1_179_600;
+      raw.state.contracts[0].salary = 1_200_000;
+      raw.state.history[0].salary = 1_200_000;
+    });
+    expect(rich.ok).toBe(true);
+    expect(parseEdited((raw) => (raw.state.money = -1)).ok).toBe(false);
+    expect(parseEdited((raw) => (raw.state.money = 1.5)).ok).toBe(false);
+  });
+
   it("없는 값 목록과 없는 행동을 막는다", () => {
     expect(parseEdited((raw) => (raw.state.player.position = "DH")).ok).toBe(false);
     expect(parseEdited((raw) => (raw.state.phase = "playoffs")).ok).toBe(false);

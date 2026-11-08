@@ -31,12 +31,13 @@ function playSeries(draft: GameState, series: BracketSeries, winsNeeded: number,
   const mine = draft.teamCode;
   const isMine = series.high === mine || series.low === mine;
   const highChance = 0.5 + strengthOf(draft, series.high) - strengthOf(draft, series.low);
+  const myEdge = series.high === mine ? highChance - 0.5 : 0.5 - highChance;
   let next = gameNumber;
 
   while (series.highWins < winsNeeded && series.lowWins < winsNeeded) {
     let highWon: boolean;
     if (isMine) {
-      const { teamWon } = playGame(draft, "postseason", next, rng, log);
+      const { teamWon } = playGame(draft, "postseason", next, rng, log, myEdge);
       next++;
       highWon = (series.high === mine) === teamWon;
     } else {

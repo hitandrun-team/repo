@@ -37,9 +37,11 @@ console.log(`엠블럼 ${teams.length}개를 ${output}에 만들었습니다.`);
 // 화면에 쓰는 그림
 const uiOutput = resolve(import.meta.dirname, "../public/ui");
 mkdirSync(uiOutput, { recursive: true });
-const shopFrame = core.createFrame(SIZE, SIZE);
-art.draw(shopFrame, 0, 0, "shop", "UI");
-writeFileSync(join(uiOutput, "shop.png"), pngOf(shopFrame));
+for (const name of ["shop", "trophy"]) {
+  const frame = core.createFrame(SIZE, SIZE);
+  art.draw(frame, 0, 0, name, "UI");
+  writeFileSync(join(uiOutput, `${name}.png`), pngOf(frame));
+}
 
 if (sheetPath) {
   const columns = 10;

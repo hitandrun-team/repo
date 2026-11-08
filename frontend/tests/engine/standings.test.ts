@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRO_TEAMS } from "@/content/teams";
+import { LEAGUE_TEAMS, PRO_TEAMS } from "@/content/teams";
 import { POSTSEASON } from "@/content/tuning";
 import {
   GAMES_PER_HALF,
@@ -11,7 +11,10 @@ import {
   winPct,
   type Standing,
 } from "@/engine";
-import { rankOf } from "@/engine/season/standings";
+import { createRng } from "@/engine/rng/rng";
+import { rankOf, simulatedStandings } from "@/engine/season/standings";
+
+const rankOfTeam = rankOf;
 import { BATTER, advance, playToWrapUp } from "./helpers";
 
 function row(teamCode: string, wins: number, losses: number): Standing {
@@ -71,5 +74,39 @@ describe("리그 순위표", () => {
   it("경기별 기록에 그 시점의 순위가 들어 있다", () => {
     const { state, log } = stepWithLog(createGame("log-rank", BATTER), { type: "advance" });
     expect(log[log.length - 1].rank).toEqual(rankStatus(state.season.standings, state.teamCode, state.level));
+  });
+});
+
+describe("구단 실력", () => {
+  it("리그마다 실력의 합이 0이다", () => {
+    for (const teams of Object.values(LEAGUE_TEAMS)) {
+      expect(Math.abs(teams.reduce((sum, team) => sum + (team.rating ?? 0), 0))).toBeLessThan(1e-9);
+    }
+  });
+
+  it("실력이 높은 구단이 평균적으로 순위가 높다", () => {
+    const ranks = new Map<string, number[]>();
+    for (let i = 0; i < 60; i++) {
+      const table = simulatedStandings(createRng(i + 1), "KBO");
+      for (const row of table) ranks.set(row.teamCode, [...(ranks.get(row.teamCode) ?? []), rankOfTeam(table, row.teamCode)]);
+    }
+    const average = (code: string) => (ranks.get(code) ?? []).reduce((a, b) => a + b, 0) / 60;
+    expect(average("seoul_twins")).toBeLessThan(average("gocheok_heroes") - 3);
+  });
+
+  it("이 선수의 구단도 전력이 강하면 더 많이 이긴다", () => {
+    const winRate = (teamCode: string) => {
+      let wins = 0;
+      let games = 0;
+      for (let i = 0; i < 40; i++) {
+        const base = createGame(`edge-${i}`, BATTER);
+        const state = { ...base, teamCode, contracts: [{ ...base.contracts[0], teamCode }] };
+        const { team } = advance(advance(state)).history[0];
+        wins += team.wins;
+        games += team.wins + team.losses;
+      }
+      return wins / games;
+    };
+    expect(winRate("seoul_twins")).toBeGreaterThan(winRate("gocheok_heroes") + 0.05);
   });
 });

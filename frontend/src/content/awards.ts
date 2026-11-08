@@ -3,6 +3,7 @@
 
 import type { Effect } from "@/engine/model/types";
 import type { Level } from "@/engine/model/values";
+import type { LeagueCode } from "./teams";
 
 export type AwardStat =
   | "pa"
@@ -18,7 +19,8 @@ export type AwardStat =
   | "saves"
   | "holds"
   | "so"
-  | "rank";
+  // 팀이 가을야구권이면 1 (KBO·NPB는 5위, MLB는 지구 3위 안)
+  | "contender";
 
 export type AwardCondition = { stat: AwardStat; min?: number; max?: number };
 
@@ -51,12 +53,12 @@ export const AWARDS: AwardContent[] = [
       [
         { stat: "ops", min: 1.18 },
         { stat: "pa", min: QUALIFIED_PA },
-        { stat: "rank", max: 5 },
+        { stat: "contender", min: 1 },
       ],
       [
         { stat: "avg", min: 0.4 },
         { stat: "pa", min: QUALIFIED_PA },
-        { stat: "rank", max: 5 },
+        { stat: "contender", min: 1 },
       ],
     ],
     effect: { money: 5000, status: { popularity: 10 } },
@@ -70,12 +72,12 @@ export const AWARDS: AwardContent[] = [
       [
         { stat: "era", max: 2.0 },
         { stat: "wins", min: 20 },
-        { stat: "rank", max: 5 },
+        { stat: "contender", min: 1 },
       ],
       [
         { stat: "saves", min: 24 },
         { stat: "era", max: 1.7 },
-        { stat: "rank", max: 5 },
+        { stat: "contender", min: 1 },
       ],
     ],
     effect: { money: 5000, status: { popularity: 10 } },
@@ -295,6 +297,15 @@ export const AWARDS: AwardContent[] = [
     effect: { money: 300, status: { popularity: 2 } },
   },
 ];
+
+// 리그별 기록 기준 배율. NPB와 MLB는 상대 수준이 높아서 같은 능력치라도 기록이 낮게 나온다.
+// OVR 99 선수가 어느 리그에서든 비슷한 확률로 상을 받도록, 그 선수의 리그별 평균 기록 비율만큼 기준을 고친다.
+// 타석·이닝 같은 출전 기준과 가을야구권 조건은 그대로다. 측정값이라 SIM을 바꾸면 다시 잰다 (tests/engine/awards.test.ts)
+export const AWARD_LEAGUE_SCALE: Record<LeagueCode, Partial<Record<AwardStat, number>>> = {
+  KBO: {},
+  NPB: { avg: 0.94, ops: 0.93, hr: 0.87, rbi: 0.91, hits: 0.94, sb: 0.97, era: 1.11, wins: 0.96, so: 0.96 },
+  MLB: { avg: 0.88, ops: 0.87, hr: 0.77, rbi: 0.85, hits: 0.89, sb: 0.93, era: 1.23, wins: 0.93, so: 0.91 },
+};
 
 export function findAward(code: string): AwardContent | undefined {
   return AWARDS.find((award) => award.code === code);

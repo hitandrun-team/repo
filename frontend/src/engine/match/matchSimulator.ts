@@ -19,6 +19,8 @@ export type MatchContext = {
   // 시즌 안에서 몇 번째 경기인지 (0부터). 선발 로테이션 계산에 쓴다
   gameNumber: number;
   rotationSlot: number;
+  // 오늘 상대보다 우리 구단 전력이 앞선 정도
+  edge: number;
 };
 
 export type MatchResult = {
@@ -45,29 +47,29 @@ function shiftAttributes<T extends Record<string, number>>(attributes: T, shift:
 }
 
 // 이 선수가 나오지 않은 경기. 팀 전력은 시뮬레이션에 쓰지 않으므로 승패는 반반이다.
-export function withoutPlayer(rng: Rng): MatchResult {
-  return { appeared: false, teamWon: chance(rng, 0.5) };
+export function withoutPlayer(rng: Rng, edge = 0): MatchResult {
+  return { appeared: false, teamWon: chance(rng, 0.5 + edge) };
 }
 
 export function simulateMatch(rng: Rng, context: MatchContext): MatchResult {
-  const { player, status, level, ovr } = context;
+  const { player, status, level, ovr, edge } = context;
   const league = leagueOvr(context.league, level);
   const shift = statusShift(status);
 
   if (player.playerType === "batter") {
-    const result = simulateBattingGame(rng, shiftAttributes(player.attributes, shift), league);
+    const result = simulateBattingGame(rng, shiftAttributes(player.attributes, shift), league, edge);
     return { appeared: true, teamWon: result.teamRuns > result.opponentRuns, batting: result.line };
   }
 
   const attrs = shiftAttributes(player.attributes, shift);
   if (player.position === "SP") {
-    if (context.gameNumber % SIM.rotationSize !== context.rotationSlot) return withoutPlayer(rng);
-    const result = simulateStart(rng, attrs, league, status.stamina);
+    if (context.gameNumber % SIM.rotationSize !== context.rotationSlot) return withoutPlayer(rng, edge);
+    const result = simulateStart(rng, attrs, league, status.stamina, edge);
     return { appeared: true, teamWon: result.teamRuns > result.opponentRuns, pitching: result.line };
   }
 
-  if (!chance(rng, SIM.relieverAppearance)) return withoutPlayer(rng);
+  if (!chance(rng, SIM.relieverAppearance)) return withoutPlayer(rng, edge);
   const isCloser = ovr >= league + SIM.closerOvrMargin;
-  const result = simulateRelief(rng, attrs, league, isCloser);
+  const result = simulateRelief(rng, attrs, league, isCloser, edge);
   return { appeared: true, teamWon: result.teamRuns > result.opponentRuns, pitching: result.line };
 }

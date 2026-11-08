@@ -1,6 +1,8 @@
-import { AWARDS, type AwardContent, type AwardStat } from "@/content/awards";
+import { AWARDS, AWARD_LEAGUE_SCALE, type AwardContent, type AwardStat } from "@/content/awards";
+import { leagueOf } from "@/content/teams";
 import { avg, era, ops, regularBatting, regularPitching } from "@/lib/stats";
 import type { BattingLine, GameState, PitchingLine, SeasonRecord } from "../model/types";
+import { postseasonCut } from "./standings";
 
 // GAME_RULES 8의 수상. 시즌 기록을 숫자표로 바꾼 뒤 content/awards.ts의 조건과 비교한다.
 
@@ -27,7 +29,8 @@ function numbersFor(award: AwardContent, record: SeasonRecord): Numbers {
     award.role === "batter"
       ? battingNumbers(postseason ? (record.batting?.postseason ?? regularBatting({})) : regularBatting(record))
       : pitchingNumbers(postseason ? (record.pitching?.postseason ?? regularPitching({})) : regularPitching(record));
-  return { ...numbers, rank: record.rank ?? 99 };
+  const contender = (record.rank ?? 99) <= postseasonCut(record.teamCode) ? 1 : 0;
+  return { ...numbers, contender };
 }
 
 function earned(award: AwardContent, record: SeasonRecord, state: GameState): boolean {
@@ -36,10 +39,13 @@ function earned(award: AwardContent, record: SeasonRecord, state: GameState): bo
   if (award.rookie && state.history.some((season) => season.level === "first_team")) return false;
 
   const numbers = numbersFor(award, record);
+  // 리그 수준이 높으면 같은 능력치라도 기록이 낮게 나오므로 기준을 그만큼 고친다
+  const scale = AWARD_LEAGUE_SCALE[leagueOf(record.teamCode)];
   return award.conditions.some((group) =>
     group.every(({ stat, min = -Infinity, max = Infinity }) => {
       const value = numbers[stat] ?? 0;
-      return value >= min && value <= max;
+      const k = scale[stat] ?? 1;
+      return value >= min * k && value <= max * k;
     }),
   );
 }

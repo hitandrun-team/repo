@@ -307,9 +307,9 @@ export const STAT_GOALS: Record<string, { good: number; great: number; lowerIsBe
 // 비율 기록은 표본이 작으면 쉽게 튄다. 타수·아웃 수가 이만큼 쌓여야 강조한다
 export const STAT_GOAL_MINIMUMS = { ab: 100, outs: 90 };
 
-// 리그 순위표. 구단 전력은 시즌마다 이 범위에서 새로 뽑는다. 전력 0.05 차이면 승률이 0.05 벌어진다
+// 리그 순위표. 시즌 전력 = 구단 실력(teams.ts의 rating) + 이 범위의 무작위 값. 전력 0.05 차이면 승률이 0.05 벌어진다
 export const STANDINGS = {
-  maxStrengthPercent: 8,
+  maxStrengthPercent: 3,
 };
 
 // GAME_RULES 6. 이벤트 빈도는 TBD다. 시즌당 2번 안팎이 목표
@@ -356,6 +356,8 @@ export const SIM = {
     hitsByStuff: 250,
   },
   runsPerGame: 4.5,
+  // 구단 전력 차이가 득점에 주는 영향. 전력이 0.05 앞서면 우리 팀 득점은 그 배만큼 늘고 상대 득점은 준다
+  edgeRuns: 1.4,
   // 리그 평균 타자의 경기당 타점 (측정값). 동료 득점 = runsPerGame - 이 값이라서,
   // 평균 타자의 팀 득점이 실점과 같아져 승률이 5할이 된다. 타격 공식을 바꾸면 다시 측정한다.
   averageBatterRbi: 0.48,

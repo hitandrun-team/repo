@@ -182,6 +182,14 @@ describe("이적 제안", () => {
     expect(next.contracts[next.contracts.length - 1].type).toBe("fa");
   });
 
+  it("제안마다 그 구단의 지난 시즌 순위가 붙는다", () => {
+    const offers = withOffers(star()).transferOffers;
+    for (const offer of offers) {
+      expect(offer.rank).toBeGreaterThanOrEqual(1);
+      expect(offer.rank).toBeLessThanOrEqual(leagueOf(offer.teamCode) === "MLB" ? 5 : 10);
+    }
+  });
+
   it("답하기 전에는 다음 시즌으로 넘어가지 못한다", () => {
     expect(() => step(withOffers(star()), { type: "advance" })).toThrow("이적 제안");
   });

@@ -161,16 +161,19 @@ function sprite(p: Pixels, rows: string[], x: number, y: number, tones: Record<s
 
 // 눈 그림. K 외곽선, W 흰자, D 짙은 눈동자, T 눈동자, G 작은 빛.
 // 앞머리가 맨 윗줄을 덮을 수 있어서, 두 눈의 차이는 그 아래 줄에서 드러나게 그린다
-const EYES = [
+type EyeSprite = { near: string[]; far: string[]; brows?: { near: string[]; far: string[] } };
+
+const EYES: EyeSprite[] = [
   // 차분한 눈: 눈꺼풀이 곧고 눈동자가 세로로 길다
   {
     near: ["....", "KKKK", "WKGK", "WDDK", ".TT."],
     far: ["...", "KKK", "KGW", "DDW", "TT."],
   },
-  // 집중하는 눈: 눈을 살짝 좁히고 앞을 똑바로 본다
+  // 집중하는 눈: 눈을 살짝 좁히고 앞을 똑바로 본다. 눈썹이 코 쪽으로 비스듬히 내려온다
   {
     near: ["....", "KKKK", "WWDK", "WWTK", "...."],
     far: ["...", "KKK", "DKW", "TKW", "..."],
+    brows: { near: ["KK..", ".KKK"], far: ["..K", "KK."] },
   },
 ];
 
@@ -257,6 +260,11 @@ function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet
 
   // 앞머리: 모자 아래로 내려오고 사이로 이마가 보인다
   board.part(hair, (q, c) => hairFront(q, x, y - 2, brim, look.hair, c), 2, 1);
+  // 눈썹은 앞머리 위에 그려서 가려지지 않게 한다
+  if (eyes.brows) {
+    sprite(f, eyes.brows.near, cx - 1, cy - 4, { K: INK });
+    sprite(f, eyes.brows.far, cx + 6, cy - 4, { K: INK });
+  }
 
   if (bare) {
     board.part(hair, (q, c) => hairTop(q, x, brim, look.hair, c), 2, 1);

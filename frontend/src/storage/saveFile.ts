@@ -49,6 +49,8 @@ export type SaveFile = {
 export type SaveResult = { ok: true; save: SaveFile } | { ok: false; message: string };
 
 const count = z.int().min(0).max(1_000_000);
+// 돈은 만 원 단위다. MLB에서 오래 뛰면 100억 원(1,000,000)을 넘으므로 횟수와 따로 둔다
+const amount = z.int().min(0).max(Number.MAX_SAFE_INTEGER);
 const code = z.string().min(1).max(64);
 const playerName = z.string().min(NAME_MIN_LENGTH).max(NAME_MAX_LENGTH).regex(NAME_PATTERN);
 const statusValue = z.number().min(0).max(100);
@@ -160,7 +162,7 @@ const seasonRecord = z.object({
   level: z.enum(LEVELS),
   ovrEnd: count,
   rank: count.nullable(),
-  salary: count,
+  salary: amount,
   awards: z.array(code).max(50),
 });
 
@@ -253,7 +255,7 @@ const gameState: z.ZodType<GameState> = z.object({
   phase: z.enum(PHASES),
   teamCode: code,
   level: z.enum(LEVELS),
-  money: count,
+  money: amount,
   contracts: z
     .array(
       z.object({
@@ -261,7 +263,7 @@ const gameState: z.ZodType<GameState> = z.object({
         teamCode: code,
         startSeason: count,
         endSeason: count,
-        salary: count,
+        salary: amount,
       }),
     )
     .min(1)
@@ -271,7 +273,9 @@ const gameState: z.ZodType<GameState> = z.object({
   retirementRefusals: count,
   pendingDecision: z.enum(["retirement", "transfer"]).nullable(),
   transferOffers: z
-    .array(z.object({ teamCode: code.refine((value) => findTeam(value) !== undefined), years: count, salary: count }))
+    .array(
+      z.object({ teamCode: code.refine((value) => findTeam(value) !== undefined), years: count, salary: amount, rank: count.optional() }),
+    )
     .max(TRANSFER.maxOffers),
   pendingEvent: z
     .object({ code: code.refine((value) => findEvent(value) !== undefined), gameNumber: count })

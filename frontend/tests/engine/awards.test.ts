@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { AWARDS, findAward } from "@/content/awards";
+import { AWARDS, AWARD_LEAGUE_SCALE, findAward } from "@/content/awards";
+import { leagueOvr } from "@/content/tuning";
+import { simulateBattingGame } from "@/engine/match/batting";
+import { addBattingLines } from "@/engine/model/lines";
+import { BATTER_ATTRIBUTES } from "@/engine/model/values";
+import { createRng } from "@/engine/rng/rng";
+import { avg, ops } from "@/lib/stats";
 import { createGame, type GameState, type SeasonRecord } from "@/engine";
 import { emptyBattingLine, emptyPitchingLine } from "@/engine/model/lines";
 import { computeAwards } from "@/engine/season/awards";
@@ -61,6 +67,46 @@ describe("수상", () => {
     const monster = { ...greatBatter, hits: 200, hr: 45, doubles: 40 };
     expect(awardCodes(record({ rank: 3, batting: { first_half: monster } }))).toContain("mvp_batter");
     expect(awardCodes(record({ rank: 6, batting: { first_half: monster } }))).not.toContain("mvp_batter");
+  });
+
+  it("MLB는 리그 수준이 높은 만큼 기록 기준이 낮다", () => {
+    const star = { ...emptyBattingLine(), pa: 600, ab: 520, hits: 190, doubles: 35, triples: 3, hr: 38, rbi: 100, bb: 70 };
+    const kbo = awardCodes(record({ batting: { first_half: star } }));
+    const mlb = awardCodes(record({ teamCode: "bronx_yankees", rank: 2, batting: { first_half: star } }));
+    expect(kbo).not.toContain("mvp_batter");
+    expect(kbo).not.toContain("home_run_king");
+    expect(mlb).toContain("mvp_batter");
+    expect(mlb).toContain("home_run_king");
+  });
+
+  it("MLB는 지구 3위 안이어야 가을야구권이라 MVP를 받는다", () => {
+    const monster = { ...greatBatter, hits: 200, hr: 45, doubles: 40 };
+    expect(awardCodes(record({ teamCode: "bronx_yankees", rank: 3, batting: { first_half: monster } }))).toContain("mvp_batter");
+    expect(awardCodes(record({ teamCode: "bronx_yankees", rank: 4, batting: { first_half: monster } }))).not.toContain("mvp_batter");
+  });
+
+  it("리그별 기준 배율은 OVR 99 타자의 리그별 기록 비율과 맞는다", () => {
+    const rng = createRng(99);
+    const attrs = Object.fromEntries(BATTER_ATTRIBUTES.map((key) => [key, 99])) as never;
+    const seasonAverage = (league: "KBO" | "NPB" | "MLB") => {
+      const sums = { avg: 0, ops: 0, hr: 0 };
+      const seasons = 300;
+      for (let i = 0; i < seasons; i++) {
+        let line = emptyBattingLine();
+        for (let game = 0; game < 144; game++) line = addBattingLines(line, simulateBattingGame(rng, attrs, leagueOvr(league, "first_team")).line);
+        sums.avg += avg(line) ?? 0;
+        sums.ops += ops(line) ?? 0;
+        sums.hr += line.hr;
+      }
+      return { avg: sums.avg / seasons, ops: sums.ops / seasons, hr: sums.hr / seasons };
+    };
+    const kbo = seasonAverage("KBO");
+    for (const league of ["NPB", "MLB"] as const) {
+      const other = seasonAverage(league);
+      for (const stat of ["avg", "ops", "hr"] as const) {
+        expect(Math.abs(other[stat] / kbo[stat] - (AWARD_LEAGUE_SCALE[league][stat] ?? 1))).toBeLessThan(0.03);
+      }
+    }
   });
 
   it("투수 타이틀은 투수에게만 준다", () => {

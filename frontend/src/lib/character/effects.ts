@@ -23,4 +23,16 @@ export const HIT_SPARK: EffectSheet = {
   fps: 15,
 };
 
-export const EFFECT_SHEETS = [HIT_SPARK];
+// 메이저리그 MVP 축하 팝업의 불꽃놀이
+export const FIREWORKS: EffectSheet = {
+  id: "fireworks",
+  source: "explosions/firework-burst",
+  src: "/fx/fireworks.png",
+  frameWidth: 240,
+  frameHeight: 248,
+  frames: 43,
+  columns: 9,
+  fps: 12,
+};
+
+export const EFFECT_SHEETS = [HIT_SPARK, FIREWORKS];

@@ -1,5 +1,5 @@
 import { DEFAULT_GEAR, DEFAULT_LOOK } from "@/content/appearance";
-import { SCHOOLS } from "@/content/teams";
+import { SCHOOLS, leagueOf } from "@/content/teams";
 import {
   BATTER_ARCHETYPES,
   BATTER_POSITIONS,
@@ -46,6 +46,8 @@ export type GameStore = {
   seasonSummary: boolean;
   // 시즌이 바뀌며 1군·퓨처스가 달라졌을 때 알릴 새 소속
   levelChange: Level | null;
+  // 메이저리그 MVP 축하 팝업. 닫으면 시즌 결산 팝업이 뜬다
+  celebration: boolean;
   actions: Action[];
   message: string | null;
   replayCheck: "same" | "different" | "other_engine" | null;
@@ -66,6 +68,7 @@ export type GameEvent =
   | { type: "summary_open" }
   | { type: "summary_close" }
   | { type: "level_change_close" }
+  | { type: "celebration_close" }
   | { type: "verify" }
   | { type: "reset" };
 
@@ -91,6 +94,7 @@ export const INITIAL_STORE: GameStore = {
   playback: null,
   seasonSummary: false,
   levelChange: null,
+  celebration: false,
   actions: [],
   message: null,
   replayCheck: null,
@@ -133,6 +137,13 @@ function editInput(state: GameStore, change: Partial<CreationInput>): GameStore 
   const drafts = { ...roleDrafts, [input.playerType]: { position, archetype } };
   const draft = drafts[change.playerType] ?? firstRoleDraft(change.playerType);
   return { ...state, input: { ...next, ...draft }, roleDrafts: drafts };
+}
+
+// 방금 끝난 시즌에 메이저리그에서 리그 MVP를 받았는지
+export function celebratesMvp(game: GameState | null): boolean {
+  const record = game?.history[game.history.length - 1];
+  if (!game || !record || record.seasonNo !== game.seasonNo) return false;
+  return leagueOf(record.teamCode) === "MLB" && record.awards.some((code) => code.startsWith("mvp_"));
 }
 
 function levelChangeOf(before: GameState, after: GameState): Level | null {
@@ -225,8 +236,13 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
           replayCheck: null,
         };
       }
-      case "playback_end":
-        return { ...state, playback: null, seasonSummary: state.game?.phase === "wrap_up" };
+      case "playback_end": {
+        const wrapUp = state.game?.phase === "wrap_up";
+        const celebrate = wrapUp && celebratesMvp(state.game);
+        return { ...state, playback: null, celebration: celebrate, seasonSummary: wrapUp && !celebrate };
+      }
+      case "celebration_close":
+        return { ...state, celebration: false, seasonSummary: state.game?.phase === "wrap_up" };
       case "summary_open":
         return { ...state, seasonSummary: true };
       case "summary_close":
@@ -239,7 +255,8 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
         return {
           ...state,
           ...result,
-          seasonSummary: result.game.phase === "wrap_up" && result.game.careerStatus === "active",
+          seasonSummary: result.game.phase === "wrap_up" && result.game.careerStatus === "active" && !celebratesMvp(result.game),
+          celebration: result.game.phase === "wrap_up" && celebratesMvp(result.game),
           levelChange: levelChangeOf(state.game, result.game),
           changeFrom: state.game.player.attributes,
           message: null,

@@ -72,8 +72,9 @@ describe("쉬는 날", () => {
     const record = healthySeason(BATTER, "rest-post").history[0];
     if (record.postseason) expect(record.batting?.postseason?.games).toBe(postseasonGames(record));
 
+    // 가을야구에 자주 나가는 강한 구단으로 찾는다
     for (let i = 0; i < 80; i++) {
-      const start = { ...regular(), rngState: i * 104729 };
+      const start = { ...regular(), teamCode: "seoul_twins", rngState: i * 104729 };
       const season = advance(advance(start)).history[0];
       if (season.postseason && season.gamesMissed === 0) {
         expect(season.batting?.postseason?.games).toBe(postseasonGames(season));

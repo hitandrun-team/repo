@@ -16,6 +16,11 @@ const { encodePNG } = await load("tools/lib/png.mjs");
 // 히트앤런 색에 맞춘다: 청록, 브론즈, 크림 (FE.md의 Dugout Teal)
 const OPTIONS = {
   "hit-spark": { palette: ["#3a2510", "#7a521f", "#b07a3a", "#d2a261", "#f4cd54", "#fff1a6", "#ffffff"], height: 0, light: 0.5 },
+  fireworks: {
+    palette: ["#123a3a", "#1f6560", "#2e8f86", "#58c0b0", "#a8ecd8", "#e0fff6", "#ffffff"],
+    core: ["#3a2510", "#7a521f", "#b07a3a", "#d2a261", "#f4cd54", "#fff1a6", "#ffffff"],
+    light: 0.6,
+  },
 };
 
 const output = resolve(import.meta.dirname, "../public/fx");
@@ -42,6 +47,10 @@ for (const sheet of EFFECT_SHEETS) {
     for (let y = 0; y < h; y++) out.set(rgba.subarray(y * w * 4, (y + 1) * w * 4), ((top + y) * sheetWidth + left) * 4);
     fx.update(1 / fps);
   }
-  writeFileSync(join(output, `${sheet.id}.png`), encodePNG(sheetWidth, h * rows, out));
+  // sharp가 있으면 색 수를 줄여 파일을 작게 만든다 (프로젝트에 이미 있는 Next.js의 의존성이다)
+  const png = encodePNG(sheetWidth, h * rows, out);
+  const sharp = await import("sharp").then((module) => module.default).catch(() => null);
+  const small = sharp ? await sharp(Buffer.from(png)).png({ palette: true, compressionLevel: 9 }).toBuffer() : png;
+  writeFileSync(join(output, `${sheet.id}.png`), small);
   console.log(`${sheet.id}: ${frames}장`);
 }
