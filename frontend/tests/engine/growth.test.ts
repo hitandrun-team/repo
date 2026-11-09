@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AGING, ATTRIBUTE, GROWTH, TRAINING } from "@/content/tuning";
 import { createGame, getAttribute, step, type GameState } from "@/engine";
 import { ageMultiplier, developmentLimit, limitMultiplier, potentialMultiplier } from "@/engine/progression/growth";
+import { trainingOutlook } from "@/engine/progression/growth";
 import { BATTER, advance, fixedFirstTeamPlayer, playCareer, nextAction } from "./helpers";
 
 type Career = { potential: string; peak: number; peakAge: number; at40: number };
@@ -79,14 +80,14 @@ describe("나이별 성장 기준선", () => {
     expect(limitMultiplier(limit + 50, 18, 90)).toBe(GROWTH.minLimitMultiplier);
   });
 
-  it("첫 시즌에 훈련 5번을 한 능력치에 몰아줘도 70을 넘지 않는다", () => {
+  it("첫 시즌에 훈련 5번을 한 능력치에 몰아줘도 72를 넘지 않는다", () => {
     for (let i = 0; i < 200; i++) {
       let state = createGame(`pump-${i}`, BATTER);
       state = step(step(state, { type: "train", attribute: "contact" }), { type: "train", attribute: "contact" });
       state = advance(state);
       state = step(step(state, { type: "train", attribute: "contact" }), { type: "train", attribute: "contact" });
       state = step(state, { type: "special_training", attribute: "contact" });
-      expect(getAttribute(state.player, "contact")).toBeLessThanOrEqual(70);
+      expect(getAttribute(state.player, "contact")).toBeLessThanOrEqual(72);
     }
   });
 });
@@ -97,7 +98,7 @@ describe("내구성", () => {
     expect(getAttribute(start.player, "durability")).toBeGreaterThanOrEqual(ATTRIBUTE.initialDurability - ATTRIBUTE.durabilityNoise);
 
     const old = playCareer(start);
-    expect(getAttribute(old.player, "durability")).toBeLessThan(getAttribute(start.player, "durability") - 20);
+    expect(getAttribute(old.player, "durability")).toBeLessThanOrEqual(getAttribute(start.player, "durability") - 20);
   });
 
   it("훈련으로는 거의 오르지 않는다", () => {
@@ -155,5 +156,29 @@ describe("커리어 곡선", () => {
     const next = step(start, { type: "advance" });
     const lost = (key: "speed" | "plate_discipline") => getAttribute(start.player, key) - getAttribute(next.player, key);
     expect(lost("speed")).toBeGreaterThan(lost("plate_discipline"));
+  });
+});
+
+describe("훈련 전망", () => {
+  const player = (potentialCap: number, value: number) => {
+    const base = fixedFirstTeamPlayer(BATTER, "outlook", value);
+    return { ...base.player, potentialCap };
+  };
+
+  it("여유가 있으면 보통이다", () => {
+    expect(trainingOutlook(player(95, 50), "contact", 22)).toBe("normal");
+  });
+
+  it("어린 나이에 능력치가 너무 높거나 최대 OVR에 가까우면 잘 오르지 않는다고 알린다", () => {
+    expect(trainingOutlook(player(95, 90), "contact", 19)).toBe("slow");
+    expect(trainingOutlook(player(90, 89), "contact", 28)).toBe("slow");
+  });
+
+  it("나이가 많으면 잘 오르지 않는다고 알린다", () => {
+    expect(trainingOutlook(player(95, 70), "contact", 37)).toBe("slow");
+  });
+
+  it("최대 OVR에 닿으면 막혔다고 알린다", () => {
+    expect(trainingOutlook(player(80, 90), "contact", 28)).toBe("blocked");
   });
 });

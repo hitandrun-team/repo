@@ -1,4 +1,5 @@
 import { DEFAULT_GEAR, DEFAULT_LOOK } from "@/content/appearance";
+import { SCHOOLS, leagueOf } from "@/content/teams";
 import {
   BATTER_ARCHETYPES,
   BATTER_POSITIONS,
@@ -6,7 +7,8 @@ import {
   EngineError,
   PITCHER_ARCHETYPES,
   PITCHER_POSITIONS,
-  createGame,
+  createCareer,
+  isHighSchool,
   replay,
   step,
   stepWithLog,
@@ -15,6 +17,7 @@ import {
   type CreationInput,
   type GameLogEntry,
   type GameState,
+  type Level,
   type PlayerType,
 } from "@/engine";
 import { deepEqual } from "@/lib/deepEqual";
@@ -42,6 +45,10 @@ export type GameStore = {
   playback: Playback | null;
   // 시즌 결산 팝업을 띄울지
   seasonSummary: boolean;
+  // 시즌이 바뀌며 1군·퓨처스가 달라졌을 때 알릴 새 소속
+  levelChange: Level | null;
+  // 메이저리그 MVP 축하 팝업. 닫으면 시즌 결산 팝업이 뜬다
+  celebration: boolean;
   actions: Action[];
   message: string | null;
   replayCheck: "same" | "different" | "other_engine" | null;
@@ -55,10 +62,14 @@ export type GameEvent =
   | { type: "edit_reset" }
   | { type: "create"; seed: string }
   | { type: "act"; action: Action }
+  // 경기가 없는 선택을 한 번에 처리한다. 훈련 확인에서 쓴다
+  | { type: "act_all"; actions: Action[] }
   | { type: "auto"; stopAt: "wrap_up" | "decision" }
   | { type: "playback_end" }
   | { type: "summary_open" }
   | { type: "summary_close" }
+  | { type: "level_change_close" }
+  | { type: "celebration_close" }
   | { type: "verify" }
   | { type: "reset" };
 
@@ -69,6 +80,7 @@ const INITIAL_INPUT: CreationInput = {
   archetype: "contact",
   throws: "right",
   bats: "right",
+  school: SCHOOLS[0].code,
   look: DEFAULT_LOOK,
   gear: DEFAULT_GEAR,
 };
@@ -82,6 +94,8 @@ export const INITIAL_STORE: GameStore = {
   changeFrom: null,
   playback: null,
   seasonSummary: false,
+  levelChange: null,
+  celebration: false,
   actions: [],
   message: null,
   replayCheck: null,
@@ -124,6 +138,19 @@ function editInput(state: GameStore, change: Partial<CreationInput>): GameStore 
   const drafts = { ...roleDrafts, [input.playerType]: { position, archetype } };
   const draft = drafts[change.playerType] ?? firstRoleDraft(change.playerType);
   return { ...state, input: { ...next, ...draft }, roleDrafts: drafts };
+}
+
+// 방금 끝난 시즌에 메이저리그에서 리그 MVP를 받았는지
+export function celebratesMvp(game: GameState | null): boolean {
+  const record = game?.history[game.history.length - 1];
+  if (!game || !record || record.seasonNo !== game.seasonNo) return false;
+  return leagueOf(record.teamCode) === "MLB" && record.awards.some((code) => code.startsWith("mvp_"));
+}
+
+// 고교에서 프로로 넘어갈 때는 드래프트 팝업이 소속을 알려 주므로 따로 띄우지 않는다
+function levelChangeOf(before: GameState, after: GameState): Level | null {
+  if (isHighSchool(before)) return null;
+  return after.seasonNo !== before.seasonNo && after.level !== before.level ? after.level : null;
 }
 
 // 추천 선택으로 여러 걸음을 진행한다. 결산에 닿거나, 은퇴 권고나 이적 제안이 나오거나, 은퇴하면 멈춘다
@@ -176,7 +203,7 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
         return {
           ...state,
           createdWith: state.input,
-          game: createGame(event.seed, state.input),
+          game: createCareer(event.seed, state.input),
           changeFrom: null,
           playback: null,
           seasonSummary: false,
@@ -194,25 +221,46 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
           game,
           playback: played.length > 0 || game.pendingEvent ? { before: running?.before ?? state.game, log: played } : null,
           seasonSummary: false,
+          levelChange: levelChangeOf(state.game, game),
           changeFrom: running ? state.changeFrom : state.game.player.attributes,
           actions: [...state.actions, event.action],
           message: null,
           replayCheck: null,
         };
       }
-      case "playback_end":
-        return { ...state, playback: null, seasonSummary: state.game?.phase === "wrap_up" };
+      case "act_all": {
+        if (!state.game) return state;
+        return {
+          ...state,
+          game: event.actions.reduce(step, state.game),
+          changeFrom: state.game.player.attributes,
+          actions: [...state.actions, ...event.actions],
+          message: null,
+          replayCheck: null,
+        };
+      }
+      case "playback_end": {
+        const wrapUp = state.game?.phase === "wrap_up";
+        const celebrate = wrapUp && celebratesMvp(state.game);
+        return { ...state, playback: null, celebration: celebrate, seasonSummary: wrapUp && !celebrate };
+      }
+      case "celebration_close":
+        return { ...state, celebration: false, seasonSummary: state.game?.phase === "wrap_up" };
       case "summary_open":
         return { ...state, seasonSummary: true };
       case "summary_close":
         return { ...state, seasonSummary: false };
+      case "level_change_close":
+        return { ...state, levelChange: null };
       case "auto": {
         if (!state.game) return state;
         const result = runAuto(state.game, state.actions, event.stopAt);
         return {
           ...state,
           ...result,
-          seasonSummary: result.game.phase === "wrap_up" && result.game.careerStatus === "active",
+          seasonSummary: result.game.phase === "wrap_up" && result.game.careerStatus === "active" && !celebratesMvp(result.game),
+          celebration: result.game.phase === "wrap_up" && celebratesMvp(result.game),
+          levelChange: levelChangeOf(state.game, result.game),
           changeFrom: state.game.player.attributes,
           message: null,
           replayCheck: null,
@@ -222,7 +270,7 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
         if (!state.game || !state.createdWith) return state;
         // 만든 뒤 엔진이 바뀐 세이브는 공식이 달라서 다시 계산해도 같은 값이 나오지 않는다
         if (state.game.engineVersion !== ENGINE_VERSION) return { ...state, replayCheck: "other_engine" };
-        const replayed = replay(state.game.seed, state.createdWith, state.actions);
+        const replayed = replay(state.game.seed, state.createdWith, state.actions, state.game.highSchool !== null);
         return { ...state, replayCheck: deepEqual(replayed, state.game) ? "same" : "different" };
       }
       case "reset":

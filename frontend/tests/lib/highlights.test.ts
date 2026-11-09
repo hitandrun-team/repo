@@ -81,6 +81,22 @@ describe("경기 사건 문구", () => {
     expect(texts([game(41, { batting: batting({ hits: 1, hr: 1 }) })], before)).toEqual(["시즌 6호 홈런"]);
   });
 
+  it("시리즈 결과는 그 경기의 다른 기록보다 뒤에 온다", () => {
+    const series = { stage: "playoff" as const, opponent: "daegu_lions", wins: 3, losses: 1, finished: true };
+    const log = [game(150, { split: "postseason", series, batting: batting({ hits: 3 }) })];
+    const list = texts(log);
+    expect(list[list.length - 1]).toBe("플레이오프 통과");
+    expect(list.indexOf("3안타 맹타")).toBeLessThan(list.length - 1);
+  });
+
+  it("마지막 시리즈를 이기면 우승, 지면 탈락을 알린다", () => {
+    const finished = (wins: number, losses: number, stage: "final" | "wild_card") => [
+      game(150, { split: "postseason", series: { stage, opponent: "daegu_lions", wins, losses, finished: true } }),
+    ];
+    expect(texts(finished(4, 2, "final"))).toContain("우승!");
+    expect(texts(finished(0, 2, "wild_card"))).toContain("와일드카드에서 탈락");
+  });
+
   it("포스트시즌이 시작되면 알려 주고 홈런을 따로 센다", () => {
     const log = [game(145, { split: "postseason", batting: batting({ hits: 1, hr: 1 }) })];
     expect(texts(log)).toEqual(["포스트시즌 시작", "포스트시즌 1호 홈런"]);
@@ -115,7 +131,7 @@ describe("이벤트 결과", () => {
 
 describe("기록과 순위 강조", () => {
   it("기준을 넘은 기록만 강조하고, 수상 기준을 넘으면 더 강하게 보여 준다", () => {
-    const tones = battingTones(batting({ ab: 400, hits: 120, hr: 31, rbi: 50 }));
+    const tones = battingTones(batting({ ab: 400, hits: 120, hr: 45, rbi: 50 }));
     expect(tones["타율"]).toBe("accent");
     expect(tones["홈런"]).toBe("special");
     expect(tones["타점"]).toBeUndefined();

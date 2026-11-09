@@ -1,5 +1,5 @@
 import { DEFAULT_GEAR, DEFAULT_LOOK } from "@/content/appearance";
-import { createGame, step, suggestAction, type Action, type CreationInput, type GameState } from "@/engine";
+import { createGame, step, suggestAction, type Action, type CreationInput, type GameState, type SeasonRecord } from "@/engine";
 import { calculateOvr } from "@/engine/player/attributes";
 
 export const BATTER: CreationInput = {
@@ -9,6 +9,7 @@ export const BATTER: CreationInput = {
   archetype: "contact",
   throws: "right",
   bats: "left",
+  school: "duksu_hs",
   look: DEFAULT_LOOK,
   gear: DEFAULT_GEAR,
 };
@@ -20,6 +21,7 @@ export const STARTER: CreationInput = {
   archetype: "fastball",
   throws: "right",
   bats: "right",
+  school: "duksu_hs",
   look: DEFAULT_LOOK,
   gear: DEFAULT_GEAR,
 };
@@ -31,6 +33,7 @@ export const RELIEVER: CreationInput = {
   archetype: "control",
   throws: "left",
   bats: "left",
+  school: "duksu_hs",
   look: DEFAULT_LOOK,
   gear: DEFAULT_GEAR,
 };
@@ -46,6 +49,13 @@ export function answerEvents(state: GameState, log: Action[] = []): GameState {
     current = step(current, action);
   }
   return current;
+}
+
+// 이 구단이 포스트시즌에서 치른 경기 수
+export function postseasonGames(record: SeasonRecord): number {
+  return record.bracket
+    .filter((series) => series.high === record.teamCode || series.low === record.teamCode)
+    .reduce((games, series) => games + series.highWins + series.lowWins, 0);
 }
 
 // 다음 허브까지 진행한다. 도중에 나온 이벤트에는 첫 번째 선택지로 답한다

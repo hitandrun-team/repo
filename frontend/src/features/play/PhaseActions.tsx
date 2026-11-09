@@ -1,16 +1,29 @@
 import Link from "next/link";
+import { useState } from "react";
 import { RETIRE_REASON_LABELS } from "@/content/labels";
 import { TeamName } from "@/components/TeamName";
-import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, nextTeam, type Action, type GameState } from "@/engine";
+import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, isHighSchool, nextTeam, type Action, type GameState } from "@/engine";
 import styles from "@/components/game.module.css";
+import { plannedCount, planWarnings, type TrainingPlan } from "./trainingPlan";
+import { UnusedTrainingModal } from "./UnusedTrainingModal";
 
 type Props = {
   game: GameState;
   onAct: (action: Action) => void;
   onAuto: (stopAt: "wrap_up" | "decision") => void;
+  plan: TrainingPlan;
+  onPlanConfirm: () => void;
+  onPlanClear: () => void;
 };
 
+function schoolAdvanceLabel(game: GameState): string {
+  if (game.phase === "preseason") return "봄 대회 치르기 (황금사자기·청룡기)";
+  if (game.phase === "allstar") return "가을 대회 치르기 (대통령배·봉황대기)";
+  return "프로 입단하기";
+}
+
 function advanceLabel(game: GameState): string {
+  if (isHighSchool(game)) return schoolAdvanceLabel(game);
   switch (game.phase) {
     case "preseason":
       return `전반기 ${GAMES_PER_HALF}경기 치르기`;
@@ -23,7 +36,10 @@ function advanceLabel(game: GameState): string {
   }
 }
 
-export function PhaseActions({ game, onAct, onAuto }: Props) {
+export function PhaseActions({ game, onAct, onAuto, plan, onPlanConfirm, onPlanClear }: Props) {
+  // 훈련을 남기고 진행하려 할 때 띄우는 확인 팝업
+  const [confirming, setConfirming] = useState(false);
+
   if (game.careerStatus === "retired") {
     return (
       <section className={styles.notice}>
@@ -61,6 +77,15 @@ export function PhaseActions({ game, onAct, onAuto }: Props) {
 
   const isHub = game.phase === "preseason" || game.phase === "allstar";
   const movingTo = nextTeam(game);
+  const planned = plannedCount(plan, "normal") + plannedCount(plan, "special");
+  const warnings = planWarnings(game, plan);
+  const unused = isHub ? game.trainingsLeft + game.specialTrainingsLeft : 0;
+
+  function advance() {
+    if (unused > 0) setConfirming(true);
+    else onAct({ type: "advance" });
+  }
+
   return (
     <section className={styles.actionBar}>
       {movingTo && (
@@ -79,17 +104,48 @@ export function PhaseActions({ game, onAct, onAuto }: Props) {
           )}
         </p>
       )}
-      <div className={styles.actions}>
-        <button type="button" className={styles.primary} onClick={() => onAct({ type: "advance" })}>
-          {advanceLabel(game)}
-        </button>
-        <button type="button" onClick={() => onAuto("wrap_up")}>
-          결산까지 자동
-        </button>
-        <button type="button" onClick={() => onAuto("decision")}>
-          은퇴 권고까지 자동
-        </button>
-      </div>
+      {planned > 0 ? (
+        <>
+          {warnings.length > 0 && (
+            <ul className={styles.trainWarn}>
+              {warnings.map((warning) => (
+                <li key={warning}>⚠ {warning}</li>
+              ))}
+            </ul>
+          )}
+          <div className={styles.actions}>
+            <button type="button" className={styles.primary} onClick={onPlanConfirm}>
+              훈련 확인 ({planned}회)
+            </button>
+            <button type="button" onClick={onPlanClear}>
+              다시 고르기
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className={styles.actions}>
+          <button type="button" className={styles.primary} onClick={advance}>
+            {advanceLabel(game)}
+          </button>
+          <button type="button" onClick={() => onAuto("wrap_up")}>
+            {isHighSchool(game) ? "드래프트까지 자동" : "결산까지 자동"}
+          </button>
+          <button type="button" onClick={() => onAuto("decision")}>
+            은퇴 권고까지 자동
+          </button>
+        </div>
+      )}
+      {confirming && (
+        <UnusedTrainingModal
+          normal={game.trainingsLeft}
+          special={game.specialTrainingsLeft}
+          onClose={() => setConfirming(false)}
+          onProceed={() => {
+            setConfirming(false);
+            onAct({ type: "advance" });
+          }}
+        />
+      )}
     </section>
   );
 }

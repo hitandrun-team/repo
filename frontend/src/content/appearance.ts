@@ -2,7 +2,7 @@
 // 팀 색은 가상 구단용이라 실제 구단의 색 조합이나 로고를 쓰지 않는다.
 
 import type { BatterGear, Look, PitcherGear } from "@/engine/model/types";
-import type { Delivery, Stance } from "@/engine/model/values";
+import type { Delivery } from "@/engine/model/values";
 
 // 색은 어두운 쪽부터 밝은 쪽 순서다
 export type Ramp = [string, string, string];
@@ -15,16 +15,20 @@ export const SKIN_TONES: { label: string; ramp: Ramp }[] = [
   { label: "어두운 톤", ramp: ["#5f3d25", "#84593a", "#a27350"] },
 ];
 
-export const HAIR_STYLES = [{ label: "단정한 머리" }, { label: "뻗친 머리" }, { label: "곱슬머리" }, { label: "긴 머리" }];
+export const HAIR_STYLES = [{ label: "단정한 머리" }, { label: "투블럭" }, { label: "웨이브" }, { label: "장발" }];
 
 export const HAIR_COLORS: { label: string; ramp: Ramp }[] = [
   { label: "검정", ramp: ["#17151b", "#2a262f", "#454049"] },
   { label: "짙은 갈색", ramp: ["#24140d", "#472a1b", "#83563a"] },
   { label: "밤색", ramp: ["#4a2815", "#7a4724", "#a0683a"] },
   { label: "금발", ramp: ["#8a6426", "#c49a45", "#e6c777"] },
+  { label: "붉은 갈색", ramp: ["#5a1f14", "#8c3a22", "#b8603a"] },
+  { label: "애쉬 브라운", ramp: ["#3f3a38", "#6a615c", "#948a82"] },
+  { label: "회색", ramp: ["#55565c", "#85878f", "#b4b6bd"] },
+  { label: "은발", ramp: ["#8e9098", "#c2c4cc", "#eceef2"] },
 ];
 
-export const FACES = [{ label: "차분한 눈" }, { label: "매서운 눈" }];
+export const FACES = [{ label: "차분한 눈" }, { label: "집중하는 눈" }];
 
 // 어깨와 팔다리 두께에 더하는 값
 export const BODIES: { label: string; width: number }[] = [
@@ -89,14 +93,8 @@ export const DELIVERY_LABELS: Record<Delivery, string> = {
   underhand: "언더핸드",
 };
 
-export const STANCE_LABELS: Record<Stance, string> = {
-  open: "오픈",
-  square: "스퀘어",
-  closed: "클로즈드",
-};
-
 export const DEFAULT_LOOK: Look = { skin: 1, hair: 0, hairColor: 1, face: 0, body: 1, uniform: 0, number: 7 };
-export const DEFAULT_BATTER_GEAR: BatterGear = { stance: "square", bat: 0 };
+export const DEFAULT_BATTER_GEAR: BatterGear = { bat: 0 };
 export const DEFAULT_PITCHER_GEAR: PitcherGear = { delivery: "overhand", glove: 0 };
 export const DEFAULT_GEAR = { batter: DEFAULT_BATTER_GEAR, pitcher: DEFAULT_PITCHER_GEAR };
 

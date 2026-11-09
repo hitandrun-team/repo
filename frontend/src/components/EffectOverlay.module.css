@@ -1,0 +1,7 @@
+/* pixelfx로 미리 뽑은 효과. 위치와 크기는 쓰는 쪽에서 정한다 */
+.effect {
+  position: absolute;
+  height: auto;
+  image-rendering: pixelated;
+  pointer-events: none;
+}

@@ -42,13 +42,13 @@ http://localhost:3000 에서 게임이 열립니다.
 | `src/components` | 공통 UI 부품 (머리글, 테마 버튼, 기록 카드) | 게임 규칙 판단 |
 | `src/app` | 화면 주소(라우트) | |
 | `tests` | 테스트 | |
-| `art` | 아이템 그림, 구단 엠블럼, 효과를 PNG로 뽑는 스크립트 | 게임 실행 (만들어 둔 PNG만 `public/items`, `public/teams`, `public/fx`에서 쓴다) |
+| `art` | 아이템 그림, 구단 엠블럼, 효과를 PNG로 뽑는 스크립트 | 게임 실행 (만들어 둔 PNG만 `public/items`, `public/teams`, `public/ui`, `public/fx`에서 쓴다) |
 
 엔진 구조와 규칙은 [`src/engine/README.md`](src/engine/README.md)에, 지금까지의 진행 상황과 알려진 문제는 [`docs/PROGRESS.md`](docs/PROGRESS.md)에 있습니다.
 
 ## 아이템 그림 다시 뽑기
 
-아이템 그림과 구단 엠블럼은 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT 라이선스) 방식으로 `art/item-art.mjs`, `art/team-art.mjs`에 코드로 그립니다. 그림을 추가하거나 고친 뒤에만 필요합니다. 엠블럼은 `node art/render-teams.mjs ../../pixelfx`로 뽑습니다. pixelfx는 프로젝트 패키지가 아니라서, 저장소를 받아 둔 폴더를 넘깁니다.
+아이템 그림과 구단 엠블럼은 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT 라이선스) 방식으로 `art/item-art.mjs`, `art/team-art.mjs`에 코드로 그립니다. 그림을 추가하거나 고친 뒤에만 필요합니다. 엠블럼과 상점·트로피 그림(`public/ui`)은 `node art/render-teams.mjs ../../pixelfx`로 뽑습니다. pixelfx는 프로젝트 패키지가 아니라서, 저장소를 받아 둔 폴더를 넘깁니다.
 
 ```bash
 git clone https://github.com/patch-gg/pixelfx ../../pixelfx
@@ -60,7 +60,7 @@ node art/render-items.mjs ../../pixelfx
 
 `public/items`에 PNG가 다시 만들어집니다. 뒤에 경로를 하나 더 붙이면 모든 그림을 한 장에 모은 확인용 PNG도 만듭니다.
 
-선수 생성 화면의 효과(`public/fx`)는 같은 폴더로 다시 뽑습니다. 크기와 장 수는 `src/lib/character/effects.ts`에 있습니다.
+효과(`public/fx`의 스윙 불꽃과 MVP 축하 불꽃놀이)는 같은 폴더로 다시 뽑습니다. Next.js와 함께 설치된 `sharp`가 있으면 색 수를 줄여 파일을 작게 저장합니다 (불꽃놀이 약 200KB). 크기와 장 수는 `src/lib/character/effects.ts`에 있습니다.
 
 ```bash
 node art/render-fx.mjs ../../pixelfx

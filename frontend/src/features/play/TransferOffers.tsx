@@ -3,10 +3,16 @@
 import { useEffect, useRef, type SyntheticEvent } from "react";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
-import { LEAGUE_LABELS, leagueOf } from "@/content/teams";
-import type { Action, GameState } from "@/engine";
+import { CONFERENCE_LABELS, LEAGUE_LABELS, conferenceOf, leagueOf } from "@/content/teams";
+import { teamOvr, type Action, type GameState } from "@/engine";
 import { formatSalary } from "@/lib/stats";
 import modal from "./modal.module.css";
+
+// 미국 리그는 소속 리그 안의 순위라서 어느 리그인지 함께 적는다
+function rankLabel(teamCode: string, rank: number): string {
+  const conference = conferenceOf(teamCode);
+  return conference ? `${CONFERENCE_LABELS[conference]} ${rank}위` : `${rank}위`;
+}
 
 type Props = {
   game: GameState;
@@ -50,6 +56,9 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
             ? "구단들이 입단을 제안했어요. 리그 수준이 높을수록 상대가 강하고 연봉이 커요."
             : "다른 구단이 입단을 제안했어요. 고르지 않으면 지금 구단에 남아요."}
       </p>
+      <p className={modal.note}>
+        내 OVR <strong>{game.ovr}</strong> · 구단마다 팀 평균 OVR을 함께 보여 줘요
+      </p>
       <ul className={modal.offers}>
         {offers.map((offer, index) => (
           <li key={offer.teamCode}>
@@ -59,6 +68,10 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
               </span>
               <small>
                 {LEAGUE_LABELS[leagueOf(offer.teamCode)]} · {offer.years}년 · 연봉 {formatSalary(offer.salary)}
+              </small>
+              <small>
+                팀 평균 OVR {teamOvr(offer.teamCode)}
+                {offer.rank && <> · 지난 시즌 {rankLabel(offer.teamCode, offer.rank)}</>}
               </small>
             </div>
             <button type="button" onClick={() => onAct({ type: "transfer_decision", offer: index })}>

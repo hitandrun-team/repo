@@ -110,7 +110,8 @@ function pitchOuting(
 }
 
 // 선발 등판 한 경기
-export function simulateStart(rng: Rng, attrs: Attrs, league: number, stamina: number): PitcherGameResult {
+export function simulateStart(rng: Rng, attrs: Attrs, league: number, stamina: number, edge = 0): PitcherGameResult {
+  const tilt = edge * SIM.edgeRuns;
   const targetOuts = clamp(
     SIM.starterBaseOuts +
       Math.round((attrs.game_management - league) / 4) +
@@ -123,8 +124,8 @@ export function simulateStart(rng: Rng, attrs: Attrs, league: number, stamina: n
   const line: PitchingLine = { ...emptyPitchingLine(), ...outing, games: 1, gs: 1 };
 
   // 남은 이닝은 불펜이 던진다
-  const bullpenRuns = poisson(rng, (SIM.runsPerGame * (27 - outing.outs)) / 27);
-  const { teamRuns, opponentRuns } = breakTie(rng, poisson(rng, SIM.runsPerGame), outing.runsAllowed + bullpenRuns);
+  const bullpenRuns = poisson(rng, ((SIM.runsPerGame * (27 - outing.outs)) / 27) * (1 - tilt));
+  const { teamRuns, opponentRuns } = breakTie(rng, poisson(rng, SIM.runsPerGame * (1 + tilt)), outing.runsAllowed + bullpenRuns);
   const teamWon = teamRuns > opponentRuns;
 
   // 승리: 팀이 이기고 5이닝 이상 던지며 팀 득점보다 적게 내줬을 때. 패전: 혼자 팀 득점 이상을 내줬을 때
@@ -134,13 +135,14 @@ export function simulateStart(rng: Rng, attrs: Attrs, league: number, stamina: n
 }
 
 // 불펜 등판 한 경기. 마무리투수면 세이브, 아니면 홀드 기회를 받는다.
-export function simulateRelief(rng: Rng, attrs: Attrs, league: number, isCloser: boolean): PitcherGameResult {
+export function simulateRelief(rng: Rng, attrs: Attrs, league: number, isCloser: boolean, edge = 0): PitcherGameResult {
+  const tilt = edge * SIM.edgeRuns;
   const targetOuts = Number(weightedPick(rng, { "1": 10, "2": 10, "3": 60, "4": 10, "6": 10 }));
   const outing = pitchOuting(rng, battersFacedRates(attrs, league), targetOuts, 4);
   const line: PitchingLine = { ...emptyPitchingLine(), ...outing, games: 1 };
 
-  const otherRuns = poisson(rng, (SIM.runsPerGame * (27 - outing.outs)) / 27);
-  const { teamRuns, opponentRuns } = breakTie(rng, poisson(rng, SIM.runsPerGame), outing.runsAllowed + otherRuns);
+  const otherRuns = poisson(rng, ((SIM.runsPerGame * (27 - outing.outs)) / 27) * (1 - tilt));
+  const { teamRuns, opponentRuns } = breakTie(rng, poisson(rng, SIM.runsPerGame * (1 + tilt)), outing.runsAllowed + otherRuns);
   const margin = teamRuns - opponentRuns;
 
   // 세이브·홀드·승리는 팀이 이긴 경기에서만, 패전은 진 경기에서만 나온다 (GAME_RULES 5.2 일관성)

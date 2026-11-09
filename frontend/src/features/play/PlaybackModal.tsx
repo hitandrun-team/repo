@@ -2,12 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { StatCards } from "@/components/StatCards";
+import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
 import { findEvent } from "@/content/events";
-import { LEVEL_LABELS, SPLIT_LABELS } from "@/content/labels";
+import { LEVEL_LABELS, POSTSEASON_STAGE_LABELS, SPLIT_LABELS } from "@/content/labels";
 import {
   GAMES_PER_HALF,
   eventChance,
+  postseasonCut,
   rankStatus,
   sumBattingLines,
   sumPitchingLines,
@@ -16,6 +18,7 @@ import {
   type GameState,
   type PendingEvent,
   type RankStatus,
+  type SeriesProgress,
   type Split,
   type TeamRecord,
 } from "@/engine";
@@ -33,6 +36,11 @@ const VISIBLE_HIGHLIGHTS = 5;
 const BATTER_CARDS = ["타율", "안타", "홈런", "타점", "도루"];
 const STARTER_CARDS = ["승", "패", "평균자책점", "이닝", "탈삼진"];
 const RELIEVER_CARDS = ["세이브", "홀드", "평균자책점", "이닝", "탈삼진"];
+
+// 숫자가 오를 때 튀어 오르는 기록. 비율 기록은 뺀다
+const POP_CARDS = ["안타", "홈런", "타점", "도루", "승", "세이브", "홀드", "탈삼진"];
+
+const REGULAR_GAMES = GAMES_PER_HALF * 2;
 
 const RANK_CLASSES = { accent: modal.rankAccent, special: modal.rankSpecial };
 
@@ -62,11 +70,11 @@ function gapText({ target, gap }: RankStatus): string {
   return gap > 0 ? `${target}위와 ${gap}경기 차` : `${target}위와 승차 없음`;
 }
 
-type RankRowProps = { status: RankStatus; team: TeamRecord; game: GameState; inPostseason: boolean };
+type RankRowProps = { status: RankStatus; team: TeamRecord; game: GameState; inPostseason: boolean; series?: SeriesProgress };
 
 // 팀 순위와 가을야구 경쟁 상황
-function RankRow({ status, team, game, inPostseason }: RankRowProps) {
-  const tone = rankTone(status.rank, game.level);
+function RankRow({ status, team, game, inPostseason, series }: RankRowProps) {
+  const tone = rankTone(status.rank, game.level, postseasonCut(game.teamCode));
   const started = team.wins + team.losses > 0;
   const tag = status.rank === 1 ? "선두" : tone ? "가을야구권" : null;
 
@@ -78,7 +86,12 @@ function RankRow({ status, team, game, inPostseason }: RankRowProps) {
       </span>
       {started && !inPostseason && <span>{gapText(status)}</span>}
       {started && tag && !inPostseason && <span className={modal.tag}>{tag}</span>}
-      {inPostseason && <span className={modal.tag}>포스트시즌</span>}
+      {series && (
+        <span>
+          vs <TeamName code={series.opponent} /> {series.wins}승 {series.losses}패
+        </span>
+      )}
+      {inPostseason && <span className={modal.tag}>{series ? POSTSEASON_STAGE_LABELS[series.stage] : "포스트시즌"}</span>}
     </p>
   );
 }
@@ -182,12 +195,14 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   const startsAtSecondHalf = before.phase === "allstar" || before.phase === "second_half";
   const splitStart = startsAtSecondHalf ? GAMES_PER_HALF : 0;
   const lastGame = lastEntry?.gameNumber ?? before.season.team.wins + before.season.team.losses;
-  const scheduled = log.length > 0 ? log[log.length - 1].gameNumber : lastGame;
-  const total = Math.max(GAMES_PER_HALF, scheduled - splitStart);
-  const progress = lastGame - splitStart;
+  // 포스트시즌은 몇 경기를 치를지 미리 보이면 결과를 알게 되므로 치른 경기 수만 보여 준다
+  const postseasonGame = lastGame - REGULAR_GAMES;
+  const total = GAMES_PER_HALF;
+  const progress = Math.min(total, lastGame - splitStart);
 
+  // 포스트시즌에 들어가면 그 기록만 순서대로 보여 준다
   const recent = highlights
-    .filter((highlight) => highlight.gameNumber <= lastGame)
+    .filter((highlight) => highlight.gameNumber <= lastGame && (!totals.inPostseason || highlight.gameNumber > REGULAR_GAMES))
     .slice(-VISIBLE_HIGHLIGHTS)
     .reverse();
 
@@ -236,22 +251,23 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
           aria-valuemax={total}
           aria-valuenow={progress}
         >
-          <span className={modal.fill} style={{ width: `${(progress / total) * 100}%` }} />
+          <span className={modal.fill} style={{ width: totals.inPostseason ? "100%" : `${(progress / total) * 100}%` }} />
         </div>
         <p className={modal.progress}>
           <span>
-            {progress} / {total}경기
+            {totals.inPostseason ? `포스트시즌 ${postseasonGame}경기째` : `${progress} / ${total}경기`}
           </span>
           <span>출전 {isBatter ? totals.batting.games : totals.pitching.games}경기</span>
         </p>
 
-        <RankRow status={status} team={totals.team} game={before} inPostseason={totals.inPostseason} />
+        <RankRow status={status} team={totals.team} game={before} inPostseason={totals.inPostseason} series={lastEntry?.series} />
 
         <StatCards
           batting={isBatter ? totals.batting : undefined}
           pitching={isBatter ? undefined : totals.pitching}
           only={cards}
           tones={isBatter ? battingTones(totals.batting) : pitchingTones(totals.pitching)}
+          pop={POP_CARDS}
         />
 
         {event ? (
@@ -261,7 +277,7 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
             {recent.length === 0 && <li className={modal.waiting}>경기가 진행되고 있어요</li>}
             {recent.map((highlight) => (
               <li key={`${highlight.gameNumber}-${highlight.text}`} className={modal[highlight.tone]}>
-                <span>{highlight.gameNumber}경기</span>
+                <span>{highlight.gameNumber > REGULAR_GAMES ? `PS ${highlight.gameNumber - REGULAR_GAMES}` : `${highlight.gameNumber}경기`}</span>
                 {highlight.text}
               </li>
             ))}

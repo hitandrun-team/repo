@@ -24,7 +24,10 @@ export function HomeScreen() {
     <>
       <section className={styles.hero}>
         <h1>한 선수의 야구 인생</h1>
-        <p>만 {START_AGE}세 고졸 신인으로 시작해 은퇴할 때까지, 훈련과 부상을 이겨 내며 나만의 커리어를 쌓아요.</p>
+        <p>
+          고3 전국 대회와 신인 드래프트를 거쳐 만 {START_AGE}세에 프로에 들어가고, 은퇴할 때까지 훈련과 부상을 이겨 내며 나만의
+          커리어를 쌓아요.
+        </p>
       </section>
 
       {store.ready && !game && (

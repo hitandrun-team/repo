@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { BattingLine, PitchingLine } from "@/engine";
 import type { StatTone } from "@/lib/highlights";
 import { avg, era, formatInnings, formatRate, formatTwoDecimals, obp, ops, slg, whip } from "@/lib/stats";
@@ -42,6 +43,8 @@ type Props = {
   only?: string[];
   // 카드 이름별 강조 단계
   tones?: Record<string, StatTone | undefined>;
+  // 숫자가 오르면 튀어 오르는 카드 이름
+  pop?: string[];
 };
 
 const TONE_CLASSES: Record<StatTone, string> = {
@@ -49,8 +52,23 @@ const TONE_CLASSES: Record<StatTone, string> = {
   special: styles.statSpecial,
 };
 
+// 숫자가 오를 때마다 튀어 오르고 오른 만큼을 잠깐 띄운다. key가 바뀌면 애니메이션이 처음부터 다시 돈다
+function PopValue({ value }: { value: number }) {
+  const [shown, setShown] = useState({ value, gain: 0, times: 0 });
+  if (value !== shown.value) {
+    setShown({ value, gain: value - shown.value, times: shown.times + 1 });
+  }
+  const popped = shown.gain > 0;
+  return (
+    <span key={shown.times} className={popped ? styles.statPop : styles.statStill}>
+      {value}
+      {popped && <span className={styles.statGain}>+{shown.gain}</span>}
+    </span>
+  );
+}
+
 // 타자·투수 기록을 숫자 카드로 보여 준다
-export function StatCards({ batting, pitching, only, tones }: Props) {
+export function StatCards({ batting, pitching, only, tones, pop }: Props) {
   const all = batting ? battingItems(batting) : pitching ? pitchingItems(pitching) : [];
   const items = only ? all.filter((item) => only.includes(item.label)) : all;
   return (
@@ -60,7 +78,7 @@ export function StatCards({ batting, pitching, only, tones }: Props) {
         return (
           <li key={label} className={tone && TONE_CLASSES[tone]}>
             <span>{label}</span>
-            <strong>{value}</strong>
+            <strong>{pop?.includes(label) && typeof value === "number" ? <PopValue value={value} /> : value}</strong>
           </li>
         );
       })}

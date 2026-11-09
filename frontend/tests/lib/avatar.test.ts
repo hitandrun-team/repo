@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BATS, DEFAULT_GEAR, DEFAULT_LOOK, GLOVES, HAIR_COLORS, HAIR_STYLES, SKIN_TONES, UNIFORMS } from "@/content/appearance";
-import { DELIVERIES, STANCES, createGame, type Delivery, type Look } from "@/engine";
+import { DELIVERIES, createGame, type Delivery, type Look } from "@/engine";
 import {
   AVATAR_HEIGHT,
   AVATAR_WIDTH,
@@ -58,7 +58,7 @@ describe("선수 그림", () => {
     expect(GLOVES.length).toBeGreaterThanOrEqual(3);
     expect(BATS.length).toBeGreaterThanOrEqual(3);
     expect(picture({ ...pitcher, gear: { delivery: "overhand", glove: 2 } })).not.toEqual(picture(pitcher));
-    expect(picture({ ...batter, gear: { stance: "square", bat: 2 } })).not.toEqual(picture(batter));
+    expect(picture({ ...batter, gear: { bat: 2 } })).not.toEqual(picture(batter));
   });
 
   it("왼손잡이는 몸을 뒤집지만 글자는 뒤집지 않는다", () => {
@@ -80,6 +80,12 @@ describe("선수 그림", () => {
 
   it("그림은 64×64 픽셀이다", () => {
     expect(picture(pitcher)).toHaveLength(64 * 64);
+  });
+
+  it("모자를 벗으면 머리 모양마다 그림이 뚜렷이 다르다", () => {
+    const bare = HAIR_STYLES.map((_, hair) => picture({ ...withLook({ hair }), bareHead: true }).join());
+    expect(new Set(bare).size).toBe(HAIR_STYLES.length);
+    expect(picture({ ...pitcher, bareHead: true })).not.toEqual(picture(pitcher));
   });
 
   it("타자는 배트를 들고 투수와 다른 그림이다", () => {
@@ -144,11 +150,6 @@ describe("동작", () => {
     const { batAngle, nearHand, head } = poseAt(motionFor("batter", DEFAULT_GEAR.batter), 0);
     expect(batAngle).toBeLessThan(-90);
     expect(nearHand[0]).toBeLessThan(head[0]);
-  });
-
-  it("타격폼마다 앞발 위치가 다르다", () => {
-    const feet = STANCES.map((stance) => poseAt(motionFor("batter", { stance, bat: 0 }), 0).leadFoot.join());
-    expect(new Set(feet).size).toBe(STANCES.length);
   });
 
   it("타자의 공을 맞히는 순간에 배트가 앞을 가리킨다", () => {

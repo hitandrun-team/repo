@@ -28,8 +28,15 @@ export type BattingHand = (typeof BATTING_HANDS)[number];
 export const DELIVERIES = ["overhand", "three_quarter", "sidearm", "underhand"] as const;
 export type Delivery = (typeof DELIVERIES)[number];
 
-export const STANCES = ["open", "square", "closed"] as const;
-export type Stance = (typeof STANCES)[number];
+
+// 포스트시즌 단계. 앞의 넷은 한국·일본 리그, 뒤의 셋은 미국 리그다
+export const POSTSEASON_STAGES = ["wild_card", "semi_playoff", "playoff", "final", "division_series", "league_series", "world_series"] as const;
+export type PostseasonStage = (typeof POSTSEASON_STAGES)[number];
+
+// 우승을 가리는 마지막 단계인지
+export function isFinalStage(stage: PostseasonStage): boolean {
+  return stage === "final" || stage === "world_series";
+}
 
 export const POTENTIAL_GRADES = ["S", "A", "B", "C", "D"] as const;
 export type PotentialGrade = (typeof POTENTIAL_GRADES)[number];

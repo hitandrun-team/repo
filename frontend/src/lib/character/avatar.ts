@@ -41,6 +41,8 @@ export type AvatarSpec = {
   gear: BatterGear | PitcherGear;
   // 왼손잡이(좌투, 좌타)는 그림을 뒤집는다
   left: boolean;
+  // 모자를 벗은 머리로 그린다. 헤어 고르는 칸에서 쓴다
+  bareHead?: boolean;
 };
 
 type Colors = [number, number, number];
@@ -158,46 +160,76 @@ function sprite(p: Pixels, rows: string[], x: number, y: number, tones: Record<s
 }
 
 // 눈 그림. K 외곽선, W 흰자, D 짙은 눈동자, T 눈동자, G 작은 빛.
-// 위 눈꺼풀은 곧게, 아래는 선 없이 끝낸다. 동그랗게 부풀리지 않고 세로로 긴 눈으로 그린다
-const EYES = [
-  // 차분한 눈
+// 앞머리가 맨 윗줄을 덮을 수 있어서, 두 눈의 차이는 그 아래 줄에서 드러나게 그린다
+type EyeSprite = { near: string[]; far: string[]; brows?: { near: string[]; far: string[] } };
+
+const EYES: EyeSprite[] = [
+  // 차분한 눈: 눈꺼풀이 곧고 눈동자가 세로로 길다
   {
-    near: ["....", "KKKK", "WKKG", "WDDK", ".TT."],
-    far: ["...", "KKK", "KKW", "DDW", "TT."],
+    near: ["....", "KKKK", "WKGK", "WDDK", ".TT."],
+    far: ["...", "KKK", "KGW", "DDW", "TT."],
   },
-  // 매서운 눈: 눈꺼풀이 코 쪽으로 내려온다
+  // 집중하는 눈: 눈을 살짝 좁히고 앞을 똑바로 본다. 눈썹이 코 쪽으로 비스듬히 내려온다
   {
-    near: ["KK..", "KKKK", "WKKG", "WDDK", ".TT."],
-    far: ["..K", "KKK", "KKW", "DDW", "TT."],
+    near: ["....", "KKKK", "WWDK", "WWTK", "...."],
+    far: ["...", "KKK", "DKW", "TKW", "..."],
+    brows: { near: ["KK..", ".KKK"], far: ["..K", "KK."] },
   },
 ];
 
+// 뒤통수와 뒷머리. 모자를 써도 귀 뒤로 보이는 부분이라 머리 모양의 차이가 여기서 드러난다
 function hairBack(q: Pixels, x: number, y: number, brim: number, style: number, c: number): void {
-  poly(q, [[x - 25, brim], [x - 8, brim], [x - 10, y + 9], [x - 15, y + 12], [x - 20, y + 9], [x - 25, y + 3], [x - 26, y - 3]], c);
   if (style === 1) {
-    poly(q, [[x - 22, y - 6], [x - 33, y - 8], [x - 26, y - 2], [x - 34, y + 2], [x - 26, y + 5], [x - 31, y + 11], [x - 18, y + 9]], c);
-  } else if (style === 2) {
-    [[-26, -5], [-29, 1], [-26, 7], [-20, 11], [-13, 13]].forEach(([dx, dy]) => disc(q, x + dx, y + dy, 4.5, c));
+    // 투블럭: 옆과 뒤를 짧게 친다
+    poly(q, [[x - 25, brim], [x - 9, brim], [x - 10, y + 1], [x - 17, y + 3], [x - 23, y - 1], [x - 26, y - 6]], c);
+    return;
+  }
+  poly(q, [[x - 25, brim], [x - 8, brim], [x - 10, y + 9], [x - 15, y + 12], [x - 20, y + 9], [x - 25, y + 3], [x - 26, y - 3]], c);
+  if (style === 2) {
+    // 웨이브: 목덜미에서 안쪽으로 말린다
+    poly(q, [[x - 26, y - 6], [x - 31, y + 2], [x - 28, y + 9], [x - 31, y + 15], [x - 24, y + 21], [x - 14, y + 19], [x - 9, y + 13], [x - 15, y + 12], [x - 20, y + 13], [x - 21, y + 7]], c);
   } else if (style === 3) {
-    poly(q, [[x - 26, brim], [x - 8, brim], [x - 8, y + 26], [x - 18, y + 28], [x - 27, y + 20]], c);
+    // 장발: 어깨까지 내려와 끝이 살짝 바깥으로 뻗친다
+    poly(q, [[x - 27, y - 10], [x - 10, y - 2], [x - 8, y + 18], [x - 13, y + 29], [x - 22, y + 33], [x - 35, y + 35], [x - 29, y + 26], [x - 29, y + 10]], c);
   }
 }
 
 function hairFront(q: Pixels, x: number, y: number, brim: number, style: number, c: number): void {
   if (style === 2) {
-    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 6], [x - 22, y - 6]], c);
-    [[-20, -4], [-13, -5], [-6, -6], [1, -6], [8, -6], [15, -6], [21, -4]].forEach(([dx, dy]) => disc(q, x + dx, y + dy, 3.6, c));
+    // 웨이브: 앞머리가 물결처럼 내려온다
+    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 4], [x + 18, y - 1], [x + 12, y - 6], [x + 5, y - 2], [x - 1, y - 7], [x - 8, y - 3], [x - 14, y - 7], [x - 20, y - 2], [x - 24, y - 4]], c);
+    return;
+  }
+  if (style === 3) {
+    // 장발: 앞머리를 옆으로 넘긴다
+    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 3], [x + 17, y - 8], [x + 6, y - 9], [x - 8, y - 6], [x - 18, y + 1], [x - 24, y + 1]], c);
     return;
   }
   const tips: Point[] =
     style === 1
-      ? [[x + 24, y - 3], [x + 24, y + 4], [x + 21, y - 4], [x + 18, y + 1], [x + 15, y - 8], [x + 11, y - 1], [x + 8, y - 8], [x + 4, y], [x + 1, y - 8], [x - 3, y + 1], [x - 7, y - 8], [x - 11, y + 4], [x - 14, y - 6], [x - 20, y + 3]]
+      ? [[x + 25, y - 7], [x + 18, y - 8], [x + 12, y - 7], [x + 5, y - 8], [x - 2, y - 7], [x - 9, y - 8], [x - 16, y - 7], [x - 24, y - 7]]
       : [[x + 24, y - 3], [x + 23, y + 3], [x + 21, y - 3], [x + 18, y - 3], [x + 15, y - 8], [x + 11, y - 3], [x + 8, y - 7], [x + 4, y - 3], [x + 1, y - 8], [x - 3, y - 2], [x - 7, y - 7], [x - 11, y + 2], [x - 14, y - 6], [x - 20, y + 1]];
   poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], ...tips], c);
 }
 
+// 모자를 벗었을 때 보이는 정수리. brim은 모자 챙이 오는 높이다
+function hairTop(q: Pixels, x: number, brim: number, style: number, c: number): void {
+  ellipse(q, x, brim, 26, 19, c);
+  rect(q, 0, brim + 3, q.width * q.unit, 80, 0);
+  if (style === 1) {
+    // 투블럭: 윗머리를 세워 앞으로 올린다
+    poly(q, [[x - 22, brim + 2], [x - 24, brim - 12], [x - 15, brim - 22], [x + 6, brim - 27], [x + 23, brim - 24], [x + 29, brim - 13], [x + 24, brim + 2]], c);
+  } else if (style === 2) {
+    // 웨이브: 정수리가 부드럽게 물결친다
+    poly(q, [[x - 27, brim + 2], [x - 29, brim - 9], [x - 23, brim - 14], [x - 20, brim - 21], [x - 11, brim - 20], [x - 5, brim - 25], [x + 5, brim - 21], [x + 13, brim - 24], [x + 20, brim - 17], [x + 27, brim - 13], [x + 28, brim + 2]], c);
+  } else if (style === 3) {
+    // 장발: 가르마를 타고 양옆으로 내린다
+    poly(q, [[x - 27, brim + 2], [x - 25, brim - 12], [x - 14, brim - 20], [x + 2, brim - 21], [x + 18, brim - 18], [x + 27, brim - 8], [x + 27, brim + 2]], c);
+  }
+}
+
 // 머리. (x, y)는 얼굴 가운데다. 투수와 타자가 같은 머리를 쓴다
-function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet: boolean): void {
+function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet: boolean, bare: boolean): void {
   const { skin, skinLine, hair, cap } = p;
   const brim = y - 12;
   const f = board.figure;
@@ -228,6 +260,16 @@ function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet
 
   // 앞머리: 모자 아래로 내려오고 사이로 이마가 보인다
   board.part(hair, (q, c) => hairFront(q, x, y - 2, brim, look.hair, c), 2, 1);
+  // 눈썹은 앞머리 위에 그려서 가려지지 않게 한다
+  if (eyes.brows) {
+    sprite(f, eyes.brows.near, cx - 1, cy - 4, { K: INK });
+    sprite(f, eyes.brows.far, cx + 6, cy - 4, { K: INK });
+  }
+
+  if (bare) {
+    board.part(hair, (q, c) => hairTop(q, x, brim, look.hair, c), 2, 1);
+    return;
+  }
 
   if (helmet) {
     board.part(cap, (q, c) => {
@@ -471,7 +513,7 @@ function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose
   torso(board, p, chest, hip, width);
   if (raw.leadInFront && raw.leadFoot[1] < GROUND) leadLeg();
 
-  head(board, p, look, headAt[0], headAt[1], isBatter);
+  head(board, p, look, headAt[0], headAt[1], isBatter, spec.bareHead === true);
   collar(figure, p, headAt[0], headAt[1]);
 
   if (isBatter) {

@@ -1,0 +1,44 @@
+import { awardRaces, type AwardRace, type GameState, type SeasonRecord } from "@/engine";
+import { formatRate, formatTwoDecimals } from "@/lib/stats";
+import modal from "./modal.module.css";
+
+function formatStat({ award, mine, rival }: AwardRace): [string, string] {
+  const stat = award.race?.stat;
+  if (stat === "avg" || stat === "ops") return [formatRate(mine), formatRate(rival)];
+  if (stat === "era") return [formatTwoDecimals(mine), formatTwoDecimals(rival)];
+  return [String(mine), String(rival)];
+}
+
+function resultOf(race: AwardRace): string {
+  if (race.won) return "수상";
+  return race.qualified ? "2위" : "규정 미달";
+}
+
+type Props = { game: GameState; record: SeasonRecord };
+
+// 이번 시즌 타이틀 경쟁. 내 기록과 그 시즌 1위 경쟁자의 기록을 나란히 보여 준다
+export function TitleRaces({ game, record }: Props) {
+  const races = awardRaces(record, game);
+  if (races.length === 0) return null;
+
+  return (
+    <>
+      <h3 className={modal.subtitle}>타이틀 경쟁</h3>
+      <ul className={modal.races}>
+        {races.map((race) => {
+          const [mine, rival] = formatStat(race);
+          return (
+            <li key={race.award.code} className={race.won ? modal.raceWon : undefined}>
+              <strong>{race.award.name}</strong>
+              <span>
+                나 {mine} · 경쟁자 {rival}
+              </span>
+              <em>{resultOf(race)}</em>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={modal.note}>타이틀은 팀 순위와 상관없이 경쟁자보다 기록이 좋으면 받아요. 리그 MVP만 가을야구권 팀에서 나와요.</p>
+    </>
+  );
+}

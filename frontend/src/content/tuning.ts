@@ -7,6 +7,7 @@ import type {
   Level,
   PitcherArchetype,
   PitcherAttribute,
+  PostseasonStage,
   PotentialGrade,
 } from "@/engine/model/values";
 import type { Status } from "@/engine/model/types";
@@ -90,36 +91,104 @@ export const FIRST_TEAM_OVR = 60;
 // ovrBonus는 League OVR과 1군 기준에 더하는 값, offerOvr는 이 리그에서 제안이 오는 OVR, next는 옮겨 갈 수 있는 윗 리그다
 export const LEAGUE_RULES: Record<LeagueCode, { ovrBonus: number; salaryRate: number; offerOvr: number; next: LeagueCode[] }> = {
   KBO: { ovrBonus: 0, salaryRate: 1, offerOvr: 0, next: ["NPB", "MLB"] },
-  NPB: { ovrBonus: 5, salaryRate: 2.5, offerOvr: 82, next: ["MLB"] },
-  MLB: { ovrBonus: 10, salaryRate: 6, offerOvr: 88, next: [] },
+  NPB: { ovrBonus: 5, salaryRate: 2.5, offerOvr: 76, next: ["MLB"] },
+  MLB: { ovrBonus: 10, salaryRate: 6, offerOvr: 83, next: [] },
 };
 
 export function leagueOvr(league: LeagueCode, level: Level): number {
   return LEAGUE_OVR[level] + LEAGUE_RULES[league].ovrBonus;
 }
 
-// 해외 진출 규칙 (임시, GAME_RULES 12.6 TBD). 계약이 끝나는 시즌 결산에만 제안이 온다
+// 이적 규칙 (임시, GAME_RULES 12.6 TBD). 시즌 결산마다 제안이 올 수 있고, 계약 기간이 남아 있어도 된다
 export const TRANSFER = {
-  // 국내에서 이만큼 뛰어야 해외 제안이 온다
-  minSeasons: 7,
+  // 국내에서 이만큼 뛰면 제안을 받을 수 있다. 그 전에는 그 시즌에 상을 받아야 한다
+  minSeasons: 5,
   // 이 나이가 넘으면 해외 제안이 오지 않는다
   maxAge: 34,
-  baseChance: 0.2,
-  // 이번 시즌에 상을 받았으면 더해지는 확률
-  awardChance: 0.3,
+  baseChance: 0.25,
+  // 이번 시즌에 받은 상 하나마다 더해지는 확률
+  awardChance: 0.25,
+  // 상을 받은 시즌에는 그만큼 OVR 기준을 낮춰 준다 (상 3개까지)
+  awardOvrBonus: 2,
   // 같은 리그 구단의 제안 확률. 해외 제안과 따로 뽑는다
-  sameLeagueChance: 0.08,
-  sameLeagueAwardChance: 0.12,
+  sameLeagueChance: 0.1,
+  sameLeagueAwardChance: 0.2,
+  // 가을야구에 못 나간 팀의 주축은 다른 구단들이 노린다. 해외·같은 리그 제안 확률에 더하고,
+  // 국내에서도 weakTeamMinSeasons만 뛰면 제안이 온다
+  weakTeamChance: 0.15,
+  weakTeamMinSeasons: 3,
+  // 해외 계약이 끝났는데 제안이 없으면 OVR이 맞는 한국·일본 구단이 제안한다
+  fallbackOffers: 2,
+  fallbackMaxYears: 3,
+  maxChance: 0.9,
   maxOffers: 3,
   minYears: 2,
   maxYears: 4,
   // 해외에서 이 나이가 되거나 퓨처스로 내려가면 국내 복귀 제안이 온다
   returnAge: 36,
+  returnChance: 0.5,
+  // 퓨처스 선수에게 국내 구단이 기회를 주는 제안. 이만큼 뛴 뒤부터 온다
+  futuresMinSeasons: 2,
+  futuresChance: 0.2,
   returnOffers: 2,
   returnYears: 2,
   // 리그 기준 연봉에 곱하는 범위 (퍼센트)
   minSalaryPercent: 90,
   maxSalaryPercent: 130,
+};
+
+// 고3 시즌 (content/highSchool.ts). 상대 수준은 퓨처스보다 낮다
+export const HIGH_SCHOOL = {
+  // 고교 무대의 상대 수준. 프로 지명을 받을 선수는 고교에서 3할 타자, 2~3점대 투수가 되도록 낮게 잡았다
+  leagueOvr: 30,
+  // 라운드별 우리 학교의 전력 우위 (32강 → 결승). 앞 라운드 상대일수록 약하다
+  roundEdge: [0.12, 0.08, 0.04, 0, 0],
+  // 선발 투수는 32강·8강·결승에 선발로 나가고, 나머지 경기는 starterReliefChance로 구원 등판한다.
+  // 구원 투수는 경기마다 reliefChance로 나온다
+  reliefChance: 0.6,
+  starterReliefChance: 0.3,
+  // 대회 개인상 기준
+  awards: {
+    battingMinAb: 10,
+    battingAvg: 0.45,
+    homeRuns: 2,
+    pitchingMinOuts: 9,
+    pitchingEra: 1.0,
+    mvpOps: 1.0,
+    mvpMinOuts: 12,
+    mvpEra: 2.5,
+  },
+  // 개인상 하나마다 오르는 인기
+  awardPopularity: 3,
+};
+
+// 신인 드래프트. 지명 점수 = OVR + 우승·개인상·대회 승리 보너스 + 잠재력(스카우트가 보는 성장 가능성) + 무작위.
+// 점수가 topScore면 전체 1순위이고, 점수가 1 낮을 때마다 picksPerPoint순위씩 밀린다
+export const DRAFT = {
+  rounds: 11,
+  titleBonus: 2.5,
+  awardBonus: 1.2,
+  winBonus: 0.4,
+  // 최대 OVR이 potentialBase보다 1 높을 때마다 더하는 점수
+  potentialWeight: 0.4,
+  potentialBase: 88,
+  noise: 2,
+  topScore: 57.5,
+  picksPerPoint: 6,
+  // 1순위 언저리를 얼마나 완만하게 줄일지. 클수록 1순위가 드물다
+  topCurve: 1.5,
+  // 이 순위 안에 뽑히면 OVR과 상관없이 첫 시즌을 1군에서 시작한다
+  firstTeamPicks: 10,
+  // 지명 순위별 계약금 (만 원). upTo순위까지 이 금액이다
+  bonus: [
+    { upTo: 1, amount: 50_000 },
+    { upTo: 3, amount: 35_000 },
+    { upTo: 10, amount: 20_000 },
+    { upTo: 20, amount: 10_000 },
+    { upTo: 30, amount: 7_000 },
+    { upTo: 50, amount: 5_000 },
+    { upTo: 110, amount: 3_000 },
+  ],
 };
 
 export const INITIAL_STATUS: Status = {
@@ -151,8 +220,8 @@ export const GROWTH = {
   // 나이가 upTo세 이하일 때의 배율
   ageMultipliers: [
     { upTo: 22, multiplier: 1.3 },
-    { upTo: 26, multiplier: 1.1 },
-    { upTo: 29, multiplier: 0.9 },
+    { upTo: 26, multiplier: 1.2 },
+    { upTo: 29, multiplier: 1 },
     { upTo: 32, multiplier: 0.6 },
     { upTo: 35, multiplier: 0.35 },
     { upTo: 99, multiplier: 0.15 },
@@ -171,12 +240,14 @@ export const GROWTH = {
   developmentYears: 11,
   limitSoftness: 10,
   minLimitMultiplier: 0.15,
+  // 성장 배율이 이 값보다 낮으면 훈련 전에 "잘 오르지 않는다"고 알려 준다
+  slowMultiplier: 0.35,
 };
 
 // 황혼기: 감소량 = (나이 - declineFrom + 1) × declinePerYear × 능력치별 비율
 export const AGING = {
-  declineFrom: 33,
-  declinePerYear: 0.5,
+  declineFrom: 31,
+  declinePerYear: 0.4,
   // 내구성은 다른 능력치보다 일찍, 천천히 줄어든다: (나이 - declineFrom + 1) × declinePerYear
   durability: { declineFrom: 26, declinePerYear: 0.25 },
   // 몸을 쓰는 능력은 빨리, 경험으로 쌓는 능력은 늦게 떨어진다
@@ -258,31 +329,50 @@ export const REST = {
 };
 
 // 포스트시즌 진출: 정규시즌 이 순위 안에 들면 진출 (임시 규칙, FE.md 💬G6)
-export const POSTSEASON = {
+// 포스트시즌 (임시, GAME_RULES 12.4 TBD). winsNeeded는 시리즈에서 먼저 이겨야 하는 수다.
+// 한국·일본: 5위까지 나가고, 4위와 5위가 첫 단계를 치른 뒤 이긴 팀이 3위, 2위, 1위에게 차례로 도전한다.
+// 미국: 아메리칸·내셔널 리그에서 3위까지 나간다. 2위와 3위가 디비전시리즈를, 이긴 팀이 1위와 챔피언십시리즈를 치르고,
+// 두 리그 챔피언이 월드시리즈에서 만난다
+type Round = { stage: PostseasonStage; winsNeeded: number };
+
+export const POSTSEASON: { teams: number; rounds: Round[]; conferenceTeams: number; conferenceRounds: Round[]; worldSeries: Round } = {
   teams: 5,
-  games: 5,
+  rounds: [
+    { stage: "wild_card", winsNeeded: 2 },
+    { stage: "semi_playoff", winsNeeded: 3 },
+    { stage: "playoff", winsNeeded: 3 },
+    { stage: "final", winsNeeded: 4 },
+  ],
+  conferenceTeams: 3,
+  conferenceRounds: [
+    { stage: "division_series", winsNeeded: 3 },
+    { stage: "league_series", winsNeeded: 4 },
+  ],
+  worldSeries: { stage: "world_series", winsNeeded: 4 },
 };
 
 // 진행 팝업의 기록 카드 강조 기준. good은 청록, great는 브론즈로 보인다. great는 수상 기준과 맞췄다
 export const STAT_GOALS: Record<string, { good: number; great: number; lowerIsBetter?: boolean }> = {
-  타율: { good: 0.3, great: 0.35 },
-  안타: { good: 140, great: 175 },
-  홈런: { good: 20, great: 28 },
-  타점: { good: 75, great: 94 },
-  도루: { good: 20, great: 52 },
-  승: { good: 12, great: 23 },
-  평균자책점: { good: 3, great: 2.1, lowerIsBetter: true },
-  탈삼진: { good: 120, great: 220 },
-  세이브: { good: 15, great: 23 },
-  홀드: { good: 8, great: 12 },
+  타율: { good: 0.3, great: 0.365 },
+  안타: { good: 140, great: 190 },
+  홈런: { good: 20, great: 38 },
+  타점: { good: 75, great: 110 },
+  도루: { good: 20, great: 47 },
+  승: { good: 12, great: 22 },
+  평균자책점: { good: 3, great: 2.25, lowerIsBetter: true },
+  탈삼진: { good: 120, great: 215 },
+  세이브: { good: 15, great: 21 },
+  홀드: { good: 8, great: 11 },
 };
 
 // 비율 기록은 표본이 작으면 쉽게 튄다. 타수·아웃 수가 이만큼 쌓여야 강조한다
 export const STAT_GOAL_MINIMUMS = { ab: 100, outs: 90 };
 
-// 리그 순위표. 구단 전력은 시즌마다 이 범위에서 새로 뽑는다. 전력 0.05 차이면 승률이 0.05 벌어진다
+// 리그 순위표. 시즌 전력 = 구단 실력(teams.ts의 rating) + 이 범위의 무작위 값. 전력 0.05 차이면 승률이 0.05 벌어진다
 export const STANDINGS = {
-  maxStrengthPercent: 8,
+  maxStrengthPercent: 3,
+  // 화면에 보이는 구단 평균 OVR = 리그 1군 평균 OVR + 실력 × 이 값 (실력 0.05면 OVR +5)
+  ovrPerRating: 100,
 };
 
 // GAME_RULES 6. 이벤트 빈도는 TBD다. 시즌당 2번 안팎이 목표
@@ -308,16 +398,16 @@ export const SIM = {
     single: 0.165,
   },
   // 능력치가 League OVR보다 이만큼 높으면 해당 결과가 2배(나쁜 결과는 절반)가 된다. 클수록 완만하다.
-  // 훈련을 다 쓰는 선수의 1군 평균 타율 약 .300, 상위 5% 시즌 약 .345, 평균자책점 약 3.4가 나오도록 맞췄다.
+  // OVR이 오르면 기록이 눈에 띄게 달라지도록 맞췄다. 컨택은 타율에, 파워는 홈런에 크게 드러난다.
   batterScales: {
     bb: 90,
-    so: 110,
+    so: 60,
     soByDiscipline: 120,
-    hr: 44,
+    hr: 26,
     triple: 30,
-    double: 120,
-    single: 220,
-    singleBySpeed: 200,
+    double: 100,
+    single: 130,
+    singleBySpeed: 320,
   },
   pitcherScales: {
     kByStuff: 160,
@@ -329,6 +419,8 @@ export const SIM = {
     hitsByStuff: 250,
   },
   runsPerGame: 4.5,
+  // 구단 전력 차이가 득점에 주는 영향. 전력이 0.05 앞서면 우리 팀 득점은 그 배만큼 늘고 상대 득점은 준다
+  edgeRuns: 1.4,
   // 리그 평균 타자의 경기당 타점 (측정값). 동료 득점 = runsPerGame - 이 값이라서,
   // 평균 타자의 팀 득점이 실점과 같아져 승률이 5할이 된다. 타격 공식을 바꾸면 다시 측정한다.
   averageBatterRbi: 0.48,

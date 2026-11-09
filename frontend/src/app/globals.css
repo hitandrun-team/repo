@@ -19,10 +19,14 @@
   --on-accent: #f8fcfb;
 
   /* 서브: 특별한 순간의 브론즈 */
+  --star: #e3a800;
   --sub: #b07a3a;
   --sub-strong: #7a521f;
   --sub-soft: #f1e6d7;
   --on-sub: #1f1811;
+  /* 축하 팝업의 밤하늘. 두 테마에서 같다 */
+  --night: #161d36;
+  --night-glow: #2d3a6b;
 
   /* 상태·피드백. 상승 ▲ 빨강, 하락 ▼ 파랑 (기호와 숫자를 항상 함께 표시) */
   --up: #c64242;
@@ -55,6 +59,7 @@
   --accent-soft: #223532;
   --on-accent: #0f1716;
 
+  --star: #f2c94c;
   --sub: #d2a261;
   --sub-strong: #e0b57b;
   --sub-soft: #3a2e1f;

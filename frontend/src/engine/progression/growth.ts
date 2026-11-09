@@ -37,6 +37,14 @@ export function limitMultiplier(value: number, age: number, potentialCap: number
   return clamp(1 - over / GROWTH.limitSoftness, GROWTH.minLimitMultiplier, 1);
 }
 
+// 훈련을 고르기 전에 보여 주는 전망. blocked는 최대 OVR에 닿아서 더 오르지 않고, slow는 잘 오르지 않는다
+export type TrainingOutlook = "normal" | "slow" | "blocked";
+
+export function trainingOutlook(player: Player, attribute: Attribute, age: number): TrainingOutlook {
+  if (player.potentialCap - rawOvr(player) <= 0) return "blocked";
+  return growthMultiplier(player, attribute, age) < GROWTH.slowMultiplier ? "slow" : "normal";
+}
+
 // 능력치 하나의 성장 배율 = 나이 배율 × 잠재력 배율 × 기준선 배율
 export function growthMultiplier(player: Player, attribute: Attribute, age: number): number {
   const limit = limitMultiplier(getAttribute(player, attribute), age, player.potentialCap);

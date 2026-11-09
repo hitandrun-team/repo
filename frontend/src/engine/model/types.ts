@@ -8,6 +8,7 @@ import type {
   ContractType,
   Delivery,
   Level,
+  PostseasonStage,
   Phase,
   PitcherArchetype,
   PitcherAttribute,
@@ -16,7 +17,6 @@ import type {
   PotentialGrade,
   RetireReason,
   Split,
-  Stance,
   StatusKey,
   ThrowingHand,
 } from "./values";
@@ -33,7 +33,7 @@ export type Look = {
   number: number;
 };
 
-export type BatterGear = { stance: Stance; bat: number };
+export type BatterGear = { bat: number };
 export type PitcherGear = { delivery: Delivery; glove: number };
 
 // 선수 생성 화면에서 사용자가 고르는 값 (GAME_RULES 3.1)
@@ -44,6 +44,8 @@ export type CreationInput = {
   archetype: BatterArchetype | PitcherArchetype;
   throws: ThrowingHand;
   bats: BattingHand;
+  // 출신 고등학교 코드
+  school: string;
   look: Look;
   // 유형을 바꿔도 각자의 선택이 남도록 둘 다 들고 있는다. 선수에게는 고른 유형의 값만 들어간다
   gear: { batter: BatterGear; pitcher: PitcherGear };
@@ -164,6 +166,18 @@ export type Contract = {
   salary: number;
 };
 
+// 포스트시즌 시리즈 하나. high는 윗 순위 팀, low는 올라온 팀이다
+export type BracketSeries = {
+  stage: PostseasonStage;
+  high: string;
+  low: string;
+  highWins: number;
+  lowWins: number;
+};
+
+// 포스트시즌 경기를 치른 뒤의 시리즈 상황. 진행 팝업에서 보여 준다
+export type SeriesProgress = { stage: PostseasonStage; opponent: string; wins: number; losses: number; finished: boolean };
+
 // 끝난 시즌 하나 (ERD career_seasons + 구간별 기록)
 export type SeasonRecord = SplitLines & {
   seasonNo: number;
@@ -174,6 +188,8 @@ export type SeasonRecord = SplitLines & {
   ovrEnd: number;
   team: TeamRecord;
   postseason: boolean;
+  champion: boolean;
+  bracket: BracketSeries[];
   // 정규시즌 최종 순위. 세이브 형식 v1에서 넘어온 시즌은 모른다
   rank: number | null;
   salary: number;
@@ -188,6 +204,8 @@ export type SeasonRecord = SplitLines & {
 export type SeasonProgress = SplitLines & {
   team: TeamRecord;
   postseason: boolean;
+  champion: boolean;
+  bracket: BracketSeries[];
   // 투수 선발 로테이션에서 이 선수의 순서 (0~4)
   rotationSlot: number;
   injuries: InjuryRecord[];
@@ -207,16 +225,37 @@ export type GameLogEntry = SplitGame & {
   missed: boolean;
   // 이 경기에서 다쳤다면 그 부상
   injury: InjuryRecord | null;
-  // 이 경기가 끝난 뒤의 팀 순위
-  rank: RankStatus;
+  // 이 경기가 끝난 뒤의 팀 순위. 고교 대회 경기에는 없다
+  rank?: RankStatus;
+  // 포스트시즌이면 이 경기가 끝난 뒤의 시리즈 상황
+  series?: SeriesProgress;
+  // 고교 대회 경기면 어느 대회의 몇 라운드(0 = 32강)에서 누구와 붙었는지
+  tournament?: { code: string; round: number; opponent: string };
 };
 
 type SplitGame = { batting?: BattingLine; pitching?: PitchingLine };
 
 export type PendingDecision = "retirement" | "transfer" | null;
 
-// 시즌 결산에 온 이적 제안. years는 계약 기간이다
-export type TransferOffer = { teamCode: string; years: number; salary: number };
+// 고교 대회 하나의 결과. wins는 이긴 경기 수(5면 우승), opponents는 만난 학교를 순서대로 적는다.
+// 우승하지 못했으면 마지막 학교에 졌다
+export type TournamentRecord = {
+  code: string;
+  wins: number;
+  opponents: string[];
+  batting?: BattingLine;
+  pitching?: PitchingLine;
+  awards: string[];
+};
+
+// 신인 드래프트 결과. rank는 뽑은 구단의 그해 순위다 (하위 팀부터 뽑는다)
+export type DraftPick = { round: number; pick: number; overall: number; teamCode: string; rank: number; bonus: number };
+
+// 고3 시즌 기록. 이 기능이 생기기 전에 만든 커리어에는 없다 (null)
+export type HighSchoolRecord = { school: string; tournaments: TournamentRecord[]; draft: DraftPick | null };
+
+// 시즌 결산에 온 이적 제안. years는 계약 기간, rank는 그 구단의 지난 시즌 순위다 (옛 세이브에는 없다)
+export type TransferOffer = { teamCode: string; years: number; salary: number; rank?: number };
 
 // 엔진의 현재 상태 전체. 로컬 세이브와 서버의 career_saves.snapshot에 그대로 들어간다.
 export type GameState = {
@@ -255,6 +294,8 @@ export type GameState = {
 
   season: SeasonProgress;
   history: SeasonRecord[];
+  // 고3 시즌. seasonNo가 0인 동안이 고교 시절이고, 드래프트 뒤 1시즌부터 프로다
+  highSchool: HighSchoolRecord | null;
 };
 
 export type TrainingTarget = BatterAttribute | PitcherAttribute;

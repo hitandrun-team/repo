@@ -37,14 +37,15 @@ export function CreateScreen() {
   const [step, setStep] = useState(0);
   const [side, setSide] = useState<"right" | "left">("right");
   const [effectsOn, setEffectsOn] = useState(true);
-  const [celebrating, setCelebrating] = useState(false);
+  // 시작을 누른 뒤 경기 화면으로 넘어가는 사이에 "이미 진행 중" 안내가 뜨지 않게 한다
+  const [starting, setStarting] = useState(false);
   const reducedMotion = useReducedMotion();
   const { input } = store;
   const spec = useMemo(() => specOfInput(input, side), [input, side]);
 
   if (!store.ready) return null;
 
-  if (store.game && !celebrating) {
+  if (store.game && !starting) {
     return (
       <section className={styles.card}>
         <h1 className={styles.cardTitle}>이미 진행 중인 커리어가 있어요</h1>
@@ -68,6 +69,7 @@ export function CreateScreen() {
   }
 
   function start() {
+    setStarting(true);
     // 시드는 커리어를 만들 때 한 번만 뽑는다. 이후 결과는 전부 이 시드와 선택 기록으로 정해진다
     dispatch({ type: "create", seed: newSeed() });
     router.push("/play");
@@ -79,8 +81,7 @@ export function CreateScreen() {
       setStep(step + 1);
       return;
     }
-    if (effects) setCelebrating(true);
-    else start();
+    start();
   }
 
   return (
@@ -127,8 +128,6 @@ export function CreateScreen() {
           spec={spec}
           effects={effects}
           reducedMotion={reducedMotion}
-          celebrating={celebrating}
-          onCelebrated={start}
         />
 
         <section className={create.controls}>
@@ -156,7 +155,7 @@ export function CreateScreen() {
               이전
             </button>
           )}
-          <button type="button" className={styles.primary} disabled={celebrating} onClick={next}>
+          <button type="button" className={styles.primary} disabled={starting} onClick={next}>
             {step === 2 ? "이 선수로 시작하기" : "다음"} ›
           </button>
         </div>

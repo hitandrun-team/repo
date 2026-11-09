@@ -1,19 +1,43 @@
-import { LEAGUE_TEAMS, PRO_TEAMS, type LeagueCode } from "@/content/teams";
-import { POSTSEASON, STANDINGS } from "@/content/tuning";
+import { LEAGUE_TEAMS, PRO_TEAMS, conferenceOf, leagueOf, ratingOf, type LeagueCode } from "@/content/teams";
+import { POSTSEASON, STANDINGS, leagueOvr } from "@/content/tuning";
 import type { RankStatus, Standing, TeamRecord } from "../model/types";
 import type { Level } from "../model/values";
+import { GAMES_PER_HALF } from "../model/rules";
+
+const GAMES_PER_SEASON = GAMES_PER_HALF * 2;
 import { chance, intBetween, type Rng } from "../rng/rng";
 
 // 리그 순위표. 이 선수의 구단 경기는 시뮬레이션 결과를 쓰고, 다른 구단끼리의 경기만 여기서 정한다.
 
 export function newStandings(rng: Rng, league: LeagueCode): Standing[] {
   const { maxStrengthPercent: max } = STANDINGS;
-  return LEAGUE_TEAMS[league].map(({ code }) => ({
+  return LEAGUE_TEAMS[league].map(({ code, rating = 0 }) => ({
     teamCode: code,
     wins: 0,
     losses: 0,
-    strength: intBetween(rng, -max, max) / 100,
+    strength: Math.round((rating + intBetween(rng, -max, max) / 100) * 100) / 100,
   }));
+}
+
+// 화면에 보여 주는 구단 평균 OVR. 리그 1군 평균에 구단 실력을 더한다
+export function teamOvr(teamCode: string): number {
+  return leagueOvr(leagueOf(teamCode), "first_team") + Math.round(ratingOf(teamCode) * STANDINGS.ovrPerRating);
+}
+
+// 오늘 상대와의 전력 차이. 이 선수의 구단 경기 결과에 쓴다
+export function todaysEdge(standings: Standing[], teamCode: string, gameNumber: number): number {
+  const mine = standings.findIndex((row) => row.teamCode === teamCode);
+  const pair = pairings(gameNumber).find(([a, b]) => a === mine || b === mine);
+  if (mine < 0 || !pair) return 0;
+  const opponent = standings[pair[0] === mine ? pair[1] : pair[0]];
+  return standings[mine].strength - opponent.strength;
+}
+
+// 다른 리그의 한 시즌을 전력만으로 치러 본다. 이적 제안에 그 구단의 지난 시즌 순위를 보여 줄 때 쓴다
+export function simulatedStandings(rng: Rng, league: LeagueCode): Standing[] {
+  const standings = newStandings(rng, league);
+  for (let gameNumber = 0; gameNumber < GAMES_PER_SEASON; gameNumber++) playLeagueDay(standings, "", gameNumber, false, rng);
+  return standings;
 }
 
 // 그날의 대진. 한 구단을 고정하고 나머지를 돌리면 9경기마다 모든 구단이 서로 한 번씩 만난다 (16바퀴 = 144경기)
@@ -59,19 +83,32 @@ export function sortStandings(standings: Standing[]): Standing[] {
   return [...standings].sort((a, b) => winPct(b) - winPct(a) || b.wins - a.wins);
 }
 
+// 같은 순위표에 묶이는 구단들. 미국 리그는 아메리칸과 내셔널로 나뉜다
+export function rankGroup(standings: Standing[], teamCode: string): Standing[] {
+  const conference = conferenceOf(teamCode);
+  return conference ? standings.filter((row) => conferenceOf(row.teamCode) === conference) : standings;
+}
+
+// 이 구단의 순위표에서 몇 위까지 가을야구에 나가는지
+export function postseasonCut(teamCode: string): number {
+  return conferenceOf(teamCode) ? POSTSEASON.conferenceTeams : POSTSEASON.teams;
+}
+
 // 승률이 같으면 같은 순위다
 export function rankOf(standings: Standing[], teamCode: string): number {
-  const mine = standings.find((row) => row.teamCode === teamCode);
-  if (!mine) return standings.length;
-  return 1 + standings.filter((row) => winPct(row) > winPct(mine)).length;
+  const group = rankGroup(standings, teamCode);
+  const mine = group.find((row) => row.teamCode === teamCode);
+  if (!mine) return group.length;
+  return 1 + group.filter((row) => winPct(row) > winPct(mine)).length;
 }
 
 // 1위는 2위와, 1군의 가을야구권 밖은 마지막 진출 순위와, 나머지는 1위와 비교한다
 export function rankStatus(standings: Standing[], teamCode: string, level: Level): RankStatus {
-  const sorted = sortStandings(standings);
+  const sorted = sortStandings(rankGroup(standings, teamCode));
   const rank = rankOf(standings, teamCode);
   const mine = sorted.find((row) => row.teamCode === teamCode) ?? sorted[0];
-  const outside = level === "first_team" && rank > POSTSEASON.teams;
-  const target = rank === 1 ? 2 : outside ? POSTSEASON.teams : 1;
+  const cut = postseasonCut(teamCode);
+  const outside = level === "first_team" && rank > cut;
+  const target = rank === 1 ? 2 : outside ? cut : 1;
   return { rank, target, gap: Math.abs(gamesBehind(sorted[target - 1], mine)) };
 }

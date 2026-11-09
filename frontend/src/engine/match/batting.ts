@@ -36,7 +36,7 @@ function runnersScoring(rng: Rng, probability: number): number {
 }
 
 // 타자 한 경기. 경기 결과(팀 득점·실점)와 선수 기록을 같은 흐름에서 만든다 (GAME_RULES 5.2)
-export function simulateBattingGame(rng: Rng, attrs: Attrs, league: number): BatterGameResult {
+export function simulateBattingGame(rng: Rng, attrs: Attrs, league: number, edge = 0): BatterGameResult {
   const rates = plateAppearanceRates(attrs, league);
   const line = emptyBattingLine();
   line.games = 1;
@@ -106,11 +106,12 @@ export function simulateBattingGame(rng: Rng, attrs: Attrs, league: number): Bat
     if (chance(rng, clamp(scoreChance, 0.05, 0.95))) line.runs++;
   }
 
-  // 팀 득점 = 동료들이 만든 득점 + 이 선수의 타점
+  // 팀 득점 = 동료들이 만든 득점 + 이 선수의 타점. 구단 전력이 앞서면 동료 득점이 늘고 상대 득점이 준다
+  const tilt = edge * SIM.edgeRuns;
   const score = breakTie(
     rng,
-    poisson(rng, SIM.runsPerGame - SIM.averageBatterRbi) + line.rbi,
-    poisson(rng, SIM.runsPerGame),
+    poisson(rng, (SIM.runsPerGame - SIM.averageBatterRbi) * (1 + tilt)) + line.rbi,
+    poisson(rng, SIM.runsPerGame * (1 - tilt)),
   );
   return { line, ...score };
 }

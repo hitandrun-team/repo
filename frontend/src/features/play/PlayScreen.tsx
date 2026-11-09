@@ -1,37 +1,76 @@
 "use client";
 
+import { useState } from "react";
 import { EmptyCareer } from "@/components/EmptyCareer";
+import { isHighSchool } from "@/engine";
 import { useGame } from "@/store/GameProvider";
+import { BottomTabs, type PlayTab } from "./BottomTabs";
+import { DraftModal } from "./DraftModal";
 import { ItemShop } from "./ItemShop";
+import { LevelChangeModal } from "./LevelChangeModal";
+import { MvpCelebration } from "./MvpCelebration";
 import { PhaseActions } from "./PhaseActions";
 import { PhaseSummary } from "./PhaseSummary";
 import { PhaseTimeline } from "./PhaseTimeline";
 import { PlaybackModal } from "./PlaybackModal";
 import { PlayerPanel } from "./PlayerPanel";
+import { PlayerTab } from "./PlayerTab";
+import { RecordsTab } from "./RecordsTab";
+import { SchoolPlayback } from "./SchoolPlayback";
 import { SeasonSummaryModal } from "./SeasonSummaryModal";
+import { SeasonTab } from "./SeasonTab";
 import { TransferOffers } from "./TransferOffers";
+import tabs from "./tabs.module.css";
+import { planActions, type TrainingPlan } from "./trainingPlan";
 
 export function PlayScreen() {
   const { store, dispatch } = useGame();
   const { game } = store;
+  const [tab, setTab] = useState<PlayTab>("home");
+  const [plan, setPlan] = useState<TrainingPlan>({});
+
+  // 단계가 바뀌면 고르던 훈련은 비운다. 렌더 중에 값을 비교하는 React 권장 방식이다
+  const stage = game ? `${game.seasonNo}-${game.phase}` : "";
+  const [planStage, setPlanStage] = useState(stage);
+  if (stage !== planStage) {
+    setPlanStage(stage);
+    setPlan({});
+  }
 
   if (!store.ready) return null;
   if (!game) return <EmptyCareer />;
 
   return (
-    <>
-      <PhaseTimeline game={game} />
-      <PhaseSummary game={game} onOpenSummary={() => dispatch({ type: "summary_open" })} />
-      <PlayerPanel game={game} changeFrom={store.changeFrom} onAct={(action) => dispatch({ type: "act", action })} />
-      {(game.phase === "preseason" || game.phase === "allstar") && game.careerStatus === "active" && (
-        <ItemShop game={game} onBuy={(item) => dispatch({ type: "act", action: { type: "buy_item", item } })} />
+    <div className={tabs.shell}>
+      {tab === "home" && (
+        <>
+          <PhaseTimeline game={game} />
+          <PhaseSummary game={game} onOpenSummary={() => dispatch({ type: "summary_open" })} />
+          {(game.phase === "preseason" || game.phase === "allstar") && game.careerStatus === "active" && !isHighSchool(game) && (
+            <ItemShop game={game} onBuy={(item) => dispatch({ type: "act", action: { type: "buy_item", item } })} />
+          )}
+          <PlayerPanel game={game} changeFrom={store.changeFrom} plan={plan} onPlanChange={setPlan} />
+          <PhaseActions
+            game={game}
+            onAct={(action) => dispatch({ type: "act", action })}
+            onAuto={(stopAt) => dispatch({ type: "auto", stopAt })}
+            plan={plan}
+            onPlanConfirm={() => {
+              dispatch({ type: "act_all", actions: planActions(plan) });
+              setPlan({});
+            }}
+            onPlanClear={() => setPlan({})}
+          />
+        </>
       )}
-      <PhaseActions
-        game={game}
-        onAct={(action) => dispatch({ type: "act", action })}
-        onAuto={(stopAt) => dispatch({ type: "auto", stopAt })}
-      />
-      {store.playback && (
+      {tab === "season" && <SeasonTab game={game} />}
+      {tab === "player" && <PlayerTab game={game} />}
+      {tab === "records" && <RecordsTab game={game} />}
+      <BottomTabs current={tab} onSelect={setTab} />
+      {store.playback && isHighSchool(store.playback.before) && (
+        <SchoolPlayback game={game} playback={store.playback} onClose={() => dispatch({ type: "playback_end" })} />
+      )}
+      {store.playback && !isHighSchool(store.playback.before) && (
         <PlaybackModal
           game={game}
           playback={store.playback}
@@ -39,15 +78,20 @@ export function PlayScreen() {
           onClose={() => dispatch({ type: "playback_end" })}
         />
       )}
-      {store.seasonSummary && <SeasonSummaryModal game={game} onClose={() => dispatch({ type: "summary_close" })} />}
+      {store.celebration && <MvpCelebration game={game} onClose={() => dispatch({ type: "celebration_close" })} />}
+      {store.seasonSummary && isHighSchool(game) && <DraftModal game={game} onClose={() => dispatch({ type: "summary_close" })} />}
+      {store.seasonSummary && !isHighSchool(game) && (
+        <SeasonSummaryModal game={game} onClose={() => dispatch({ type: "summary_close" })} />
+      )}
+      {store.levelChange && <LevelChangeModal level={store.levelChange} onClose={() => dispatch({ type: "level_change_close" })} />}
       {/* 제안은 시즌 결산을 닫은 뒤에 뜬다 */}
-      {game.pendingDecision === "transfer" && !store.playback && !store.seasonSummary && (
+      {game.pendingDecision === "transfer" && !store.playback && !store.seasonSummary && !store.celebration && (
         <TransferOffers
           game={game}
           onAct={(action) => dispatch({ type: "act", action })}
           onOpenSummary={() => dispatch({ type: "summary_open" })}
         />
       )}
-    </>
+    </div>
   );
 }

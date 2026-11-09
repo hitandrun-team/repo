@@ -13,7 +13,6 @@ import {
   BATTING_HANDS,
   DELIVERIES,
   PITCHER_ATTRIBUTES,
-  STANCES,
   THROWING_HANDS,
   isBatterArchetype,
   isBatterPosition,
@@ -21,7 +20,7 @@ import {
   isPitcherPosition,
   type Attribute,
 } from "../model/values";
-import { intBetween, pick, weightedPick, type Rng } from "../rng/rng";
+import { intBetween, weightedPick, type Rng } from "../rng/rng";
 
 export const NAME_MIN_LENGTH = 2;
 export const NAME_MAX_LENGTH = 12;
@@ -39,7 +38,6 @@ function appearanceValid({ look, gear }: CreationInput): boolean {
     validChoice(look.number, 100) &&
     validChoice(gear.batter.bat, BATS.length) &&
     validChoice(gear.pitcher.glove, GLOVES.length) &&
-    STANCES.includes(gear.batter.stance) &&
     DELIVERIES.includes(gear.pitcher.delivery)
   );
 }
@@ -48,6 +46,7 @@ function appearanceValid({ look, gear }: CreationInput): boolean {
 export function validateCreationInput(input: CreationInput): string[] {
   const errors: string[] = [];
   const name = input.name.trim();
+  if (!SCHOOLS.some((school) => school.code === input.school)) errors.push("출신 고등학교를 골라 주세요.");
   if (name.length === 0) errors.push("이름을 입력해 주세요.");
   else if (name.length < NAME_MIN_LENGTH) errors.push(`이름은 ${NAME_MIN_LENGTH}글자 이상으로 입력해 주세요.`);
   else if (name.length > NAME_MAX_LENGTH) errors.push(`이름은 ${NAME_MAX_LENGTH}글자 이하로 입력해 주세요.`);
@@ -94,13 +93,12 @@ export function createPlayer(input: CreationInput, rng: Rng): Player {
   const potential = weightedPick(rng, POTENTIAL_WEIGHTS);
   const [capMin, capMax] = POTENTIAL_CAP_RANGE[potential];
   const potentialCap = intBetween(rng, capMin, capMax);
-  const school = pick(rng, SCHOOLS).code;
 
   const common = {
     name: input.name.trim(),
     throws: input.throws,
     bats: input.bats,
-    school,
+    school: input.school,
     look: input.look,
     potential,
     potentialCap,

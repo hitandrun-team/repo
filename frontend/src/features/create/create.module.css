@@ -113,12 +113,6 @@
   height: auto;
 }
 
-.effect {
-  position: absolute;
-  height: auto;
-  image-rendering: pixelated;
-  pointer-events: none;
-}
 
 .previewButtons {
   display: grid;
@@ -203,6 +197,17 @@
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
+}
+
+.schools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px;
+}
+
+.schools button {
+  height: auto;
+  padding: 6px 8px;
 }
 
 .archetypes {

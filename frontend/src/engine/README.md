@@ -11,7 +11,14 @@ React도 브라우저도 모르는 순수 TypeScript 코드입니다. 화면은 
 ## 흐름
 
 ```txt
-createGame(시드, 생성 입력)
+createCareer(시드, 생성 입력)   ← 화면에서 새 선수를 만들 때. 고3 시즌(seasonNo 0)부터
+   │
+   ▼
+[겨울 훈련]  train ×2  ── advance ──▶ 봄 대회 (황금사자기·청룡기)
+[여름 훈련]  train ×2, special_training ×1  ── advance ──▶ 가을 대회 (대통령배·봉황대기) → 신인 드래프트
+[드래프트 결과]  ── advance ──▶ 뽑힌 구단의 프로 1시즌
+
+createGame(시드, 생성 입력)     ← 프로 1시즌부터 (테스트, 무작위 구단)
    │
    ▼
 [스프링캠프]  train ×2  ── advance ──▶ 전반기 72경기 (SeasonSimulator → MatchSimulator × 72)
@@ -28,14 +35,14 @@ createGame(시드, 생성 입력)
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `game.ts` | 진입점: `createGame`, `step`, `stepWithLog`(진행 화면용 경기별 기록을 함께 돌려줌), `replay` |
+| `game.ts` | 진입점: `createCareer`(고3부터), `createGame`(프로 1시즌부터), `step`, `stepWithLog`(진행 화면용 경기별 기록을 함께 돌려줌), `replay` |
 | `model/values.ts` | 값 목록 (포지션, 아키타입, 능력치, 단계, 기록 구간 등) |
 | `model/types.ts` | 상태·기록·선택의 타입 (`GameState`가 세이브에 그대로 들어간다) |
 | `model/rules.ts` | GAME_RULES 확정 숫자 (시작 나이, 은퇴 나이, 경기 수) |
 | `rng/rng.ts` | 시드 고정 난수 |
 | `player/` | 선수 생성, OVR 계산, 잠재력 상한 |
 | `match/` | MatchSimulator: 경기 하나의 결과와 선수 기록 |
-| `season/` | SeasonSimulator: 구간별 경기 진행, 결산, 다음 시즌, 상태 변화, 타자 휴식, 리그 순위표, 이벤트, 수상 |
+| `season/` | SeasonSimulator: 구간별 경기 진행, 결산, 다음 시즌, 상태 변화, 타자 휴식, 리그 순위표, 이벤트, 수상(타이틀 경쟁), 이적, 고3 대회와 신인 드래프트(`highSchool.ts`) |
 | `progression/` | 성장 공식(`growth.ts`), 훈련, 자연 성장과 황혼기 감소, 부상 확률, 효과 적용(`effects.ts`), 아이템 구매 |
 | `autoPilot.ts` | 자동 진행에 쓰는 기본 선택 (화면의 자동 진행 버튼, 테스트) |
 

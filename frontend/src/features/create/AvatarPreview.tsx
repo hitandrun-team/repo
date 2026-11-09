@@ -5,17 +5,15 @@ import { PlayerAvatar } from "@/components/PlayerAvatar";
 import styles from "@/components/game.module.css";
 import type { PitcherGear } from "@/engine";
 import { AVATAR_WIDTH, AVATAR_HEIGHT, type AvatarSpec } from "@/lib/character/avatar";
-import { CONFETTI, HIT_SPARK } from "@/lib/character/effects";
+import { HIT_SPARK } from "@/lib/character/effects";
 import { breathing, motionFor, poseAt } from "@/lib/character/poses";
-import { EffectOverlay } from "./EffectOverlay";
+import { EffectOverlay } from "@/components/EffectOverlay";
 import create from "./create.module.css";
 
 type Props = {
   spec: AvatarSpec;
   effects: boolean;
   reducedMotion: boolean;
-  celebrating: boolean;
-  onCelebrated: () => void;
 };
 
 type Mode = "still" | "idle" | "action";
@@ -25,7 +23,7 @@ const CONTACT: readonly [number, number] = [60, 36];
 const SPARK_SCALE = 0.22;
 
 // 실시간 미리보기. 처음에는 멈춰 있고, 버튼을 눌러야 움직인다
-export function AvatarPreview({ spec, effects, reducedMotion, celebrating, onCelebrated }: Props) {
+export function AvatarPreview({ spec, effects, reducedMotion }: Props) {
   const [mode, setMode] = useState<Mode>("still");
   const [time, setTime] = useState(0);
   const [spark, setSpark] = useState(false);
@@ -112,7 +110,6 @@ export function AvatarPreview({ spec, effects, reducedMotion, celebrating, onCel
             onDone={() => setSpark(false)}
           />
         )}
-        {celebrating && <EffectOverlay sheet={CONFETTI} style={{ inset: 0, width: "100%" }} onDone={onCelebrated} />}
       </div>
       <div className={create.previewButtons}>
         <button type="button" className={mode !== "action" ? styles.segmentActive : undefined} aria-pressed={mode !== "action"} onClick={playIdle}>

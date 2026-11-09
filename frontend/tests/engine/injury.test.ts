@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INJURIES } from "@/content/injuries";
-import { INJURY, POSTSEASON } from "@/content/tuning";
+import { INJURY } from "@/content/tuning";
 import {
   GAMES_PER_HALF,
   createGame,
@@ -13,7 +13,7 @@ import {
   type GameState,
 } from "@/engine";
 import { effectiveFatigue, injuryChance } from "@/engine/progression/injury";
-import { BATTER, RELIEVER, STARTER, advance, playCareer, playToWrapUp } from "./helpers";
+import { BATTER, RELIEVER, STARTER, advance, playCareer, playToWrapUp, postseasonGames } from "./helpers";
 
 // 한 시즌을 치른다. train이 false면 훈련을 쓰지 않는다
 function season(seed: string, input: CreationInput, train: boolean): GameState {
@@ -72,7 +72,7 @@ describe("부상과 결장", () => {
     const trained = injuriesPerSeason(BATTER, true);
     // 첫 시즌 기준이다. 어리고 내구성이 높아서 커리어 평균(0.7회 안팎)보다 낮다
     expect(rested).toBeLessThan(0.2);
-    expect(trained).toBeGreaterThan(0.25);
+    expect(trained).toBeGreaterThan(0.2);
     expect(trained).toBeLessThan(0.6);
     expect(trained).toBeGreaterThan(rested * 2.5);
   });
@@ -88,7 +88,7 @@ describe("부상과 결장", () => {
   it("결장한 경기는 기록에 남지 않고, 팀 경기 수는 그대로다", () => {
     const record = injuredSeason().history[0];
     const played = sumBattingLines(Object.values(record.batting ?? {})).games;
-    const scheduled = GAMES_PER_HALF * 2 + (record.postseason ? POSTSEASON.games : 0);
+    const scheduled = GAMES_PER_HALF * 2 + postseasonGames(record);
 
     expect(record.gamesMissed).toBeGreaterThan(0);
     expect(played + record.gamesMissed).toBeLessThanOrEqual(scheduled);

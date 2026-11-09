@@ -1,0 +1,222 @@
+/* 은퇴 커리어 카드. 바깥 테두리 색이 등급을 나타내고, 안쪽은 보통 카드 면이다 */
+.stage {
+  display: flex;
+  justify-content: center;
+  perspective: 1000px;
+}
+
+.card {
+  position: relative;
+  width: min(360px, 100%);
+  padding: 6px;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.18);
+  animation: card-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* 카드 위를 한 번 쓸고 지나가는 빛. 레전드는 천천히 계속 지나간다 */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: shine 1.3s 0.8s ease-out both;
+  pointer-events: none;
+}
+
+.legend {
+  background: linear-gradient(135deg, var(--star), var(--sub), var(--star), var(--sub-strong));
+}
+
+.legend::after {
+  animation: shine 3.4s 0.8s ease-in-out infinite;
+}
+
+.allstar {
+  background: linear-gradient(135deg, var(--border), var(--border-strong), var(--border), var(--border-strong));
+}
+
+.veteran {
+  background: linear-gradient(135deg, var(--sub), var(--sub-strong));
+}
+
+.pro {
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tier {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sub-soft);
+  color: var(--sub-strong);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.portrait {
+  display: flex;
+  justify-content: center;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+
+.avatar {
+  width: 100%;
+  max-width: 192px;
+  height: auto;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+
+.identity {
+  text-align: center;
+}
+
+.name {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.role {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.teams {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.teams img {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.stats div {
+  padding: 6px 4px;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  text-align: center;
+}
+
+.stats dt {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.stats dd {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.badges {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.badges li {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.headline {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sub-strong);
+}
+
+.earnings {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* 카드 아래 나머지 기록은 카드가 들어온 뒤에 떠오른다 */
+.after {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  animation: rise 500ms 700ms ease-out both;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: rotateY(-100deg) translateY(24px) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: rotateY(12deg) scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shine {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .after {
+    animation: none;
+  }
+
+  .card::after {
+    display: none;
+  }
+}

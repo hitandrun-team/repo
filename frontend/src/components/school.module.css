@@ -1,0 +1,73 @@
+/* 고3 대회 성적표와 드래프트 결과 */
+.results {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.results li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+
+.results li.champion {
+  background: var(--sub-soft);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 14px;
+}
+
+.head small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.result {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.champion .result {
+  background: var(--sub);
+  color: var(--on-sub);
+}
+
+.line {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.awards {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub-strong);
+}
+
+.draft {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.titleBadge {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--sub-soft);
+  color: var(--sub-strong);
+  font-size: 12px;
+}

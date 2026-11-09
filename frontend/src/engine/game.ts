@@ -1,5 +1,5 @@
 import { PRO_TEAMS } from "@/content/teams";
-import { AGING, ECONOMY, INITIAL_STATUS, POSTSEASON, TRAINING } from "@/content/tuning";
+import { AGING, ECONOMY, INITIAL_STATUS, TRAINING } from "@/content/tuning";
 import { EngineError } from "./errors";
 import { ENGINE_VERSION, FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RULES_VERSION, START_AGE } from "./model/rules";
 import type { Action, CreationInput, GameLogEntry, GameState } from "./model/types";
@@ -19,12 +19,15 @@ import {
   startNextSeason,
 } from "./season/seasonSimulator";
 import { resolveEvent } from "./season/events";
+import { playPostseason } from "./season/postseason";
 import { statusAtAllstar } from "./season/status";
 import { decideTransfer, offerTransfers } from "./season/transfer";
+import { holdDraft, isHighSchool, playTournaments, startProCareer } from "./season/highSchool";
 
 // 엔진의 진입점. 모든 진행은 "현재 상태 + 선택 → 다음 상태" 하나로 처리한다.
 // 같은 시드와 같은 선택 기록이면 언제 다시 계산해도 같은 결과가 나온다.
 
+// 프로 1시즌부터 시작하는 커리어. 구단은 무작위다. 고교 시즌이 생기기 전의 시작 방식이고, 테스트에서 프로 경기만 볼 때 쓴다
 export function createGame(seed: string, input: CreationInput): GameState {
   const errors = validateCreationInput(input);
   if (errors.length > 0) throw new EngineError(errors.join(" "));
@@ -64,13 +67,59 @@ export function createGame(seed: string, input: CreationInput): GameState {
     pendingEvent: null,
     season,
     history: [],
+    highSchool: null,
+  };
+}
+
+// 고3 시즌부터 시작하는 커리어 (화면에서 새 선수를 만들 때). 출신 학교 소속으로 대회를 치르고,
+// 신인 드래프트에서 뽑힌 구단으로 프로에 들어간다. 계약은 드래프트 뒤에 맺는다
+export function createCareer(seed: string, input: CreationInput): GameState {
+  const errors = validateCreationInput(input);
+  if (errors.length > 0) throw new EngineError(errors.join(" "));
+
+  const rng = createRng(seedToState(seed));
+  const player = createPlayer(input, rng);
+  const ovr = calculateOvr(player);
+  // 고교 시절에는 순위표를 쓰지 않지만 형식을 맞추려고 그해 프로 순위표를 둔다
+  const season = newSeasonProgress(rng, "KBO");
+
+  return {
+    formatVersion: 1,
+    engineVersion: ENGINE_VERSION,
+    rulesVersion: RULES_VERSION,
+    seed,
+    rngState: rng.state,
+    player,
+    status: { ...INITIAL_STATUS },
+    ovr,
+    injury: null,
+    careerStatus: "active",
+    retireReason: null,
+    seasonNo: 0,
+    year: ECONOMY.startYear - 1,
+    age: START_AGE - 1,
+    phase: "preseason",
+    teamCode: input.school,
+    level: "futures",
+    money: ECONOMY.startMoney,
+    contracts: [],
+    trainingsLeft: TRAINING.perHub,
+    specialTrainingsLeft: 0,
+    retirementRefusals: 0,
+    pendingDecision: null,
+    transferOffers: [],
+    pendingEvent: null,
+    season,
+    history: [],
+    highSchool: { school: input.school, tournaments: [], draft: null },
   };
 }
 
 // 지금 구간의 남은 경기를 치른다. 이벤트가 나오면 그 경기에서 멈추고, 답하면 이 함수로 돌아온다
 function playPhase(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
   if (draft.phase === "first_half") {
-    playSplit(draft, "first_half", GAMES_PER_HALF, rng, log);
+    if (isHighSchool(draft)) playTournaments(draft, "first_half", rng, log);
+    else playSplit(draft, "first_half", GAMES_PER_HALF, rng, log);
     if (draft.pendingEvent) return;
     draft.status = statusAtAllstar(draft.status);
     draft.phase = "allstar";
@@ -78,12 +127,17 @@ function playPhase(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
     draft.specialTrainingsLeft = TRAINING.specialAtAllstar;
     return;
   }
-  playSplit(draft, "second_half", GAMES_PER_HALF, rng, log);
-  if (draft.pendingEvent) return;
-  draft.season.postseason = qualifiesForPostseason(draft);
-  if (draft.season.postseason) playSplit(draft, "postseason", POSTSEASON.games, rng, log);
-  finishSeason(draft);
-  offerTransfers(draft, rng);
+  if (isHighSchool(draft)) {
+    playTournaments(draft, "second_half", rng, log);
+    holdDraft(draft, rng);
+  } else {
+    playSplit(draft, "second_half", GAMES_PER_HALF, rng, log);
+    if (draft.pendingEvent) return;
+    draft.season.postseason = qualifiesForPostseason(draft);
+    if (draft.season.postseason) playPostseason(draft, rng, log);
+    finishSeason(draft);
+    offerTransfers(draft, rng);
+  }
   draft.phase = "wrap_up";
   draft.trainingsLeft = 0;
   draft.specialTrainingsLeft = 0;
@@ -107,6 +161,10 @@ function advance(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
       playPhase(draft, rng, log);
       return;
     case "wrap_up":
+      if (isHighSchool(draft)) {
+        startProCareer(draft, rng);
+        return;
+      }
       if (draft.age + 1 >= FORCED_RETIREMENT_AGE) {
         retire(draft, "forced_age");
         return;
@@ -177,7 +235,8 @@ export function step(state: GameState, action: Action): GameState {
   return stepWithLog(state, action).state;
 }
 
-// 시드와 선택 기록만으로 커리어를 처음부터 다시 만든다 (버그 재현, 세이브 검사)
-export function replay(seed: string, input: CreationInput, actions: Action[]): GameState {
-  return actions.reduce(step, createGame(seed, input));
+// 시드와 선택 기록만으로 커리어를 처음부터 다시 만든다 (버그 재현, 세이브 검사).
+// highSchool이면 고3 시즌부터, 아니면 프로 1시즌부터 시작한 커리어로 본다
+export function replay(seed: string, input: CreationInput, actions: Action[], highSchool = false): GameState {
+  return actions.reduce(step, highSchool ? createCareer(seed, input) : createGame(seed, input));
 }

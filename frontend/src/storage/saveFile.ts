@@ -5,8 +5,9 @@
 import { z } from "zod";
 import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
 import { findEvent } from "@/content/events";
+import { TOURNAMENTS, TOURNAMENT_ROUNDS, findSchoolAward, findTournament } from "@/content/highSchool";
 import { PRO_TEAMS, findTeam } from "@/content/teams";
-import { ATTRIBUTE, TRANSFER } from "@/content/tuning";
+import { ATTRIBUTE, DRAFT, TRANSFER } from "@/content/tuning";
 import {
   BATTER_ARCHETYPES,
   BATTER_ATTRIBUTES,
@@ -18,6 +19,7 @@ import {
   GAMES_PER_HALF,
   LEVELS,
   NAME_MAX_LENGTH,
+  POSTSEASON_STAGES,
   NAME_MIN_LENGTH,
   NAME_PATTERN,
   PHASES,
@@ -27,7 +29,6 @@ import {
   PLAYER_TYPES,
   POTENTIAL_GRADES,
   RETIRE_REASONS,
-  STANCES,
   THROWING_HANDS,
   type Action,
   type BattingLine,
@@ -49,6 +50,8 @@ export type SaveFile = {
 export type SaveResult = { ok: true; save: SaveFile } | { ok: false; message: string };
 
 const count = z.int().min(0).max(1_000_000);
+// 돈은 만 원 단위다. MLB에서 오래 뛰면 100억 원(1,000,000)을 넘으므로 횟수와 따로 둔다
+const amount = z.int().min(0).max(Number.MAX_SAFE_INTEGER);
 const code = z.string().min(1).max(64);
 const playerName = z.string().min(NAME_MIN_LENGTH).max(NAME_MAX_LENGTH).regex(NAME_PATTERN);
 const statusValue = z.number().min(0).max(100);
@@ -142,6 +145,10 @@ const seasonCommon = {
   ...splitLines,
   team: teamRecord,
   postseason: z.boolean(),
+  champion: z.boolean(),
+  bracket: z
+    .array(z.object({ stage: z.enum(POSTSEASON_STAGES), high: code, low: code, highWins: count, lowWins: count }))
+    .max(POSTSEASON_STAGES.length),
   injuries: z.array(injuryRecord).max(200),
   gamesMissed: count,
   items: z.array(code).max(100),
@@ -156,7 +163,7 @@ const seasonRecord = z.object({
   level: z.enum(LEVELS),
   ovrEnd: count,
   rank: count.nullable(),
-  salary: count,
+  salary: amount,
   awards: z.array(code).max(50),
 });
 
@@ -179,7 +186,7 @@ const look = z.object({
   number: choice(100),
 });
 
-const batterGear = z.object({ stance: z.enum(STANCES), bat: choice(BATS.length) });
+const batterGear = z.object({ bat: choice(BATS.length) });
 const pitcherGear = z.object({ delivery: z.enum(DELIVERIES), glove: choice(GLOVES.length) });
 
 const playerCommon = {
@@ -225,6 +232,33 @@ const player = z.discriminatedUnion("playerType", [
   }),
 ]);
 
+// 고3 시즌 기록. 대회 경기 수는 대회마다 5경기를 넘지 않는다
+const tournamentRecord = z.object({
+  code: code.refine((value) => findTournament(value) !== undefined),
+  wins: z.int().min(0).max(TOURNAMENT_ROUNDS.length),
+  opponents: z.array(code.refine((value) => findTeam(value)?.league === "HIGH_SCHOOL")).max(TOURNAMENT_ROUNDS.length),
+  batting: battingLine.optional(),
+  pitching: pitchingLine.optional(),
+  awards: z.array(code.refine((value) => findSchoolAward(value) !== undefined)).max(10),
+});
+
+const draftPick = z.object({
+  round: z.int().min(1).max(DRAFT.rounds),
+  pick: z.int().min(1).max(PRO_TEAMS.length),
+  overall: z.int().min(1).max(DRAFT.rounds * PRO_TEAMS.length),
+  teamCode: code.refine((value) => PRO_TEAMS.some((team) => team.code === value)),
+  rank: z.int().min(1).max(PRO_TEAMS.length),
+  bonus: amount,
+});
+
+const highSchool = z
+  .object({
+    school: code.refine((value) => findTeam(value)?.league === "HIGH_SCHOOL"),
+    tournaments: z.array(tournamentRecord).max(TOURNAMENTS.length),
+    draft: draftPick.nullable(),
+  })
+  .nullable();
+
 const gameState: z.ZodType<GameState> = z.object({
   formatVersion: z.literal(1),
   engineVersion: z.string().max(20),
@@ -249,7 +283,7 @@ const gameState: z.ZodType<GameState> = z.object({
   phase: z.enum(PHASES),
   teamCode: code,
   level: z.enum(LEVELS),
-  money: count,
+  money: amount,
   contracts: z
     .array(
       z.object({
@@ -257,23 +291,26 @@ const gameState: z.ZodType<GameState> = z.object({
         teamCode: code,
         startSeason: count,
         endSeason: count,
-        salary: count,
+        salary: amount,
       }),
     )
-    .min(1)
+    // 고교 시절에는 아직 계약이 없다
     .max(200),
   trainingsLeft: count,
   specialTrainingsLeft: count,
   retirementRefusals: count,
   pendingDecision: z.enum(["retirement", "transfer"]).nullable(),
   transferOffers: z
-    .array(z.object({ teamCode: code.refine((value) => findTeam(value) !== undefined), years: count, salary: count }))
+    .array(
+      z.object({ teamCode: code.refine((value) => findTeam(value) !== undefined), years: count, salary: amount, rank: count.optional() }),
+    )
     .max(TRANSFER.maxOffers),
   pendingEvent: z
     .object({ code: code.refine((value) => findEvent(value) !== undefined), gameNumber: count })
     .nullable(),
   season: seasonProgress,
   history: z.array(seasonRecord).max(100),
+  highSchool,
 });
 
 const creationInput: z.ZodType<CreationInput> = z.object({
@@ -283,6 +320,7 @@ const creationInput: z.ZodType<CreationInput> = z.object({
   archetype: z.enum([...BATTER_ARCHETYPES, ...PITCHER_ARCHETYPES]),
   throws: z.enum(THROWING_HANDS),
   bats: z.enum(BATTING_HANDS),
+  school: code.refine((value) => findTeam(value)?.league === "HIGH_SCHOOL"),
   look,
   gear: z.object({ batter: batterGear, pitcher: pitcherGear }),
 });

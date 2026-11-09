@@ -1,4 +1,4 @@
-// 구단과 학교 엠블럼을 public/teams에 PNG로 뽑는다. pixelfx 저장소를 받아 둔 폴더를 넘긴다.
+// 구단과 학교 엠블럼을 public/teams에, 상점 엠블럼을 public/ui에 PNG로 뽑는다. pixelfx 저장소를 받아 둔 폴더를 넘긴다.
 //   git clone https://github.com/patch-gg/pixelfx ../../pixelfx
 //   node art/render-teams.mjs ../../pixelfx
 // 세 번째 인자를 주면 모든 그림을 한 장에 모은 확인용 PNG를 그 경로에 만든다.
@@ -33,6 +33,15 @@ for (const team of teams) {
   writeFileSync(join(output, `${team.code}.png`), pngOf(frame));
 }
 console.log(`엠블럼 ${teams.length}개를 ${output}에 만들었습니다.`);
+
+// 화면에 쓰는 그림
+const uiOutput = resolve(import.meta.dirname, "../public/ui");
+mkdirSync(uiOutput, { recursive: true });
+for (const name of ["shop", "trophy"]) {
+  const frame = core.createFrame(SIZE, SIZE);
+  art.draw(frame, 0, 0, name, "UI");
+  writeFileSync(join(uiOutput, `${name}.png`), pngOf(frame));
+}
 
 if (sheetPath) {
   const columns = 10;

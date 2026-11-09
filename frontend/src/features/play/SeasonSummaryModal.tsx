@@ -6,57 +6,18 @@ import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
 import { LEVEL_LABELS } from "@/content/labels";
 import { TeamName } from "@/components/TeamName";
-import { POSTSEASON } from "@/content/tuning";
-import { gamesBehind, sortStandings, winPct, type GameState, type Standing } from "@/engine";
+import { postseasonCut, type GameState } from "@/engine";
 import { battingTones, pitchingTones, rankTone } from "@/lib/highlights";
-import { formatRate, formatSalary, regularBatting, regularPitching } from "@/lib/stats";
+import { postseasonLabel } from "@/lib/postseason";
+import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
+import { PostseasonBracket } from "./PostseasonBracket";
+import { StandingsTable } from "./StandingsTable";
+import { TitleRaces } from "./TitleRaces";
 import modal from "./modal.module.css";
 
 const RANK_CLASSES = { accent: modal.rankAccent, special: modal.rankSpecial };
 
 type Props = { game: GameState; onClose: () => void };
-
-function StandingsTable({ game }: { game: GameState }) {
-  const rows = sortStandings(game.season.standings);
-  const isFirstTeam = game.level === "first_team";
-  const rankOfRow = (row: Standing) => 1 + rows.filter((other) => winPct(other) > winPct(row)).length;
-
-  return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>순위</th>
-            <th className={modal.teamName}>구단</th>
-            <th>승</th>
-            <th>패</th>
-            <th>승률</th>
-            <th>승차</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => {
-            const mine = row.teamCode === game.teamCode;
-            const cut = isFirstTeam && index === POSTSEASON.teams - 1;
-            const behind = gamesBehind(rows[0], row);
-            return (
-              <tr key={row.teamCode} className={`${mine ? styles.rowCurrent : ""} ${cut ? modal.cutLine : ""}`}>
-                <th scope="row">{rankOfRow(row)}</th>
-                <td className={modal.teamName}>
-                  <TeamName code={row.teamCode} />
-                </td>
-                <td>{row.wins}</td>
-                <td>{row.losses}</td>
-                <td>{formatRate(winPct(row))}</td>
-                <td>{behind > 0 ? behind : "-"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 // 시즌이 끝나면 뜨는 결산 팝업. 순위, 기록, 수상, 연봉을 한곳에서 보여 준다 (GAME_RULES 2.3)
 export function SeasonSummaryModal({ game, onClose }: Props) {
@@ -72,7 +33,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
   const isBatter = game.player.playerType === "batter";
   const batting = regularBatting(record);
   const pitching = regularPitching(record);
-  const tone = record.rank ? rankTone(record.rank, record.level) : undefined;
+  const tone = record.rank ? rankTone(record.rank, record.level, postseasonCut(record.teamCode)) : undefined;
   const awards = record.awards.flatMap((code) => findAward(code) ?? []);
   const prize = awards.reduce((sum, award) => sum + (award.effect.money ?? 0), 0);
 
@@ -97,7 +58,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
             {record.team.wins}승 {record.team.losses}패
           </span>
           {record.level === "first_team" && (
-            <span className={modal.tag}>{record.postseason ? "가을야구 진출" : "가을야구 탈락"}</span>
+            <span className={modal.tag}>{record.postseason ? postseasonLabel(record) : "가을야구 탈락"}</span>
           )}
         </p>
 
@@ -110,6 +71,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
         {record.postseason && (
           <>
             <h3 className={modal.subtitle}>포스트시즌</h3>
+            {record.bracket.length > 0 && <PostseasonBracket bracket={record.bracket} teamCode={record.teamCode} />}
             <StatCards batting={record.batting?.postseason} pitching={record.pitching?.postseason} />
           </>
         )}
@@ -127,6 +89,8 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
             </ul>
           </>
         )}
+
+        <TitleRaces game={game} record={record} />
 
         <p className={modal.money}>
           <span>연봉 {formatSalary(record.salary)}</span>

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createGame, step, type Action, type GameLogEntry, type GameState } from "@/engine";
+import { createCareer, createGame, step, type Action, type GameLogEntry, type GameState } from "@/engine";
 import { INITIAL_STORE, gameReducer } from "@/store/gameReducer";
 import { SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
+import { USA_TEAMS } from "@/content/teams";
 import { SAVE_VERSION } from "@/storage/migrate";
 import { createSave, parseSave, type SaveFile } from "@/storage/saveFile";
 import { MAX_SAVE_BYTES, exportSave, importSave } from "@/storage/transfer";
@@ -29,6 +30,8 @@ const brokenStorage: SaveStorage = {
   },
 };
 
+const USA_CODES = USA_TEAMS.map((team) => team.code);
+
 function seasonSave(): SaveFile {
   const actions: Action[] = [];
   const state = playToWrapUp(createGame("save-season", BATTER), actions);
@@ -44,11 +47,7 @@ function parseEdited(edit: (raw: any) => void) { // eslint-disable-line @typescr
 
 // 올스타 브레이크를 넘겨서 치료 중인 상태
 function injuredAtAllstar(): GameState {
-  for (let i = 0; i < 500; i++) {
-    const state = advance(createGame(`allstar-injury-${i}`, BATTER));
-    if (state.injury) return state;
-  }
-  throw new Error("치료 중인 상태를 찾지 못했습니다.");
+  return { ...advance(createGame("allstar-injury", BATTER)), injury: { code: "wrist_soreness", gamesLeft: 6 } };
 }
 
 describe("저장과 불러오기", () => {
@@ -137,6 +136,17 @@ describe("세이브 검사 (FE.md 9장)", () => {
     expect(parseEdited((raw) => (raw.createdWith.name = "김")).ok).toBe(false);
   });
 
+  it("MLB에서 오래 뛰어 돈과 연봉이 100억 원을 넘어도 읽는다", () => {
+    const rich = parseEdited((raw) => {
+      raw.state.money = 1_179_600;
+      raw.state.contracts[0].salary = 1_200_000;
+      raw.state.history[0].salary = 1_200_000;
+    });
+    expect(rich.ok).toBe(true);
+    expect(parseEdited((raw) => (raw.state.money = -1)).ok).toBe(false);
+    expect(parseEdited((raw) => (raw.state.money = 1.5)).ok).toBe(false);
+  });
+
   it("없는 값 목록과 없는 행동을 막는다", () => {
     expect(parseEdited((raw) => (raw.state.player.position = "DH")).ok).toBe(false);
     expect(parseEdited((raw) => (raw.state.phase = "playoffs")).ok).toBe(false);
@@ -208,13 +218,132 @@ describe("옛 세이브 (형식 v4)", () => {
   });
 });
 
+describe("옛 세이브 (형식 v5)", () => {
+  it("우승 칸이 없는 세이브는 우승 없이 이어 간다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 5;
+    delete raw.state.season.champion;
+    for (const season of raw.state.history) delete season.champion;
+
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.state.season.champion).toBe(false);
+    expect(result.save.state.history.every((season) => season.champion === false)).toBe(true);
+  });
+});
+
+describe("옛 세이브 (형식 v6)", () => {
+  it("대진표 칸이 없는 세이브는 대진 없이 이어 간다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 6;
+    delete raw.state.season.bracket;
+    for (const season of raw.state.history) delete season.bracket;
+
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.state.season.bracket).toEqual([]);
+    expect(result.save.state.history.every((season) => season.bracket.length === 0)).toBe(true);
+  });
+});
+
+describe("옛 세이브 (형식 v7)", () => {
+  it("타격폼을 지우고 구단 코드를 새 코드로 바꾼다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 7;
+    raw.createdWith.gear.batter = { stance: "open", bat: 1 };
+    raw.state.player.gear = { stance: "open", bat: 1 };
+    raw.state.teamCode = "seoul_comets";
+    raw.state.contracts[0].teamCode = "seoul_comets";
+    raw.state.season.standings[0].teamCode = "seoul_comets";
+    raw.state.history[0].teamCode = "seoul_comets";
+
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    const { state, createdWith } = result.save;
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(createdWith.gear.batter).toEqual({ bat: 1 });
+    expect(state.player.gear).toEqual({ bat: 1 });
+    expect(state.teamCode).toBe("seoul_twins");
+    expect(state.contracts[0].teamCode).toBe("seoul_twins");
+    expect(state.season.standings[0].teamCode).toBe("seoul_twins");
+    expect(state.history[0].teamCode).toBe("seoul_twins");
+  });
+});
+
+describe("옛 세이브 (형식 v8)", () => {
+  it("출신 학교를 입력으로 옮기고 바뀐 학교와 구단 코드를 새로 쓴다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 8;
+    delete raw.createdWith.school;
+    raw.state.player.school = "hanbit_hs";
+    raw.state.teamCode = "georgia_braves";
+    raw.state.contracts[0].teamCode = "georgia_braves";
+    raw.state.history[0].teamCode = "georgia_braves";
+    for (const [index, row] of raw.state.season.standings.entries()) row.teamCode = USA_CODES[index];
+
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.createdWith.school).toBe("duksu_hs");
+    expect(result.save.state.player.school).toBe("duksu_hs");
+    expect(result.save.state.teamCode).toBe("ontario_bluejays");
+  });
+});
+
+describe("고3 시즌 세이브 (형식 v10)", () => {
+  // 드래프트까지 마친 고3 세이브
+  function schoolSave(): SaveFile {
+    const actions: Action[] = [];
+    let state = createCareer("save-school", BATTER);
+    while (state.phase !== "wrap_up") {
+      const action = nextAction(state);
+      actions.push(action);
+      state = step(state, action);
+    }
+    return createSave(BATTER, actions, state);
+  }
+
+  it("고3 시즌의 대회 기록과 드래프트 결과를 저장한 그대로 불러온다", () => {
+    const save = schoolSave();
+    const result = parseSave(JSON.stringify(save));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.state).toEqual(save.state);
+    expect(result.save.state.highSchool?.tournaments).toHaveLength(4);
+  });
+
+  it("v9 세이브는 고교 기록 없이 이어 간다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 9;
+    delete raw.state.highSchool;
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.state.highSchool).toBeNull();
+  });
+
+  it("없는 대회, 프로가 아닌 지명 구단, 범위를 벗어난 대회 기록을 막는다", () => {
+    const edited = (edit: (raw: any) => void) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+      const raw = JSON.parse(JSON.stringify(schoolSave()));
+      edit(raw);
+      return parseSave(JSON.stringify(raw)).ok;
+    };
+    expect(edited(() => undefined)).toBe(true);
+    expect(edited((raw) => (raw.state.highSchool.tournaments[0].code = "world_cup"))).toBe(false);
+    expect(edited((raw) => (raw.state.highSchool.draft.teamCode = "tokyo_giants"))).toBe(false);
+    expect(edited((raw) => (raw.state.highSchool.tournaments[0].wins = 9))).toBe(false);
+    expect(edited((raw) => (raw.state.highSchool.tournaments[0].awards = ["mvp_batter"]))).toBe(false);
+  });
+});
+
 describe("이적 제안 검사", () => {
   it("없는 구단의 제안을 막는다", () => {
     expect(parseEdited((raw) => (raw.state.transferOffers = [{ teamCode: "no_team", years: 2, salary: 100 }])).ok).toBe(false);
   });
 
   it("받은 제안과 답이 든 세이브를 불러온다", () => {
-    const offers = [{ teamCode: "tokyo_blooms", years: 2, salary: 30000 }];
+    const offers = [{ teamCode: "tokyo_giants", years: 2, salary: 30000 }];
     const result = parseEdited((raw) => {
       raw.state.transferOffers = offers;
       raw.state.pendingDecision = "transfer";
@@ -228,7 +357,7 @@ describe("선수 외형 검사", () => {
   it("범위를 벗어난 외형을 막는다", () => {
     expect(parseEdited((raw) => (raw.state.player.look.skin = 99)).ok).toBe(false);
     expect(parseEdited((raw) => (raw.state.player.look.number = 100)).ok).toBe(false);
-    expect(parseEdited((raw) => (raw.state.player.gear.stance = "weird")).ok).toBe(false);
+    expect(parseEdited((raw) => (raw.state.player.gear.bat = 99)).ok).toBe(false);
     expect(parseEdited((raw) => (raw.createdWith.look.hair = -1)).ok).toBe(false);
   });
 });

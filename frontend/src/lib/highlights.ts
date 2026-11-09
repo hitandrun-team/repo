@@ -3,8 +3,9 @@
 import { COMMENTARY, fillCommentary } from "@/content/commentary";
 import { findEvent } from "@/content/events";
 import { findInjuryName } from "@/content/injuries";
+import { POSTSEASON_STAGE_LABELS } from "@/content/labels";
 import { POSTSEASON, STAT_GOALS, STAT_GOAL_MINIMUMS } from "@/content/tuning";
-import type { BattingLine, GameLogEntry, GameState, Level, PitchingLine } from "@/engine";
+import { isFinalStage, type BattingLine, type GameLogEntry, type GameState, type Level, type PitchingLine } from "@/engine";
 import { describeEffect } from "./effects";
 import { avg, era, regularBatting, regularPitching } from "./stats";
 
@@ -92,13 +93,21 @@ export function buildHighlights(log: GameLogEntry[], before: GameState): Highlig
       }
     }
 
-    if (!inPostseason && !reachedFirst && game.rank.rank === 1 && gameNumber >= FIRST_PLACE_FROM) {
+    if (!inPostseason && !reachedFirst && game.rank?.rank === 1 && gameNumber >= FIRST_PLACE_FROM) {
       reachedFirst = true;
       add(gameNumber, "special", COMMENTARY.firstPlace);
     }
 
     if (game.injury) {
       add(gameNumber, "danger", COMMENTARY.injury, { name: findInjuryName(game.injury.code), count: game.injury.games });
+    }
+
+    // 시리즈 결과는 그 경기의 마지막에 온다
+    if (game.series?.finished) {
+      const stage = POSTSEASON_STAGE_LABELS[game.series.stage];
+      const won = game.series.wins > game.series.losses;
+      if (won) add(gameNumber, "special", isFinalStage(game.series.stage) ? COMMENTARY.champion : COMMENTARY.seriesWon, { stage });
+      else add(gameNumber, "danger", COMMENTARY.seriesLost, { stage });
     }
   }
   return highlights;
@@ -154,7 +163,7 @@ export function pitchingTones(line: PitchingLine): Record<string, StatTone | und
 }
 
 // 1위는 브론즈, 가을야구권은 청록으로 보여 준다. 퓨처스에는 가을야구가 없다
-export function rankTone(rank: number, level: Level): StatTone | undefined {
+export function rankTone(rank: number, level: Level, cut: number = POSTSEASON.teams): StatTone | undefined {
   if (rank === 1) return "special";
-  return level === "first_team" && rank <= POSTSEASON.teams ? "accent" : undefined;
+  return level === "first_team" && rank <= cut ? "accent" : undefined;
 }

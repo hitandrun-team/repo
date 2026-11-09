@@ -9,11 +9,10 @@ import {
   HAIR_COLORS,
   HAIR_STYLES,
   SKIN_TONES,
-  STANCE_LABELS,
   UNIFORMS,
 } from "@/content/appearance";
 import { BATTING_HAND_LABELS, THROWING_HAND_LABELS } from "@/content/labels";
-import { BATTING_HANDS, STANCES, THROWING_HANDS, type CreationInput, type Look } from "@/engine";
+import { BATTING_HANDS, THROWING_HANDS, type CreationInput, type Look } from "@/engine";
 import type { AvatarSpec } from "@/lib/character/avatar";
 import { DeliveryPicker } from "./DeliveryPicker";
 import create from "./create.module.css";
@@ -86,7 +85,8 @@ export function CustomizeStep({ input, spec, side, onSide, onChange, reducedMoti
   const setLook = (change: Partial<Look>) => onChange({ look: { ...look, ...change } });
   const setBatter = (change: Partial<typeof gear.batter>) => onChange({ gear: { ...gear, batter: { ...gear.batter, ...change } } });
   const setPitcher = (change: Partial<typeof gear.pitcher>) => onChange({ gear: { ...gear, pitcher: { ...gear.pitcher, ...change } } });
-  const headWith = (change: Partial<Look>): AvatarSpec => ({ ...spec, left: false, look: { ...look, ...change } });
+  // 헤어 칸은 모자를 벗은 머리로 보여 준다. 모자를 쓰면 머리 모양이 대부분 가려진다
+  const headWith = (change: Partial<Look>): AvatarSpec => ({ ...spec, left: false, bareHead: true, look: { ...look, ...change } });
 
   return (
     <>
@@ -182,9 +182,6 @@ export function CustomizeStep({ input, spec, side, onSide, onChange, reducedMoti
           )}
           <Group title="송구 손">
             <Chips values={THROWING_HANDS} labels={THROWING_HAND_LABELS} selected={input.throws} onSelect={(throws) => onChange({ throws })} />
-          </Group>
-          <Group title="타격폼">
-            <Chips values={STANCES} labels={STANCE_LABELS} selected={gear.batter.stance} onSelect={(stance) => setBatter({ stance })} />
           </Group>
           <Group title="배트">
             {BATS.map((item, bat) => (

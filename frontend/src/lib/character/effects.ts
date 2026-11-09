@@ -23,15 +23,16 @@ export const HIT_SPARK: EffectSheet = {
   fps: 15,
 };
 
-export const CONFETTI: EffectSheet = {
-  id: "confetti",
-  source: "ui/confetti",
-  src: "/fx/confetti.png",
-  frameWidth: 200,
-  frameHeight: 140,
-  frames: 30,
-  columns: 6,
-  fps: 15,
+// 메이저리그 MVP 축하 팝업의 불꽃놀이
+export const FIREWORKS: EffectSheet = {
+  id: "fireworks",
+  source: "explosions/firework-burst",
+  src: "/fx/fireworks.png",
+  frameWidth: 240,
+  frameHeight: 248,
+  frames: 43,
+  columns: 9,
+  fps: 12,
 };
 
-export const EFFECT_SHEETS = [HIT_SPARK, CONFETTI];
+export const EFFECT_SHEETS = [HIT_SPARK, FIREWORKS];

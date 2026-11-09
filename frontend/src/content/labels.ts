@@ -15,6 +15,7 @@ import type {
   Split,
   StatusKey,
   ThrowingHand,
+  PostseasonStage,
 } from "@/engine/model/values";
 
 export const PLAYER_TYPE_LABELS: Record<PlayerType, string> = {
@@ -99,6 +100,16 @@ export const SPLIT_LABELS: Record<Split, string> = {
 export const LEVEL_LABELS: Record<Level, string> = {
   first_team: "1군",
   futures: "퓨처스",
+};
+
+export const POSTSEASON_STAGE_LABELS: Record<PostseasonStage, string> = {
+  wild_card: "와일드카드",
+  semi_playoff: "준플레이오프",
+  playoff: "플레이오프",
+  final: "챔피언 결정전",
+  division_series: "디비전시리즈",
+  league_series: "챔피언십시리즈",
+  world_series: "월드시리즈",
 };
 
 export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {

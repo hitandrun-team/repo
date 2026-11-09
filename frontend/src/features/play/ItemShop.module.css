@@ -1,15 +1,35 @@
-.summary {
+/* 홈 화면의 상점 입구. 엠블럼, 이름, 버튼을 한 줄에 놓는다 */
+.entry {
   display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  cursor: pointer;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
 }
 
-.summary span {
+.emblem {
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.entryText {
+  flex: 1;
+  min-width: 0;
+}
+
+.entryText strong {
+  display: block;
+}
+
+.entryText span {
   color: var(--text-muted);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
+}
+
+.dialogHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .items {
