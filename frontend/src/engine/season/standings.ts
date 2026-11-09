@@ -1,5 +1,5 @@
-import { LEAGUE_TEAMS, PRO_TEAMS, conferenceOf, leagueOf, ratingOf, type LeagueCode } from "@/content/teams";
-import { POSTSEASON, STANDINGS, leagueOvr } from "@/content/tuning";
+import { LEAGUE_TEAMS, conferenceOf, leagueOf, ratingOf, type LeagueCode } from "@/content/teams";
+import { LEAGUE_RULES, POSTSEASON, STANDINGS } from "@/content/tuning";
 import type { RankStatus, Standing, TeamRecord } from "../model/types";
 import type { Level } from "../model/values";
 import { GAMES_PER_HALF } from "../model/rules";
@@ -19,15 +19,15 @@ export function newStandings(rng: Rng, league: LeagueCode): Standing[] {
   }));
 }
 
-// 화면에 보여 주는 구단 평균 OVR. 리그 1군 평균에 구단 실력을 더한다
+// 화면에 보여 주는 구단 평균 OVR. 리그 기준값에 구단 실력을 더한다 (경기 계산에는 쓰지 않는다)
 export function teamOvr(teamCode: string): number {
-  return leagueOvr(leagueOf(teamCode), "first_team") + Math.round(ratingOf(teamCode) * STANDINGS.ovrPerRating);
+  return LEAGUE_RULES[leagueOf(teamCode)].teamOvr + Math.round(ratingOf(teamCode) * STANDINGS.ovrPerRating);
 }
 
 // 오늘 상대와의 전력 차이. 이 선수의 구단 경기 결과에 쓴다
 export function todaysEdge(standings: Standing[], teamCode: string, gameNumber: number): number {
   const mine = standings.findIndex((row) => row.teamCode === teamCode);
-  const pair = pairings(gameNumber).find(([a, b]) => a === mine || b === mine);
+  const pair = pairings(standings.length, gameNumber).find(([a, b]) => a === mine || b === mine);
   if (mine < 0 || !pair) return 0;
   const opponent = standings[pair[0] === mine ? pair[1] : pair[0]];
   return standings[mine].strength - opponent.strength;
@@ -40,9 +40,9 @@ export function simulatedStandings(rng: Rng, league: LeagueCode): Standing[] {
   return standings;
 }
 
-// 그날의 대진. 한 구단을 고정하고 나머지를 돌리면 9경기마다 모든 구단이 서로 한 번씩 만난다 (16바퀴 = 144경기)
-function pairings(gameNumber: number): [number, number][] {
-  const count = PRO_TEAMS.length;
+// 그날의 대진. 한 구단을 고정하고 나머지를 돌리면 (구단 수 - 1)경기마다 모든 구단이 서로 한 번씩 만난다.
+// 구단 수는 짝수여야 하고, 모든 구단이 매일 한 경기씩 치른다
+function pairings(count: number, gameNumber: number): [number, number][] {
   const others = Array.from({ length: count - 1 }, (_, i) => ((i + gameNumber) % (count - 1)) + 1);
   const pairs: [number, number][] = [[0, others[0]]];
   for (let i = 1; i < count / 2; i++) pairs.push([others[i], others[count - 1 - i]]);
@@ -57,7 +57,7 @@ export function playLeagueDay(
   teamWon: boolean,
   rng: Rng,
 ): void {
-  for (const [a, b] of pairings(gameNumber)) {
+  for (const [a, b] of pairings(standings.length, gameNumber)) {
     const first = standings[a];
     const second = standings[b];
     let firstWon: boolean;
@@ -89,9 +89,17 @@ export function rankGroup(standings: Standing[], teamCode: string): Standing[] {
   return conference ? standings.filter((row) => conferenceOf(row.teamCode) === conference) : standings;
 }
 
-// 이 구단의 순위표에서 몇 위까지 가을야구에 나가는지
+// 이 구단의 순위표에서 몇 위까지 가을야구에 나가는지. 구단이 적은 리그는 3위까지다
 export function postseasonCut(teamCode: string): number {
-  return conferenceOf(teamCode) ? POSTSEASON.conferenceTeams : POSTSEASON.teams;
+  if (conferenceOf(teamCode)) return POSTSEASON.conferenceTeams;
+  return LEAGUE_TEAMS[leagueOf(teamCode)].length < POSTSEASON.teams * 2 ? POSTSEASON.smallTeams : POSTSEASON.teams;
+}
+
+// 사다리식 가을야구의 구단 수와 시리즈
+export function ladderOf(teamCode: string): { teams: number; rounds: typeof POSTSEASON.rounds } {
+  return postseasonCut(teamCode) === POSTSEASON.smallTeams
+    ? { teams: POSTSEASON.smallTeams, rounds: POSTSEASON.smallRounds }
+    : { teams: POSTSEASON.teams, rounds: POSTSEASON.rounds };
 }
 
 // 승률이 같으면 같은 순위다

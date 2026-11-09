@@ -49,6 +49,8 @@ export type GameStore = {
   levelChange: Level | null;
   // 메이저리그 MVP 축하 팝업. 닫으면 시즌 결산 팝업이 뜬다
   celebration: boolean;
+  // 방금 새 커리어를 만들었다. 경기 화면에서 로그인 권유 팝업을 한 번 띄운다 (FE.md 5.3)
+  welcome: boolean;
   actions: Action[];
   message: string | null;
   replayCheck: "same" | "different" | "other_engine" | null;
@@ -70,6 +72,7 @@ export type GameEvent =
   | { type: "summary_close" }
   | { type: "level_change_close" }
   | { type: "celebration_close" }
+  | { type: "welcome_close" }
   | { type: "verify" }
   | { type: "reset" };
 
@@ -96,6 +99,7 @@ export const INITIAL_STORE: GameStore = {
   seasonSummary: false,
   levelChange: null,
   celebration: false,
+  welcome: false,
   actions: [],
   message: null,
   replayCheck: null,
@@ -182,6 +186,7 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
           // 이벤트에 답하기 전에 닫았다면 그 이벤트부터 이어 간다
           playback: event.save.state.pendingEvent ? { before: event.save.state, log: [] } : null,
           seasonSummary: false,
+          welcome: false,
           actions: event.save.actions,
           message: null,
           replayCheck: null,
@@ -207,6 +212,7 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
           changeFrom: null,
           playback: null,
           seasonSummary: false,
+          welcome: true,
           actions: [],
           message: null,
           replayCheck: null,
@@ -244,6 +250,8 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
         const celebrate = wrapUp && celebratesMvp(state.game);
         return { ...state, playback: null, celebration: celebrate, seasonSummary: wrapUp && !celebrate };
       }
+      case "welcome_close":
+        return { ...state, welcome: false };
       case "celebration_close":
         return { ...state, celebration: false, seasonSummary: state.game?.phase === "wrap_up" };
       case "summary_open":

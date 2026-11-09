@@ -24,6 +24,11 @@
   --sub-strong: #7a521f;
   --sub-soft: #f1e6d7;
   --on-sub: #1f1811;
+  /* 홈 첫 칸의 경기장. 다크에서도 짙은 청록을 유지한다 */
+  --field: #2e6f6a;
+  --field-deep: #255b57;
+  --on-field: #f8fcfb;
+
   /* 축하 팝업의 밤하늘. 두 테마에서 같다 */
   --night: #161d36;
   --night-glow: #2d3a6b;
@@ -58,6 +63,10 @@
   --accent-strong: #78b7b0;
   --accent-soft: #223532;
   --on-accent: #0f1716;
+
+  --field: #24504b;
+  --field-deep: #183532;
+  --on-field: #ece9e2;
 
   --star: #f2c94c;
   --sub: #d2a261;

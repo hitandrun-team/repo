@@ -43,6 +43,8 @@ export type AvatarSpec = {
   left: boolean;
   // 모자를 벗은 머리로 그린다. 헤어 고르는 칸에서 쓴다
   bareHead?: boolean;
+  // 배트·글러브 대신 한 손으로 트로피를 높이 든다. MVP 축하 팝업에서 left: false와 함께 쓴다 (자세는 poses.ts의 TROPHY_POSES)
+  holding?: "trophy";
 };
 
 type Colors = [number, number, number];
@@ -66,6 +68,7 @@ const SHOE: Colors = [color("#111116"), color("#2d2d35"), color("#55555f")];
 const STRIPE = color("#e9e6dc");
 const EYE: Colors = [color("#0e3236"), color("#1d6468"), color("#3f9ca0")];
 const BATTING_GLOVE: Colors = [color("#b3b5bc"), color("#e6e7ea"), color("#ffffff")];
+const GOLD: Colors = [color("#9a6a12"), color("#e2a628"), color("#ffe07a")];
 const BALL: Colors = [color("#c9c5ba"), color("#f4f1e8"), color("#ffffff")];
 const SEAM = color("#c8323a");
 const MOUTH: [number, number] = [color("#c9784f"), color("#d8926a")];
@@ -414,6 +417,19 @@ function bat(board: Board, hand: Point, angle: number, ramp: Ramp): void {
   line(board.figure, along(26), along(BAT_LENGTH - 4), c3[0]);
 }
 
+// 우승 트로피. (cx, gy)는 손이 쥐는 기둥 자리다. 잔은 그 위, 받침은 그 아래에 있다
+function trophy(board: Board, [cx, gy]: Point): void {
+  const k = 1.3;
+  const at = (dx: number, dy: number): Point => [cx + dx * k, gy + dy * k];
+  board.part(GOLD, (q, c) => {
+    poly(q, [at(-10, -20), at(10, -20), at(7, -12), at(2, -8), at(-2, -8), at(-7, -12)], c);
+    capsule(q, at(-10, -18), at(-13, -13), 1.8, c);
+    capsule(q, at(10, -18), at(13, -13), 1.8, c);
+    rect(q, cx - 2 * k, gy - 8 * k, 4 * k, 8 * k, c);
+    rect(q, cx - 7 * k, gy, 14 * k, 4 * k, c);
+  });
+}
+
 function ballSprite(board: Board, x: number, y: number): void {
   board.part(BALL, (q, c) => disc(q, x, y, 5.5, c), 2, 1);
   [[-3, -2], [-2, 1]].forEach(([dx, dy]) => put(board.figure, x + dx, y + dy, SEAM));
@@ -461,6 +477,7 @@ function drawBallFlight(p: Pixels, [x0, y0]: Point, flight: number): void {
 function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose): void {
   const { look, playerType, gear } = spec;
   const isBatter = playerType === "batter";
+  const holdsTrophy = spec.holding === "trophy";
   const p = paletteOf(look);
   const width = BODIES[look.body].width;
   const board = createBoard(figure, scratch);
@@ -508,13 +525,26 @@ function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose
   if (!raw.leadInFront) leadLeg();
   backLeg();
   if (raw.leadInFront && raw.leadFoot[1] >= GROUND) leadLeg();
-  if (isBatter) bat(board, nearHand, raw.batAngle, BATS[(gear as BatterGear).bat].ramp);
-  if (!isBatter && !raw.farInFront) farArm();
+  if (isBatter && !holdsTrophy) bat(board, nearHand, raw.batAngle, BATS[(gear as BatterGear).bat].ramp);
+  if (!isBatter && !holdsTrophy && !raw.farInFront) farArm();
+  // 트로피를 들 때 앞쪽 팔은 내린다
+  if (holdsTrophy) {
+    arm(board, p, nearShoulder, at(raw.nearElbow), nearHand, width);
+    skinHand(board, p, nearHand);
+  }
   torso(board, p, chest, hip, width);
   if (raw.leadInFront && raw.leadFoot[1] < GROUND) leadLeg();
 
   head(board, p, look, headAt[0], headAt[1], isBatter, spec.bareHead === true);
   collar(figure, p, headAt[0], headAt[1]);
+
+  if (holdsTrophy) {
+    // 뒤쪽 팔을 머리 옆 위로 뻗어 트로피를 든다(그림에서는 등번호 반대편인 오른쪽). 트로피를 먼저 그리고 손을 얹는다
+    arm(board, p, farShoulder, at(raw.farElbow), farHand, width);
+    trophy(board, farHand);
+    skinHand(board, p, farHand);
+    return;
+  }
 
   if (isBatter) {
     battingArms();
@@ -552,7 +582,8 @@ export function drawAvatar(buffers: AvatarBuffers, spec: AvatarSpec, pose: Pose,
 
   drawFigure(figure, scratch, spec, pose);
   overlay(frame, figure, spec.left);
-  drawNumber(frame, spec);
+  // 트로피를 든 축하 그림에는 카드 번호를 넣지 않는다 (트로피 자리와 겹친다)
+  if (!spec.holding) drawNumber(frame, spec);
   return frame;
 }
 

@@ -101,6 +101,16 @@ describe("게임 화면 상태", () => {
     expect(pro.levelChange).toBeNull();
   });
 
+  it("새 커리어를 만들면 로그인 권유 팝업을 한 번 띄우고, 닫거나 세이브를 불러오면 사라진다", () => {
+    expect(INITIAL_STORE.welcome).toBe(false);
+    const created = run([{ type: "edit", input: { name: "시험선수" } }, { type: "create", seed: "welcome" }]);
+    expect(created.welcome).toBe(true);
+    expect(gameReducer(created, { type: "welcome_close" }).welcome).toBe(false);
+    const save = { saveVersion: 10 as const, savedAt: "", createdWith: created.createdWith!, actions: [], state: created.game! };
+    expect(gameReducer(created, { type: "restore", save }).welcome).toBe(false);
+    expect(gameReducer(created, { type: "reset" }).welcome).toBe(false);
+  });
+
   it("버튼으로 진행한 커리어를 시드와 선택 기록만으로 똑같이 다시 계산한다", () => {
     const state = run(
       [

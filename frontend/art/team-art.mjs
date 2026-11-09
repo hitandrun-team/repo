@@ -1,11 +1,18 @@
 // 구단과 학교 엠블럼. pixelfx(https://github.com/patch-gg/pixelfx) 방식대로 그림 파일 없이 코드로 그린다.
 // 그림 하나는 24×24 픽셀이다. 구단 별명에서 그림을 따왔고 실제 구단의 로고는 따라 하지 않는다.
-// 틀은 리그마다 다르다: 한국은 방패, 일본은 팔각형, 미국은 홈플레이트, 학교는 둥근 교표.
+// 틀은 리그마다 다르다: 한국은 방패, 대만은 마름모, 일본은 팔각형, 미국은 홈플레이트, 학교는 둥근 교표.
 
 export const SIZE = 24;
 
 // 가운데에 넣는 12×12 그림. # 밝은 색, + 어두운 색, o 포인트 색
 const GLYPHS = {
+  // 대만 리그와 새 구단
+  elephant: ["....######..", "..#########.", ".####++####.", "####++++###.", "###########.", "##.########.", "#..#o######.", "#..########.", "##.##.##.##.", ".#.##.##.##.", "...##.##.##.", "............"],
+  monkey: ["..##....##..", ".####..####.", ".#o######o#.", "..########..", ".##oooooo##.", ".#o+oooo+o#.", ".#oooooooo#.", "..#oo++oo#..", "...#oooo#...", "....####....", "............", "............"],
+  helmet: ["....####....", "...######...", "..########..", ".##########.", ".##########.", ".#++++++++#.", ".##########.", ".##.####.##.", ".##.####.##.", "..########..", "...######...", "............"],
+  oriole: [".....#......", "....###.....", "...#####....", "..#######...", "..###+#####.", ".##########.", "+++#######..", "...ooooooo..", "...oooooo...", "....oooo....", "....#..#....", "...##..##..."],
+  ray: ["......#.....", "..#...#...#.", "...#..#..#..", "....######..", "...########.", "############", "...########.", "....######..", "...#..#..#..", "..#...#...#.", "......#.....", "............"],
+  skull: ["...######...", "..########..", ".##########.", ".#++##++###.", ".#++##++###.", ".##########.", "..###++###..", "...######...", "...#.##.#...", "+.........+.", ".++.....++..", "...+++++...."],
   trophy: ["............", "o.########.o", "oo########oo", "o.########.o", "o.########.o", "oo.######.oo", "...######...", "....####....", ".....##.....", ".....##.....", "...######...", "..########.."],
   trident: ["#....##....#", "#....##....#", "##...##...##", "###.####.###", ".##########.", "..########..", ".....##.....", ".....++.....", ".....++.....", ".....++.....", ".....++.....", ".....++....."],
   bluejay: [".......##...", ".....####...", "...######...", "..#######...", ".########+..", ".#####.++++.", ".########...", "..#######...", "..######....", "...#####....", "....###.....", "............"],
@@ -126,6 +133,20 @@ const EMBLEMS = {
   queens_mets: { glyph: "apple", bg: "#002d72", rim: "#ff5910", mark: "#ff5910", shade: "#7fd07f" },
   bay_giants: { glyph: "bridge", bg: "#27251f", rim: "#fd5a1e", mark: "#fd5a1e", accent: "#f2e9d8" },
   missouri_cardinals: { glyph: "cardinal", bg: "#0c2340", rim: "#c41e3a", mark: "#c41e3a", accent: "#ffd24a" },
+  chesapeake_orioles: { glyph: "oriole", bg: "#1b1b1d", rim: "#df4601", mark: "#1b1b1d", shade: "#f2f2f2", accent: "#df4601" },
+  gulf_rays: { glyph: "ray", bg: "#092c5c", rim: "#8fbce6", mark: "#f5d130", accent: "#f5d130" },
+  liberty_phillies: { glyph: "bell", bg: "#e81828", rim: "#f4ece0", mark: "#f4ece0", shade: "#c9b99a", accent: "#002d72" },
+  allegheny_pirates: { glyph: "skull", bg: "#27251f", rim: "#fdb827", mark: "#f2f2f2", shade: "#27251f" },
+
+  chiba_marines: { glyph: "waves", bg: "#1a1a1a", rim: "#e8e8e8", mark: "#f5f5f5", shade: "#b7b7b7" },
+  saitama_lions: { glyph: "lion", bg: "#102961", rim: "#a6c8ee", mark: "#cfe0f5", shade: "#102961", accent: "#ffffff" },
+
+  taichung_brothers: { glyph: "elephant", bg: "#f6c230", rim: "#1c1c1f", mark: "#1c1c1f", shade: "#5a4a20", accent: "#ffffff" },
+  tainan_lions: { glyph: "lion", bg: "#f27024", rim: "#fff1e0", mark: "#ffe2c4", shade: "#f27024", accent: "#ffffff" },
+  taoyuan_monkeys: { glyph: "monkey", bg: "#7a0f2b", rim: "#e6c27a", mark: "#4a2a18", shade: "#1c1c1f", accent: "#e8c9a0" },
+  newtaipei_guardians: { glyph: "helmet", bg: "#0a3a82", rim: "#e0e6f0", mark: "#e6ecf5", shade: "#0a3a82" },
+  taipei_dragons: { glyph: "dragon", bg: "#c4161c", rim: "#f6e7c8", mark: "#f6e7c8", shade: "#c4161c", accent: "#ffd24a" },
+  kaohsiung_hawks: { glyph: "hawk", bg: "#0d5c3a", rim: "#e0c66a", mark: "#f2f2e8", shade: "#e0c66a" },
 
   duksu_hs: { glyph: "duksu_hs", bg: "#123f7a", mark: "#ffffff" },
   jangchung_hs: { glyph: "jangchung_hs", bg: "#7a1f2b", mark: "#ffffff" },
@@ -157,6 +178,7 @@ const FRAMES = {
     const dy = Math.abs(y - 12);
     return dx <= 10.5 && dy <= 10.5 && dx + dy <= 15;
   },
+  diamond: (x, y) => Math.abs(x - 12) + Math.abs(y - 12) <= 13.5,
   plate: (x, y) => {
     const half = y <= 16 ? 10 : 10 * (1 - (y - 16) / 6.8);
     return y > 1 && Math.abs(x - 12) <= half;
@@ -164,8 +186,8 @@ const FRAMES = {
   seal: (x, y) => (x - 12) ** 2 + (y - 12) ** 2 <= 10.8 ** 2,
 };
 
-const FRAME_OF = { KBO: "shield", NPB: "octagon", MLB: "plate", HIGH_SCHOOL: "seal", UI: "seal" };
-const GLYPH_TOP = { shield: 5, octagon: 6, plate: 4, seal: 6 };
+const FRAME_OF = { KBO: "shield", CPBL: "diamond", NPB: "octagon", MLB: "plate", HIGH_SCHOOL: "seal", UI: "seal" };
+const GLYPH_TOP = { shield: 5, octagon: 6, plate: 4, seal: 6, diamond: 6 };
 
 function channels(color) {
   const value = parseInt(color.slice(1), 16);

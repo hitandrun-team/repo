@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { googleClientId, startGoogleLogin } from "@/storage/auth";
+import { beginGoogleLogin } from "@/features/account/login";
+import { googleClientId } from "@/storage/auth";
 import { serverClient } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
 import { useSession } from "@/store/session";
@@ -36,13 +37,10 @@ export function AccountButton() {
     );
   }
 
+  // 로그인하고 돌아오면 지금 커리어를 계정에 올린다
   function handleLogin() {
-    if (!clientId) return;
-    try {
-      window.location.assign(startGoogleLogin(clientId, window.sessionStorage, window.location.origin, pathname));
-    } catch {
-      dispatch({ type: "notice", message: "이 브라우저에서는 로그인을 시작할 수 없어요. 시크릿 모드라면 일반 창에서 해 주세요." });
-    }
+    const error = beginGoogleLogin(pathname);
+    if (error) dispatch({ type: "notice", message: error });
   }
 
   return (

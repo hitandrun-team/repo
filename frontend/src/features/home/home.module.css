@@ -1,0 +1,622 @@
+/* 홈 화면. 색은 globals.css 변수만 쓴다. 청록은 첫 화면의 경기장과 행동, 브론즈는 기록 보존 같은 특별한 칸에만 */
+
+/* ── 맨 위: 경기장 ── */
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px 24px;
+  padding: 32px 28px 28px;
+  border-radius: 20px;
+  background: linear-gradient(150deg, var(--field) 0%, var(--field-deep) 100%);
+  color: var(--on-field);
+}
+
+/* 내야 다이아몬드 선. 글자보다 뒤에 깔린다 */
+.diamond {
+  position: absolute;
+  right: -70px;
+  bottom: -110px;
+  width: 420px;
+  height: 420px;
+  color: var(--on-field);
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.heroText {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
+
+.heroTitle {
+  font-size: clamp(28px, 6vw, 40px);
+  line-height: 1.22;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+
+.lead {
+  max-width: 440px;
+  font-size: 16px;
+  opacity: 0.88;
+  word-break: keep-all;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  min-height: 48px;
+}
+
+/* 경기장 위의 큰 버튼. 청록 위에서 잘 보이도록 밝은 면에 짙은 청록 글자 */
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
+  background: var(--on-field);
+  color: var(--field-deep);
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.12);
+  transition: transform 0.15s;
+}
+
+.cta:hover {
+  transform: translateY(-1px);
+}
+
+/* 보조 버튼. 버튼 기본 모양(.page button)보다 우선하도록 .hero 아래로 적는다 */
+.hero .ghost {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--on-field) 45%, transparent);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--on-field);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hero .ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--on-field) 12%, transparent);
+  border-color: var(--on-field);
+}
+
+.heroPlayer {
+  position: relative;
+  width: 176px;
+  height: 176px;
+}
+
+.heroPlayer canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* 선수 발밑 그림자 */
+.heroPlayer::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 6px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.18);
+  z-index: -1;
+}
+
+/* ── 공통 칸 ── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow);
+}
+
+.panelHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.overline {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.panelTitle {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.more {
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+/* ── 내 커리어 ── */
+.career {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.bust {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+}
+
+.careerName {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.careerMeta {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.ovr {
+  text-align: right;
+}
+
+.ovr span {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.ovr strong {
+  font-size: 34px;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  margin-top: 16px;
+}
+
+.progressHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.progressHead strong {
+  color: var(--text);
+}
+
+.track {
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.careerFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.tier {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 10px;
+  background: var(--sub-soft);
+  color: var(--sub-strong);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.textButton {
+  color: var(--text-muted);
+  font-size: 14px;
+  text-decoration: underline;
+}
+
+/* 버튼 기본 모양(.page button)을 덮어쓴다 */
+.careerFoot button.textButton {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.careerFoot button.textButton:hover:not(:disabled) {
+  background: none;
+  color: var(--text);
+}
+
+/* ── 기록 보존 ── */
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-color: var(--sub);
+  border-left-width: 4px;
+}
+
+.accountText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.accountText p {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.account button.accountButton,
+.accountLink {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sub);
+  color: var(--on-sub);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.account button.accountButton:hover:not(:disabled),
+.accountLink:hover {
+  background: var(--sub-strong);
+  color: var(--surface);
+}
+
+/* ── 오늘의 리그 (한 줄 소식) ── */
+.ticker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.tickerLabel {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.tickerKind {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 2px 10px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tickerLine {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  animation: ticker-in 0.4s ease-out;
+}
+
+.tickerLine strong {
+  font-weight: 700;
+}
+
+.tickerLine img {
+  vertical-align: -6px;
+}
+
+.tickerMuted {
+  color: var(--text-muted);
+}
+
+@keyframes ticker-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ticker button.pause {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── 숫자 칸 ── */
+.tiles {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.tile {
+  border-radius: 12px;
+  background: var(--surface-muted);
+  padding: 14px 16px;
+}
+
+.tile strong {
+  display: block;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ── 둘러보기 ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.explore {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.explore:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.explore strong {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.explore p {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* ── 업데이트 소식 ── */
+.news {
+  list-style: none;
+}
+
+.news li {
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.news li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.newsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.newsHead strong {
+  font-size: 16px;
+}
+
+.chip,
+.chipNew {
+  border-radius: 6px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.chipNew {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.newsDate {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.newsSummary {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* ── 맨 아래 ── */
+.footer {
+  margin-top: 12px;
+  padding: 24px 0 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  font-size: 14px;
+}
+
+.footerLinks a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* 처음 열 때 위에서부터 차례로 떠오른다 */
+.rise {
+  animation: rise 0.5s ease-out both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 24px 20px 22px;
+  }
+
+  .heroPlayer {
+    position: absolute;
+    top: 10px;
+    right: 6px;
+    width: 104px;
+    height: 104px;
+  }
+
+  .heroText {
+    padding-top: 64px;
+  }
+
+  .diamond {
+    right: -140px;
+    bottom: -150px;
+  }
+
+  .cta {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .career {
+    grid-template-columns: auto 1fr;
+  }
+
+  .ovr {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    text-align: left;
+  }
+
+  .account {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .explore {
+    padding: 16px;
+  }
+
+  .explore strong {
+    font-size: 16px;
+  }
+
+  .tickerLabel {
+    display: none;
+  }
+}

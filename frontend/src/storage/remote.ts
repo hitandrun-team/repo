@@ -223,6 +223,17 @@ export async function pushCareer(client: ServerClient, save: SaveFile): Promise<
   return { ok: true, value: { careerId, created, retired: careerStatus === "retired" } };
 }
 
+// 올리기 결과를 화면 문구로
+export function describePush(outcome: PushOutcome): { ok: boolean; text: string } {
+  if (!outcome.ok) {
+    const message = serverErrorMessage(outcome.error);
+    return { ok: false, text: outcome.uploaded ? `커리어와 세이브는 서버에 올렸는데, 은퇴 처리에서 막혔어요. ${message}` : message };
+  }
+  const { careerId, created, retired } = outcome.value;
+  const what = created ? `서버에 ${careerId}번 커리어를 새로 만들고 세이브를 올렸어요.` : `서버 ${careerId}번 커리어에 세이브를 올렸어요.`;
+  return { ok: true, text: retired ? `${what} 은퇴 기록도 서버에 남아 있어요.` : what };
+}
+
 // 화면에 보여 줄 문구
 export function serverErrorMessage(error: ServerError): string {
   switch (error.kind) {

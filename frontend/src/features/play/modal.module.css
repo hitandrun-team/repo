@@ -557,7 +557,10 @@
   background: radial-gradient(ellipse at 50% 100%, var(--night-glow), var(--night) 70%);
 }
 
-.trophy {
+/* 트로피를 든 내 선수. 64픽셀 그림을 정수배(3배)로 키운다 */
+.mvpPlayer {
   position: relative;
-  image-rendering: pixelated;
+  width: 192px;
+  height: 192px;
+  margin-bottom: -14px;
 }

@@ -2,11 +2,12 @@
 // ERD에서는 학교도 teams 테이블에 들어간다. code는 바뀌지 않는 식별자다 (FE.md 💬E6).
 
 // 리그 코드는 ERD의 teams.league 값과 같다. 화면에는 LEAGUE_LABELS만 보여 준다
-export const LEAGUE_CODES = ["KBO", "NPB", "MLB"] as const;
+export const LEAGUE_CODES = ["KBO", "CPBL", "NPB", "MLB"] as const;
 export type LeagueCode = (typeof LEAGUE_CODES)[number];
 
 export const LEAGUE_LABELS: Record<LeagueCode, string> = {
   KBO: "한국 리그",
+  CPBL: "대만 리그",
   NPB: "일본 리그",
   MLB: "미국 리그",
 };
@@ -53,6 +54,8 @@ export const JAPAN_TEAMS: TeamContent[] = [
   { code: "hiroshima_carp", name: "히로시마 카프", league: "NPB", rating: -0.02 },
   { code: "kobe_buffaloes", name: "고베 버팔로스", league: "NPB", rating: 0 },
   { code: "jingu_swallows", name: "진구 스왈로즈", league: "NPB", rating: -0.07 },
+  { code: "chiba_marines", name: "지바 마린스", league: "NPB", rating: 0.01 },
+  { code: "saitama_lions", name: "사이타마 라이온즈", league: "NPB", rating: -0.01 },
 ];
 
 // 미국 리그는 아메리칸과 내셔널로 나뉘어 순위를 따로 매긴다
@@ -67,14 +70,32 @@ export const USA_TEAMS: TeamContent[] = [
   { code: "queens_mets", name: "퀸즈 메츠", league: "MLB", rating: 0.01, conference: "NL" },
   { code: "bay_giants", name: "베이 자이언츠", league: "MLB", rating: -0.04, conference: "NL" },
   { code: "missouri_cardinals", name: "미주리 카디널스", league: "MLB", rating: -0.06, conference: "NL" },
+  { code: "chesapeake_orioles", name: "체서피크 오리올스", league: "MLB", rating: 0.01, conference: "AL" },
+  { code: "gulf_rays", name: "걸프 레이스", league: "MLB", rating: -0.03, conference: "AL" },
+  { code: "liberty_phillies", name: "리버티 필리스", league: "MLB", rating: 0.05, conference: "NL" },
+  { code: "allegheny_pirates", name: "앨러게니 파이리츠", league: "MLB", rating: -0.03, conference: "NL" },
 ];
 
-// 리그마다 구단이 10개라서 같은 144경기 일정을 그대로 쓴다
+// 대만 리그. 한국보다 수준이 조금 낮고 구단이 6개라서 3위까지 가을야구에 나간다
+export const TAIWAN_TEAMS: TeamContent[] = [
+  { code: "taichung_brothers", name: "타이중 브라더스", league: "CPBL", rating: 0.05 },
+  { code: "tainan_lions", name: "타이난 라이온즈", league: "CPBL", rating: 0.03 },
+  { code: "taoyuan_monkeys", name: "타오위안 몽키스", league: "CPBL", rating: 0 },
+  { code: "newtaipei_guardians", name: "신베이 가디언스", league: "CPBL", rating: -0.01 },
+  { code: "taipei_dragons", name: "타이베이 드래곤스", league: "CPBL", rating: -0.03 },
+  { code: "kaohsiung_hawks", name: "가오슝 호크스", league: "CPBL", rating: -0.04 },
+];
+
+// 리그마다 구단 수가 달라도(짝수) 모든 구단이 매일 한 경기씩, 시즌 144경기를 치른다
 export const LEAGUE_TEAMS: Record<LeagueCode, TeamContent[]> = {
   KBO: PRO_TEAMS,
+  CPBL: TAIWAN_TEAMS,
   NPB: JAPAN_TEAMS,
   MLB: USA_TEAMS,
 };
+
+// 모든 리그의 구단
+export const ALL_PRO_TEAMS: TeamContent[] = LEAGUE_CODES.flatMap((league) => LEAGUE_TEAMS[league]);
 
 // 출신 고등학교. 야구 명문고의 실제 이름을 쓴다. 엠블럼은 학교 이름 첫 글자로 그렸고 실제 교표가 아니다
 export const SCHOOLS: TeamContent[] = [
@@ -93,7 +114,7 @@ export const SCHOOLS: TeamContent[] = [
 ];
 
 export function findTeam(code: string): TeamContent | undefined {
-  return [...PRO_TEAMS, ...JAPAN_TEAMS, ...USA_TEAMS, ...SCHOOLS].find((team) => team.code === code);
+  return [...ALL_PRO_TEAMS, ...SCHOOLS].find((team) => team.code === code);
 }
 
 export function ratingOf(teamCode: string): number {

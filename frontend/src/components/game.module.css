@@ -670,22 +670,6 @@
   background: var(--accent-strong);
 }
 
-/* 홈 */
-.hero {
-  padding: 28px 0 12px;
-}
-
-.hero h1 {
-  font-size: 34px;
-  letter-spacing: -0.03em;
-}
-
-.hero p {
-  margin-top: 8px;
-  color: var(--text-muted);
-  max-width: 520px;
-}
-
 /* 시즌 진행 표시 */
 .timeline {
   list-style: none;

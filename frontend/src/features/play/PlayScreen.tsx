@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { EmptyCareer } from "@/components/EmptyCareer";
 import { isHighSchool } from "@/engine";
+import { LoginPrompt } from "@/features/account/LoginPrompt";
+import { loginAvailable } from "@/features/account/login";
 import { useGame } from "@/store/GameProvider";
+import { useSession } from "@/store/session";
 import { BottomTabs, type PlayTab } from "./BottomTabs";
 import { DraftModal } from "./DraftModal";
 import { ItemShop } from "./ItemShop";
@@ -26,6 +29,8 @@ import { planActions, type TrainingPlan } from "./trainingPlan";
 export function PlayScreen() {
   const { store, dispatch } = useGame();
   const { game } = store;
+  const session = useSession();
+  const [canLogin] = useState(loginAvailable);
   const [tab, setTab] = useState<PlayTab>("home");
   const [plan, setPlan] = useState<TrainingPlan>({});
 
@@ -83,6 +88,7 @@ export function PlayScreen() {
       {store.seasonSummary && !isHighSchool(game) && (
         <SeasonSummaryModal game={game} onClose={() => dispatch({ type: "summary_close" })} />
       )}
+      {store.welcome && canLogin && !session && <LoginPrompt onClose={() => dispatch({ type: "welcome_close" })} />}
       {store.levelChange && <LevelChangeModal level={store.levelChange} onClose={() => dispatch({ type: "level_change_close" })} />}
       {/* 제안은 시즌 결산을 닫은 뒤에 뜬다 */}
       {game.pendingDecision === "transfer" && !store.playback && !store.seasonSummary && !store.celebration && (

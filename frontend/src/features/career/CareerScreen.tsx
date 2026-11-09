@@ -15,6 +15,7 @@ import { sumBattingLines, sumPitchingLines, type GameState } from "@/engine";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
 import { useGame } from "@/store/GameProvider";
+import { RetirePrompt } from "@/features/account/RetirePrompt";
 import { CareerCard } from "./CareerCard";
 import cardCss from "./careerCard.module.css";
 import { SeasonTable } from "./SeasonTable";
@@ -204,6 +205,7 @@ export function CareerScreen() {
     return (
       <>
         <CareerCard game={game} />
+        <RetirePrompt game={game} />
         <div className={cardCss.after}>
           <RetirementSummary game={game} />
           <CareerRecords game={game} />

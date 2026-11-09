@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { JAPAN_TEAMS, LEAGUE_TEAMS, PRO_TEAMS, SCHOOLS, USA_TEAMS, findTeam, leagueOf, teamLabel, type LeagueCode } from "@/content/teams";
+import { ALL_PRO_TEAMS, JAPAN_TEAMS, LEAGUE_CODES, LEAGUE_TEAMS, PRO_TEAMS, SCHOOLS, TAIWAN_TEAMS, USA_TEAMS, findTeam, leagueOf, teamLabel, type LeagueCode } from "@/content/teams";
 import { FIRST_TEAM_OVR, LEAGUE_OVR, LEAGUE_RULES, TRANSFER, leagueOvr } from "@/content/tuning";
 import { createGame, nextTeam, step, suggestAction, teamOvr, type Contract, type GameState, type TransferOffer } from "@/engine";
 import { createRng } from "@/engine/rng/rng";
 import { levelFor, salaryFor } from "@/engine/season/seasonSimulator";
-import { offerTransfers } from "@/engine/season/transfer";
+import { decideTransfer, offerTransfers } from "@/engine/season/transfer";
 import { BATTER, playToWrapUp } from "./helpers";
 
 const base = () => createGame("transfer", BATTER);
@@ -81,15 +81,18 @@ function offeredLeagues(state: GameState): Set<LeagueCode> {
 }
 
 describe("리그와 구단", () => {
-  it("미국 리그는 아메리칸과 내셔널이 5개 구단씩이다", () => {
-    expect(USA_TEAMS.filter((team) => team.conference === "AL")).toHaveLength(5);
-    expect(USA_TEAMS.filter((team) => team.conference === "NL")).toHaveLength(5);
+  it("미국 리그는 아메리칸과 내셔널이 7개 구단씩이다", () => {
+    expect(USA_TEAMS.filter((team) => team.conference === "AL")).toHaveLength(7);
+    expect(USA_TEAMS.filter((team) => team.conference === "NL")).toHaveLength(7);
   });
 
-  it("세 리그 모두 구단이 10개이고 코드가 겹치지 않는다", () => {
-    for (const teams of Object.values(LEAGUE_TEAMS)) expect(teams).toHaveLength(10);
-    const codes = [...PRO_TEAMS, ...JAPAN_TEAMS, ...USA_TEAMS].map((team) => team.code);
-    expect(new Set(codes).size).toBe(30);
+  it("대만 6, 한국 10, 일본 12, 미국 14개 구단이고, 구단 수는 짝수, 코드는 겹치지 않고, 리그마다 실력 합이 0이다", () => {
+    expect(Object.fromEntries(LEAGUE_CODES.map((league) => [league, LEAGUE_TEAMS[league].length]))).toEqual({ CPBL: 6, KBO: 10, NPB: 12, MLB: 14 });
+    for (const league of LEAGUE_CODES) {
+      expect(LEAGUE_TEAMS[league].length % 2).toBe(0);
+      expect(Math.abs(LEAGUE_TEAMS[league].reduce((sum, team) => sum + (team.rating ?? 0), 0))).toBeLessThan(1e-9);
+    }
+    expect(new Set(ALL_PRO_TEAMS.map((team) => team.code)).size).toBe(42);
   });
 
   it("구단으로 리그를 찾고 해외 구단은 이름에 리그를 함께 적는다", () => {
@@ -97,6 +100,8 @@ describe("리그와 구단", () => {
     expect(leagueOf(USA_TEAMS[0].code)).toBe("MLB");
     expect(teamLabel(PRO_TEAMS[0].code)).toBe(PRO_TEAMS[0].name);
     expect(teamLabel(USA_TEAMS[0].code)).toContain("미국 리그");
+    expect(leagueOf(TAIWAN_TEAMS[0].code)).toBe("CPBL");
+    expect(teamLabel(TAIWAN_TEAMS[0].code)).toContain("대만 리그");
   });
 
   it("리그가 높을수록 상대가 강하고 1군 기준과 연봉이 높다", () => {
@@ -104,12 +109,14 @@ describe("리그와 구단", () => {
     expect(leagueOvr("MLB", "first_team")).toBeGreaterThan(leagueOvr("NPB", "first_team"));
     expect(levelFor(FIRST_TEAM_OVR, "KBO")).toBe("first_team");
     expect(levelFor(FIRST_TEAM_OVR, "MLB")).toBe("futures");
+    expect(leagueOvr("CPBL", "first_team")).toBeLessThan(leagueOvr("KBO", "first_team"));
+    expect(salaryFor(80, "first_team", "CPBL")).toBeLessThan(salaryFor(80, "first_team", "KBO"));
     expect(salaryFor(80, "first_team", "MLB")).toBeGreaterThan(salaryFor(80, "first_team", "NPB"));
     expect(salaryFor(80, "first_team", "NPB")).toBeGreaterThan(salaryFor(80, "first_team", "KBO"));
   });
 
   it("모든 구단과 학교의 엠블럼 파일이 있다", () => {
-    for (const team of [...PRO_TEAMS, ...JAPAN_TEAMS, ...USA_TEAMS, ...SCHOOLS]) {
+    for (const team of [...ALL_PRO_TEAMS, ...SCHOOLS]) {
       expect(existsSync(join("public/teams", `${team.code}.png`))).toBe(true);
     }
   });
@@ -151,12 +158,23 @@ describe("이적 제안", () => {
     expect(offerRate(abroad(USA_TEAMS[0].code, { ovr: 75 }, { type: "re_sign", endSeason: TRANSFER.minSeasons }))).toBeLessThan(1);
   });
 
-  it("구단 평균 OVR은 리그 수준과 구단 실력을 따른다", () => {
-    expect(teamOvr("seoul_twins")).toBe(leagueOvr("KBO", "first_team") + 5);
-    expect(teamOvr("hollywood_dodgers")).toBe(leagueOvr("MLB", "first_team") + 6);
-    const average = (league: LeagueCode) => LEAGUE_TEAMS[league].reduce((sum, team) => sum + teamOvr(team.code), 0) / 10;
-    expect(average("MLB")).toBeGreaterThan(average("NPB"));
-    expect(average("NPB")).toBeGreaterThan(average("KBO"));
+  it("구단 평균 OVR은 리그 기준값과 구단 실력을 따르고, 리그끼리 겹치지 않는다", () => {
+    expect(teamOvr("seoul_twins")).toBe(LEAGUE_RULES.KBO.teamOvr + 3);
+    expect(teamOvr("hollywood_dodgers")).toBe(LEAGUE_RULES.MLB.teamOvr + 3);
+    const range = (league: LeagueCode) => LEAGUE_TEAMS[league].map((team) => teamOvr(team.code));
+    const order: LeagueCode[] = ["CPBL", "KBO", "NPB", "MLB"];
+    for (let i = 1; i < order.length; i++) expect(Math.min(...range(order[i]))).toBeGreaterThan(Math.max(...range(order[i - 1])));
+  });
+
+  it("한국에서 서른이 넘어 퓨처스에 있으면 대만 구단이 제안하고, 대만에서 한국으로 오면 FA 계약이다", () => {
+    const veteran = star({ age: 31, level: "futures", ovr: FIRST_TEAM_OVR - 3 });
+    expect(offeredLeagues(veteran).has("CPBL")).toBe(true);
+    expect(offeredLeagues(star({ age: 26, level: "futures", ovr: FIRST_TEAM_OVR - 3 })).has("CPBL")).toBe(false);
+    const inTaiwan = withOffers(abroad(TAIWAN_TEAMS[0].code, { age: 29, ovr: 72 }), inLeague("KBO"));
+    const choice = inTaiwan.transferOffers.findIndex(inLeague("KBO"));
+    const draft = structuredClone(inTaiwan);
+    decideTransfer(draft, choice);
+    expect(draft.contracts[draft.contracts.length - 1]).toMatchObject({ type: "fa", teamCode: inTaiwan.transferOffers[choice].teamCode });
   });
 
   it("상을 받아도 OVR이 모자라면 해외 제안은 오지 않는다", () => {

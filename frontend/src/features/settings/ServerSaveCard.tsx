@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import styles from "@/components/game.module.css";
-import { googleClientId, logoutOnServer, startGoogleLogin } from "@/storage/auth";
+import { beginGoogleLogin } from "@/features/account/login";
+import { googleClientId, logoutOnServer } from "@/storage/auth";
 import { createSave } from "@/storage/saveFile";
-import { asUser, checkServer, pushCareer, serverClient, serverErrorMessage, type ServerClient } from "@/storage/remote";
+import { asUser, checkServer, describePush, pushCareer, serverClient, serverErrorMessage, type ServerClient } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
 import { forgetSession, useSession } from "@/store/session";
 
@@ -40,12 +41,8 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
   }, [client]);
 
   function handleLogin() {
-    if (!clientId) return;
-    try {
-      window.location.assign(startGoogleLogin(clientId, window.sessionStorage, window.location.origin));
-    } catch {
-      setOutcome({ ok: false, text: "이 브라우저에서는 로그인을 시작할 수 없어요. 시크릿 모드라면 일반 창에서 해 주세요." });
-    }
+    const error = beginGoogleLogin("/settings");
+    if (error) setOutcome({ ok: false, text: error });
   }
 
   async function handleLogout() {
@@ -64,15 +61,7 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
     setOutcome(null);
     const result = await pushCareer(target, createSave(createdWith, actions, game));
     setBusy(false);
-    if (!result.ok) {
-      const message = serverErrorMessage(result.error);
-      const text = result.uploaded ? `커리어와 세이브는 서버에 올렸는데, 은퇴 처리에서 막혔어요. ${message}` : message;
-      setOutcome({ ok: false, text });
-      return;
-    }
-    const { careerId, created, retired } = result.value;
-    const what = created ? `서버에 ${careerId}번 커리어를 새로 만들고 세이브를 올렸어요.` : `서버 ${careerId}번 커리어에 세이브를 올렸어요.`;
-    setOutcome({ ok: true, text: retired ? `${what} 은퇴 기록도 서버에 남아 있어요.` : what });
+    setOutcome(describePush(result));
   }
 
   return (
@@ -91,7 +80,7 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
       ) : (
         <p className={styles.hint}>
           {clientId
-            ? "구글로 로그인하면 이 계정으로 커리어를 서버에 올려요."
+            ? "구글로 로그인하면 지금 커리어를 그 계정에 올려요."
             : "구글 클라이언트 ID(NEXT_PUBLIC_GOOGLE_CLIENT_ID)가 없어서 로그인 버튼을 쓸 수 없어요."}
           {target.userId !== null && ` 지금은 개발용 사용자 ${target.userId}번으로 보내요.`}
         </p>

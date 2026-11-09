@@ -10,7 +10,10 @@ import { PLAYER_TYPES, validateCreationInput, type CreationInput } from "@/engin
 import { specOfInput } from "@/lib/character/avatar";
 import { randomAppearance } from "@/lib/character/random";
 import { newSeed } from "@/lib/seed";
+import { loginAvailable } from "@/features/account/login";
 import { useGame } from "@/store/GameProvider";
+import { markPendingUpload } from "@/store/pendingUpload";
+import { useSession } from "@/store/session";
 import { AvatarPreview } from "./AvatarPreview";
 import { BasicInfoStep } from "./BasicInfoStep";
 import { ConfirmStep } from "./ConfirmStep";
@@ -33,6 +36,7 @@ function useReducedMotion(): boolean {
 
 export function CreateScreen() {
   const { store, dispatch } = useGame();
+  const session = useSession();
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [side, setSide] = useState<"right" | "left">("right");
@@ -72,6 +76,8 @@ export function CreateScreen() {
     setStarting(true);
     // 시드는 커리어를 만들 때 한 번만 뽑는다. 이후 결과는 전부 이 시드와 선택 기록으로 정해진다
     dispatch({ type: "create", seed: newSeed() });
+    // 이미 로그인했으면 새 커리어를 바로 계정에 올린다 (머리글의 PendingUpload가 처리)
+    if (session && loginAvailable()) markPendingUpload();
     router.push("/play");
   }
 

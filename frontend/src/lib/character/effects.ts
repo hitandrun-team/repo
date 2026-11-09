@@ -2,7 +2,7 @@
 
 export type EffectSheet = {
   id: string;
-  // pixelfx의 효과 이름
+  // pixelfx의 효과 이름. local:로 시작하면 우리가 만든 효과(art/fx/이름.mjs)다
   source: string;
   src: string;
   frameWidth: number;
@@ -35,4 +35,16 @@ export const FIREWORKS: EffectSheet = {
   fps: 12,
 };
 
-export const EFFECT_SHEETS = [HIT_SPARK, FIREWORKS];
+// 머리글 "히트앤런" 옆에서 되풀이되는 작은 홈런 효과
+export const LOGO_HOMERUN: EffectSheet = {
+  id: "logo-homerun",
+  source: "local:logo-homerun",
+  src: "/fx/logo-homerun.png",
+  frameWidth: 64,
+  frameHeight: 32,
+  frames: 33,
+  columns: 11,
+  fps: 15,
+};
+
+export const EFFECT_SHEETS = [HIT_SPARK, FIREWORKS, LOGO_HOMERUN];

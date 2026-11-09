@@ -380,3 +380,29 @@ export function breathing(pose: Pose, time: number): Pose {
     farElbow: down(pose.farElbow),
   };
 }
+
+// MVP 축하: 한 손으로 트로피를 머리 옆 위로 든다 (그림 위쪽은 머리가 차지해서 옆으로 든다).
+// 두 자세를 번갈아 보여 주면 트로피를 흔들어 올린다
+const TROPHY_LOW: Pose = {
+  head: [58, 53],
+  chest: [56, 78],
+  hip: [55, 103],
+  leadKnee: [64, 124],
+  leadFoot: [67, 146],
+  leadDir: 1,
+  leadTilt: 0,
+  leadInFront: 0,
+  backKnee: [47, 124],
+  backFoot: [43, 146],
+  backDir: 1,
+  backTilt: 0,
+  nearElbow: [74, 96],
+  nearHand: [70, 112],
+  farElbow: [24, 62],
+  farHand: [18, 42],
+  farInFront: 0,
+  batAngle: -90,
+  ballFlight: 0,
+};
+
+export const TROPHY_POSES: readonly Pose[] = [TROPHY_LOW, { ...TROPHY_LOW, head: [58, 52], farElbow: [23, 56], farHand: [17, 35] }];
