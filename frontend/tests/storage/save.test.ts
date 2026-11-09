@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGame, step, type Action, type GameLogEntry, type GameState } from "@/engine";
+import { createCareer, createGame, step, type Action, type GameLogEntry, type GameState } from "@/engine";
 import { INITIAL_STORE, gameReducer } from "@/store/gameReducer";
 import { SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
 import { USA_TEAMS } from "@/content/teams";
@@ -289,6 +289,51 @@ describe("옛 세이브 (형식 v8)", () => {
     expect(result.save.createdWith.school).toBe("duksu_hs");
     expect(result.save.state.player.school).toBe("duksu_hs");
     expect(result.save.state.teamCode).toBe("ontario_bluejays");
+  });
+});
+
+describe("고3 시즌 세이브 (형식 v10)", () => {
+  // 드래프트까지 마친 고3 세이브
+  function schoolSave(): SaveFile {
+    const actions: Action[] = [];
+    let state = createCareer("save-school", BATTER);
+    while (state.phase !== "wrap_up") {
+      const action = nextAction(state);
+      actions.push(action);
+      state = step(state, action);
+    }
+    return createSave(BATTER, actions, state);
+  }
+
+  it("고3 시즌의 대회 기록과 드래프트 결과를 저장한 그대로 불러온다", () => {
+    const save = schoolSave();
+    const result = parseSave(JSON.stringify(save));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.state).toEqual(save.state);
+    expect(result.save.state.highSchool?.tournaments).toHaveLength(4);
+  });
+
+  it("v9 세이브는 고교 기록 없이 이어 간다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 9;
+    delete raw.state.highSchool;
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.state.highSchool).toBeNull();
+  });
+
+  it("없는 대회, 프로가 아닌 지명 구단, 범위를 벗어난 대회 기록을 막는다", () => {
+    const edited = (edit: (raw: any) => void) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+      const raw = JSON.parse(JSON.stringify(schoolSave()));
+      edit(raw);
+      return parseSave(JSON.stringify(raw)).ok;
+    };
+    expect(edited(() => undefined)).toBe(true);
+    expect(edited((raw) => (raw.state.highSchool.tournaments[0].code = "world_cup"))).toBe(false);
+    expect(edited((raw) => (raw.state.highSchool.draft.teamCode = "tokyo_giants"))).toBe(false);
+    expect(edited((raw) => (raw.state.highSchool.tournaments[0].wins = 9))).toBe(false);
+    expect(edited((raw) => (raw.state.highSchool.tournaments[0].awards = ["mvp_batter"]))).toBe(false);
   });
 });
 

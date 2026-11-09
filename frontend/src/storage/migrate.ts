@@ -4,7 +4,7 @@ import { DEFAULT_BATTER_GEAR, DEFAULT_GEAR, DEFAULT_LOOK, DEFAULT_PITCHER_GEAR }
 import { PRO_TEAMS } from "@/content/teams";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -217,6 +217,14 @@ function migrateV8(raw: SaveV8): unknown {
   };
 }
 
+type SaveV9 = { state?: object };
+
+// v10에서 고3 시즌이 생겼다. 이미 프로에서 뛰고 있는 커리어는 고교 기록 없이 이어 간다
+function migrateV9(raw: SaveV9): unknown {
+  if (!raw.state) return raw;
+  return { ...raw, saveVersion: 10, state: { ...raw.state, highSchool: null } };
+}
+
 export function migrateSave(raw: unknown): MigrateResult {
   const version = (raw as { saveVersion?: unknown } | null)?.saveVersion;
   if (typeof version !== "number") {
@@ -232,5 +240,6 @@ export function migrateSave(raw: unknown): MigrateResult {
   const v6 = version <= 5 ? migrateV5(v5 as SaveV5) : v5;
   const v7 = version <= 6 ? migrateV6(v6 as SaveV6) : v6;
   const v8 = version <= 7 ? migrateV7(v7 as SaveV7) : v7;
-  return { ok: true, value: version <= 8 ? migrateV8(v8 as SaveV8) : v8 };
+  const v9 = version <= 8 ? migrateV8(v8 as SaveV8) : v8;
+  return { ok: true, value: version <= 9 ? migrateV9(v9 as SaveV9) : v9 };
 }

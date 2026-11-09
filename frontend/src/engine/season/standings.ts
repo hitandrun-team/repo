@@ -1,5 +1,5 @@
-import { LEAGUE_TEAMS, PRO_TEAMS, conferenceOf, type LeagueCode } from "@/content/teams";
-import { POSTSEASON, STANDINGS } from "@/content/tuning";
+import { LEAGUE_TEAMS, PRO_TEAMS, conferenceOf, leagueOf, ratingOf, type LeagueCode } from "@/content/teams";
+import { POSTSEASON, STANDINGS, leagueOvr } from "@/content/tuning";
 import type { RankStatus, Standing, TeamRecord } from "../model/types";
 import type { Level } from "../model/values";
 import { GAMES_PER_HALF } from "../model/rules";
@@ -17,6 +17,11 @@ export function newStandings(rng: Rng, league: LeagueCode): Standing[] {
     losses: 0,
     strength: Math.round((rating + intBetween(rng, -max, max) / 100) * 100) / 100,
   }));
+}
+
+// 화면에 보여 주는 구단 평균 OVR. 리그 1군 평균에 구단 실력을 더한다
+export function teamOvr(teamCode: string): number {
+  return leagueOvr(leagueOf(teamCode), "first_team") + Math.round(ratingOf(teamCode) * STANDINGS.ovrPerRating);
 }
 
 // 오늘 상대와의 전력 차이. 이 선수의 구단 경기 결과에 쓴다

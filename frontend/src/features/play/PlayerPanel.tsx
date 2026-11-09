@@ -9,6 +9,7 @@ import {
   STATUS_LABELS,
   THROWING_HAND_LABELS,
 } from "@/content/labels";
+import { SCHOOL_PHASE_LABELS } from "@/content/highSchool";
 import { findInjuryName } from "@/content/injuries";
 import {
   FATIGUE_PENALTY_FROM,
@@ -17,6 +18,7 @@ import {
   currentContract,
   focusAttributes,
   getAttribute,
+  isHighSchool,
   trainingOutlook,
   type Attribute,
   type GameState,
@@ -75,6 +77,7 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
   const previous = changeFrom as Record<Attribute, number> | null;
   const avatar = useMemo(() => specOfPlayer(player), [player]);
   const focus = focusAttributes(player);
+  const school = isHighSchool(game);
 
   return (
     <section className={styles.card}>
@@ -82,20 +85,27 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
         <PlayerAvatar spec={avatar} crop={BUST_CROP} className={styles.bust} />
         <div className={styles.identity}>
           <p className={styles.overline}>
-            {game.year}년 · {game.seasonNo}년 차 · {PHASE_LABELS[game.phase]}
+            {school ? `${game.year}년 · 고3 · ${SCHOOL_PHASE_LABELS[game.phase]}` : `${game.year}년 · ${game.seasonNo}년 차 · ${PHASE_LABELS[game.phase]}`}
           </p>
           <h2 className={styles.playerName}>{player.name}</h2>
           <p className={styles.meta}>
             {POSITION_LABELS[player.position]} · {ARCHETYPE_LABELS[player.archetype]} ·{" "}
             {THROWING_HAND_LABELS[player.throws]}
-            {BATTING_HAND_LABELS[player.bats]} · <TeamName code={player.school} /> 출신
+            {BATTING_HAND_LABELS[player.bats]}
+            {!school && (
+              <>
+                {" "}
+                · <TeamName code={player.school} /> 출신
+              </>
+            )}
           </p>
           <p className={styles.meta}>
-            <TeamName code={game.teamCode} withLeague /> · 만 {game.age}세 · 연봉 {formatSalary(currentContract(game).salary)}
+            <TeamName code={game.teamCode} withLeague /> · 만 {game.age}세
+            {!school && <> · 연봉 {formatSalary(currentContract(game).salary)}</>}
           </p>
           <div className={styles.badges}>
-            <span className={game.level === "first_team" ? styles.badgeFirst : styles.badgeFutures}>
-              {LEVEL_LABELS[game.level]}
+            <span className={game.level === "first_team" && !school ? styles.badgeFirst : styles.badgeFutures}>
+              {school ? "고교 3학년" : LEVEL_LABELS[game.level]}
             </span>
             {postseasonConfirmed && <span className={styles.badgeSpecial}>가을야구</span>}
             {game.injury && (

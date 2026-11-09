@@ -13,7 +13,7 @@ import {
   THROWING_HAND_LABELS,
 } from "@/content/labels";
 import { ECONOMY } from "@/content/tuning";
-import { currentContract, type GameState } from "@/engine";
+import { currentContract, isHighSchool, type GameState } from "@/engine";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary } from "@/lib/stats";
 import tabs from "./tabs.module.css";
@@ -22,7 +22,8 @@ import tabs from "./tabs.module.css";
 export function PlayerTab({ game }: { game: GameState }) {
   const { player } = game;
   const avatar = useMemo(() => specOfPlayer(player), [player]);
-  const contract = currentContract(game);
+  // 고교 시절에는 아직 계약이 없다
+  const contract = isHighSchool(game) ? null : currentContract(game);
 
   return (
     <>
@@ -32,7 +33,7 @@ export function PlayerTab({ game }: { game: GameState }) {
           <div className={`${styles.identity} ${tabs.playerInfo}`}>
             <h2 className={styles.playerName}>{player.name}</h2>
             <p className={styles.meta}>
-              {POSITION_LABELS[player.position]} · {ARCHETYPE_LABELS[player.archetype]} · {LEVEL_LABELS[game.level]}
+              {POSITION_LABELS[player.position]} · {ARCHETYPE_LABELS[player.archetype]} · {contract ? LEVEL_LABELS[game.level] : "고교 3학년"}
             </p>
             <p className={styles.meta}>
               <TeamName code={game.teamCode} withLeague />
@@ -73,14 +74,18 @@ export function PlayerTab({ game }: { game: GameState }) {
               <TeamName code={player.school} />
             </dd>
           </div>
-          <div>
-            <dt>연봉</dt>
-            <dd>{formatSalary(contract.salary)}</dd>
-          </div>
-          <div>
-            <dt>계약</dt>
-            <dd>{ECONOMY.startYear + contract.endSeason - 1}년까지</dd>
-          </div>
+          {contract && (
+            <>
+              <div>
+                <dt>연봉</dt>
+                <dd>{formatSalary(contract.salary)}</dd>
+              </div>
+              <div>
+                <dt>계약</dt>
+                <dd>{ECONOMY.startYear + contract.endSeason - 1}년까지</dd>
+              </div>
+            </>
+          )}
           <div>
             <dt>보유 자금</dt>
             <dd>{formatSalary(game.money)}</dd>

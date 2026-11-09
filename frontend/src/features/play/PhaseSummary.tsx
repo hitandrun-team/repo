@@ -1,15 +1,41 @@
+import { DraftLine, TournamentResults } from "@/components/SchoolRecords";
 import { StatCards } from "@/components/StatCards";
 import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
-import { rankStatus, type GameState } from "@/engine";
+import { isHighSchool, rankStatus, type GameState } from "@/engine";
 import { postseasonLabel } from "@/lib/postseason";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
 
 type Props = { game: GameState; onOpenSummary: () => void };
 
+// 고3 시즌: 여름 훈련에는 봄 대회, 드래프트 단계에는 대회 전체와 지명 결과
+function SchoolSummary({ game, onOpenSummary }: Props) {
+  const record = game.highSchool;
+  if (!record || record.tournaments.length === 0) return null;
+  const draft = game.phase === "wrap_up" ? record.draft : null;
+
+  return (
+    <section className={styles.card}>
+      <h2 className={styles.sectionTitle}>{draft ? "고3 시즌 결산" : "봄 대회 결과"}</h2>
+      <TournamentResults records={record.tournaments} playerType={game.player.playerType} />
+      {draft && (
+        <>
+          <DraftLine pick={draft} />
+          <div className={styles.actions}>
+            <button type="button" onClick={onOpenSummary}>
+              드래프트 결과 다시 보기
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 // 방금 끝난 구간의 결과. 올스타 브레이크에는 전반기, 결산에는 시즌 전체를 보여 준다
 export function PhaseSummary({ game, onOpenSummary }: Props) {
   const isBatter = game.player.playerType === "batter";
+  if (isHighSchool(game)) return <SchoolSummary game={game} onOpenSummary={onOpenSummary} />;
 
   if (game.phase === "allstar") {
     const { team, batting, pitching, gamesMissed, standings } = game.season;

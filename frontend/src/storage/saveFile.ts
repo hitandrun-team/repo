@@ -5,8 +5,9 @@
 import { z } from "zod";
 import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
 import { findEvent } from "@/content/events";
+import { TOURNAMENTS, TOURNAMENT_ROUNDS, findSchoolAward, findTournament } from "@/content/highSchool";
 import { PRO_TEAMS, findTeam } from "@/content/teams";
-import { ATTRIBUTE, TRANSFER } from "@/content/tuning";
+import { ATTRIBUTE, DRAFT, TRANSFER } from "@/content/tuning";
 import {
   BATTER_ARCHETYPES,
   BATTER_ATTRIBUTES,
@@ -231,6 +232,33 @@ const player = z.discriminatedUnion("playerType", [
   }),
 ]);
 
+// 고3 시즌 기록. 대회 경기 수는 대회마다 5경기를 넘지 않는다
+const tournamentRecord = z.object({
+  code: code.refine((value) => findTournament(value) !== undefined),
+  wins: z.int().min(0).max(TOURNAMENT_ROUNDS.length),
+  opponents: z.array(code.refine((value) => findTeam(value)?.league === "HIGH_SCHOOL")).max(TOURNAMENT_ROUNDS.length),
+  batting: battingLine.optional(),
+  pitching: pitchingLine.optional(),
+  awards: z.array(code.refine((value) => findSchoolAward(value) !== undefined)).max(10),
+});
+
+const draftPick = z.object({
+  round: z.int().min(1).max(DRAFT.rounds),
+  pick: z.int().min(1).max(PRO_TEAMS.length),
+  overall: z.int().min(1).max(DRAFT.rounds * PRO_TEAMS.length),
+  teamCode: code.refine((value) => PRO_TEAMS.some((team) => team.code === value)),
+  rank: z.int().min(1).max(PRO_TEAMS.length),
+  bonus: amount,
+});
+
+const highSchool = z
+  .object({
+    school: code.refine((value) => findTeam(value)?.league === "HIGH_SCHOOL"),
+    tournaments: z.array(tournamentRecord).max(TOURNAMENTS.length),
+    draft: draftPick.nullable(),
+  })
+  .nullable();
+
 const gameState: z.ZodType<GameState> = z.object({
   formatVersion: z.literal(1),
   engineVersion: z.string().max(20),
@@ -266,7 +294,7 @@ const gameState: z.ZodType<GameState> = z.object({
         salary: amount,
       }),
     )
-    .min(1)
+    // 고교 시절에는 아직 계약이 없다
     .max(200),
   trainingsLeft: count,
   specialTrainingsLeft: count,
@@ -282,6 +310,7 @@ const gameState: z.ZodType<GameState> = z.object({
     .nullable(),
   season: seasonProgress,
   history: z.array(seasonRecord).max(100),
+  highSchool,
 });
 
 const creationInput: z.ZodType<CreationInput> = z.object({

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { EmptyCareer } from "@/components/EmptyCareer";
+import { isHighSchool } from "@/engine";
 import { useGame } from "@/store/GameProvider";
 import { BottomTabs, type PlayTab } from "./BottomTabs";
+import { DraftModal } from "./DraftModal";
 import { ItemShop } from "./ItemShop";
 import { LevelChangeModal } from "./LevelChangeModal";
 import { MvpCelebration } from "./MvpCelebration";
@@ -14,6 +16,7 @@ import { PlaybackModal } from "./PlaybackModal";
 import { PlayerPanel } from "./PlayerPanel";
 import { PlayerTab } from "./PlayerTab";
 import { RecordsTab } from "./RecordsTab";
+import { SchoolPlayback } from "./SchoolPlayback";
 import { SeasonSummaryModal } from "./SeasonSummaryModal";
 import { SeasonTab } from "./SeasonTab";
 import { TransferOffers } from "./TransferOffers";
@@ -43,7 +46,7 @@ export function PlayScreen() {
         <>
           <PhaseTimeline game={game} />
           <PhaseSummary game={game} onOpenSummary={() => dispatch({ type: "summary_open" })} />
-          {(game.phase === "preseason" || game.phase === "allstar") && game.careerStatus === "active" && (
+          {(game.phase === "preseason" || game.phase === "allstar") && game.careerStatus === "active" && !isHighSchool(game) && (
             <ItemShop game={game} onBuy={(item) => dispatch({ type: "act", action: { type: "buy_item", item } })} />
           )}
           <PlayerPanel game={game} changeFrom={store.changeFrom} plan={plan} onPlanChange={setPlan} />
@@ -64,7 +67,10 @@ export function PlayScreen() {
       {tab === "player" && <PlayerTab game={game} />}
       {tab === "records" && <RecordsTab game={game} />}
       <BottomTabs current={tab} onSelect={setTab} />
-      {store.playback && (
+      {store.playback && isHighSchool(store.playback.before) && (
+        <SchoolPlayback game={game} playback={store.playback} onClose={() => dispatch({ type: "playback_end" })} />
+      )}
+      {store.playback && !isHighSchool(store.playback.before) && (
         <PlaybackModal
           game={game}
           playback={store.playback}
@@ -73,7 +79,10 @@ export function PlayScreen() {
         />
       )}
       {store.celebration && <MvpCelebration game={game} onClose={() => dispatch({ type: "celebration_close" })} />}
-      {store.seasonSummary && <SeasonSummaryModal game={game} onClose={() => dispatch({ type: "summary_close" })} />}
+      {store.seasonSummary && isHighSchool(game) && <DraftModal game={game} onClose={() => dispatch({ type: "summary_close" })} />}
+      {store.seasonSummary && !isHighSchool(game) && (
+        <SeasonSummaryModal game={game} onClose={() => dispatch({ type: "summary_close" })} />
+      )}
       {store.levelChange && <LevelChangeModal level={store.levelChange} onClose={() => dispatch({ type: "level_change_close" })} />}
       {/* 제안은 시즌 결산을 닫은 뒤에 뜬다 */}
       {game.pendingDecision === "transfer" && !store.playback && !store.seasonSummary && !store.celebration && (

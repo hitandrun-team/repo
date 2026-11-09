@@ -12,6 +12,7 @@ import { postseasonLabel } from "@/lib/postseason";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
 import { PostseasonBracket } from "./PostseasonBracket";
 import { StandingsTable } from "./StandingsTable";
+import { TitleRaces } from "./TitleRaces";
 import modal from "./modal.module.css";
 
 const RANK_CLASSES = { accent: modal.rankAccent, special: modal.rankSpecial };
@@ -88,6 +89,8 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
             </ul>
           </>
         )}
+
+        <TitleRaces game={game} record={record} />
 
         <p className={modal.money}>
           <span>연봉 {formatSalary(record.salary)}</span>

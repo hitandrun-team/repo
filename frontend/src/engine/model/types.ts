@@ -225,15 +225,34 @@ export type GameLogEntry = SplitGame & {
   missed: boolean;
   // 이 경기에서 다쳤다면 그 부상
   injury: InjuryRecord | null;
-  // 이 경기가 끝난 뒤의 팀 순위
-  rank: RankStatus;
+  // 이 경기가 끝난 뒤의 팀 순위. 고교 대회 경기에는 없다
+  rank?: RankStatus;
   // 포스트시즌이면 이 경기가 끝난 뒤의 시리즈 상황
   series?: SeriesProgress;
+  // 고교 대회 경기면 어느 대회의 몇 라운드(0 = 32강)에서 누구와 붙었는지
+  tournament?: { code: string; round: number; opponent: string };
 };
 
 type SplitGame = { batting?: BattingLine; pitching?: PitchingLine };
 
 export type PendingDecision = "retirement" | "transfer" | null;
+
+// 고교 대회 하나의 결과. wins는 이긴 경기 수(5면 우승), opponents는 만난 학교를 순서대로 적는다.
+// 우승하지 못했으면 마지막 학교에 졌다
+export type TournamentRecord = {
+  code: string;
+  wins: number;
+  opponents: string[];
+  batting?: BattingLine;
+  pitching?: PitchingLine;
+  awards: string[];
+};
+
+// 신인 드래프트 결과. rank는 뽑은 구단의 그해 순위다 (하위 팀부터 뽑는다)
+export type DraftPick = { round: number; pick: number; overall: number; teamCode: string; rank: number; bonus: number };
+
+// 고3 시즌 기록. 이 기능이 생기기 전에 만든 커리어에는 없다 (null)
+export type HighSchoolRecord = { school: string; tournaments: TournamentRecord[]; draft: DraftPick | null };
 
 // 시즌 결산에 온 이적 제안. years는 계약 기간, rank는 그 구단의 지난 시즌 순위다 (옛 세이브에는 없다)
 export type TransferOffer = { teamCode: string; years: number; salary: number; rank?: number };
@@ -275,6 +294,8 @@ export type GameState = {
 
   season: SeasonProgress;
   history: SeasonRecord[];
+  // 고3 시즌. seasonNo가 0인 동안이 고교 시절이고, 드래프트 뒤 1시즌부터 프로다
+  highSchool: HighSchoolRecord | null;
 };
 
 export type TrainingTarget = BatterAttribute | PitcherAttribute;

@@ -220,6 +220,103 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 신인 드래프트 결과 카드. 돌며 들어온다 */
+.draftCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px;
+  border: 2px solid var(--sub);
+  border-radius: 14px;
+  background: var(--sub-soft);
+  text-align: center;
+  animation: draft-in 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.draftCard strong {
+  font-size: 20px;
+  color: var(--sub-strong);
+}
+
+.draftCard > span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.draftEmblem {
+  image-rendering: pixelated;
+}
+
+.draftTags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+@keyframes draft-in {
+  from {
+    opacity: 0;
+    transform: perspective(800px) rotateY(-90deg) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draftCard {
+    animation: none;
+  }
+}
+
+/* 타이틀 경쟁: 이름 · 나 vs 경쟁자 · 결과 */
+.races {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.races li {
+  display: grid;
+  grid-template-columns: minmax(84px, auto) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--surface-muted);
+  font-size: 13px;
+}
+
+.races span {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.races em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.races li.raceWon {
+  background: var(--sub-soft);
+  color: var(--sub-strong);
+}
+
+.races li.raceWon em {
+  color: var(--sub-strong);
+  font-weight: 700;
+}
+
+.note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 .money {
   display: flex;
   flex-wrap: wrap;
@@ -309,7 +406,8 @@
 }
 
 .resultGood,
-.resultBad {
+.resultBad,
+.resultNeutral {
   border-radius: 999px;
   padding: 2px 10px;
   font-size: 13px;
@@ -324,6 +422,11 @@
 .resultBad {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.resultNeutral {
+  background: var(--surface-muted);
+  color: var(--text-muted);
 }
 
 /* 이적 제안 목록 */

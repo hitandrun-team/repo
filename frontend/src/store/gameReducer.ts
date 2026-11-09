@@ -7,7 +7,8 @@ import {
   EngineError,
   PITCHER_ARCHETYPES,
   PITCHER_POSITIONS,
-  createGame,
+  createCareer,
+  isHighSchool,
   replay,
   step,
   stepWithLog,
@@ -146,7 +147,9 @@ export function celebratesMvp(game: GameState | null): boolean {
   return leagueOf(record.teamCode) === "MLB" && record.awards.some((code) => code.startsWith("mvp_"));
 }
 
+// 고교에서 프로로 넘어갈 때는 드래프트 팝업이 소속을 알려 주므로 따로 띄우지 않는다
 function levelChangeOf(before: GameState, after: GameState): Level | null {
+  if (isHighSchool(before)) return null;
   return after.seasonNo !== before.seasonNo && after.level !== before.level ? after.level : null;
 }
 
@@ -200,7 +203,7 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
         return {
           ...state,
           createdWith: state.input,
-          game: createGame(event.seed, state.input),
+          game: createCareer(event.seed, state.input),
           changeFrom: null,
           playback: null,
           seasonSummary: false,
@@ -267,7 +270,7 @@ export function gameReducer(state: GameStore, event: GameEvent): GameStore {
         if (!state.game || !state.createdWith) return state;
         // 만든 뒤 엔진이 바뀐 세이브는 공식이 달라서 다시 계산해도 같은 값이 나오지 않는다
         if (state.game.engineVersion !== ENGINE_VERSION) return { ...state, replayCheck: "other_engine" };
-        const replayed = replay(state.game.seed, state.createdWith, state.actions);
+        const replayed = replay(state.game.seed, state.createdWith, state.actions, state.game.highSchool !== null);
         return { ...state, replayCheck: deepEqual(replayed, state.game) ? "same" : "different" };
       }
       case "reset":

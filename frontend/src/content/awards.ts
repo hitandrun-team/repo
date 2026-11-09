@@ -1,4 +1,5 @@
-// 수상 목록. 리그에 다른 선수 기록이 없어서 "기준을 넘으면 받는 상"으로 만들었다.
+// 수상 목록. 리그에 다른 선수 기록이 없어서, 타이틀은 "그 시즌 1위 경쟁자"의 기록을 뽑아 내 기록과 비교한다 (race).
+// MVP·신인왕·포스트시즌 MVP·퓨처스 상은 기준을 넘으면 받는다.
 // 종류, 기준, 상금은 임시다 (GAME_RULES 8 TBD). 코드 없이 항목을 추가할 수 있다.
 
 import type { Effect } from "@/engine/model/types";
@@ -24,6 +25,10 @@ export type AwardStat =
 
 export type AwardCondition = { stat: AwardStat; min?: number; max?: number };
 
+// 타이틀 경쟁. 시즌마다 1위 경쟁자의 기록을 leader ± spread 언저리에서 뽑는다 (평균자책점은 낮을수록 좋다).
+// 경쟁자 기록도 리그 배율(AWARD_LEAGUE_SCALE)을 따른다
+export type AwardRaceRule = { stat: AwardStat; leader: number; spread: number };
+
 export type AwardContent = {
   code: string;
   name: string;
@@ -33,8 +38,9 @@ export type AwardContent = {
   scope?: "postseason";
   // 1군에서 뛴 첫 시즌에만 받는다
   rookie?: boolean;
-  // 여러 묶음 중 하나만 만족하면 받는다. 묶음 안의 조건은 모두 만족해야 한다
+  // 여러 묶음 중 하나만 만족하면 받는다. 묶음 안의 조건은 모두 만족해야 한다. race가 있으면 여기에는 출전 기준만 둔다
   conditions: AwardCondition[][];
+  race?: AwardRaceRule;
   effect: Effect;
 };
 
@@ -42,7 +48,7 @@ export type AwardContent = {
 const QUALIFIED_PA = 446;
 const QUALIFIED_OUTS = 432;
 
-// 기준은 훈련을 다 쓴 1군 시즌 측정값에서 상위 5~15%에 맞췄다
+// 기준과 경쟁자 기록은 훈련을 다 쓴 1군 시즌 측정값에 맞췄다
 export const AWARDS: AwardContent[] = [
   {
     code: "mvp_batter",
@@ -119,12 +125,8 @@ export const AWARDS: AwardContent[] = [
     name: "타격왕",
     level: "first_team",
     role: "batter",
-    conditions: [
-      [
-        { stat: "avg", min: 0.375 },
-        { stat: "pa", min: QUALIFIED_PA },
-      ],
-    ],
+    conditions: [[{ stat: "pa", min: QUALIFIED_PA }]],
+    race: { stat: "avg", leader: 0.365, spread: 0.012 },
     effect: { money: 1500, status: { popularity: 5 } },
   },
   {
@@ -132,7 +134,8 @@ export const AWARDS: AwardContent[] = [
     name: "최다안타상",
     level: "first_team",
     role: "batter",
-    conditions: [[{ stat: "hits", min: 195 }]],
+    conditions: [[]],
+    race: { stat: "hits", leader: 190, spread: 8 },
     effect: { money: 1000, status: { popularity: 3 } },
   },
   {
@@ -140,7 +143,8 @@ export const AWARDS: AwardContent[] = [
     name: "홈런왕",
     level: "first_team",
     role: "batter",
-    conditions: [[{ stat: "hr", min: 42 }]],
+    conditions: [[]],
+    race: { stat: "hr", leader: 38, spread: 4 },
     effect: { money: 1500, status: { popularity: 6 } },
   },
   {
@@ -148,7 +152,8 @@ export const AWARDS: AwardContent[] = [
     name: "타점왕",
     level: "first_team",
     role: "batter",
-    conditions: [[{ stat: "rbi", min: 115 }]],
+    conditions: [[]],
+    race: { stat: "rbi", leader: 110, spread: 8 },
     effect: { money: 1500, status: { popularity: 5 } },
   },
   {
@@ -156,7 +161,8 @@ export const AWARDS: AwardContent[] = [
     name: "도루왕",
     level: "first_team",
     role: "batter",
-    conditions: [[{ stat: "sb", min: 52 }]],
+    conditions: [[]],
+    race: { stat: "sb", leader: 47, spread: 6 },
     effect: { money: 1000, status: { popularity: 4 } },
   },
   {
@@ -164,12 +170,8 @@ export const AWARDS: AwardContent[] = [
     name: "평균자책점상",
     level: "first_team",
     role: "pitcher",
-    conditions: [
-      [
-        { stat: "era", max: 2.1 },
-        { stat: "outs", min: QUALIFIED_OUTS },
-      ],
-    ],
+    conditions: [[{ stat: "outs", min: QUALIFIED_OUTS }]],
+    race: { stat: "era", leader: 2.25, spread: 0.2 },
     effect: { money: 1500, status: { popularity: 5 } },
   },
   {
@@ -177,7 +179,8 @@ export const AWARDS: AwardContent[] = [
     name: "다승왕",
     level: "first_team",
     role: "pitcher",
-    conditions: [[{ stat: "wins", min: 23 }]],
+    conditions: [[]],
+    race: { stat: "wins", leader: 22, spread: 1.5 },
     effect: { money: 1500, status: { popularity: 5 } },
   },
   {
@@ -185,7 +188,8 @@ export const AWARDS: AwardContent[] = [
     name: "탈삼진왕",
     level: "first_team",
     role: "pitcher",
-    conditions: [[{ stat: "so", min: 220 }]],
+    conditions: [[]],
+    race: { stat: "so", leader: 215, spread: 12 },
     effect: { money: 1000, status: { popularity: 4 } },
   },
   {
@@ -193,7 +197,8 @@ export const AWARDS: AwardContent[] = [
     name: "세이브왕",
     level: "first_team",
     role: "pitcher",
-    conditions: [[{ stat: "saves", min: 23 }]],
+    conditions: [[]],
+    race: { stat: "saves", leader: 21, spread: 3 },
     effect: { money: 1500, status: { popularity: 5 } },
   },
   {
@@ -201,7 +206,8 @@ export const AWARDS: AwardContent[] = [
     name: "홀드왕",
     level: "first_team",
     role: "pitcher",
-    conditions: [[{ stat: "holds", min: 12 }]],
+    conditions: [[]],
+    race: { stat: "holds", leader: 11, spread: 2 },
     effect: { money: 1000, status: { popularity: 3 } },
   },
   {
@@ -209,16 +215,8 @@ export const AWARDS: AwardContent[] = [
     name: "베스트 나인",
     level: "first_team",
     role: "batter",
-    conditions: [
-      [
-        { stat: "ops", min: 1.1 },
-        { stat: "pa", min: QUALIFIED_PA },
-      ],
-      [
-        { stat: "avg", min: 0.36 },
-        { stat: "pa", min: QUALIFIED_PA },
-      ],
-    ],
+    conditions: [[{ stat: "pa", min: QUALIFIED_PA }]],
+    race: { stat: "ops", leader: 1.03, spread: 0.05 },
     effect: { money: 1000, status: { popularity: 4 } },
   },
   {
@@ -226,16 +224,8 @@ export const AWARDS: AwardContent[] = [
     name: "베스트 나인",
     level: "first_team",
     role: "pitcher",
-    conditions: [
-      [
-        { stat: "era", max: 2.3 },
-        { stat: "outs", min: QUALIFIED_OUTS },
-      ],
-      [
-        { stat: "saves", min: 20 },
-        { stat: "era", max: 2.5 },
-      ],
-    ],
+    conditions: [[{ stat: "outs", min: QUALIFIED_OUTS }], [{ stat: "saves", min: 20 }]],
+    race: { stat: "era", leader: 2.35, spread: 0.2 },
     effect: { money: 1000, status: { popularity: 4 } },
   },
   {

@@ -23,7 +23,9 @@ export function BasicInfoStep({ input, onChange }: Props) {
 
   return (
     <>
-      <p className={styles.hint}>만 {START_AGE}세 고졸 신인으로 시작해요. 잠재력은 무작위로 정해져요.</p>
+      <p className={styles.hint}>
+        고3 시즌의 전국 대회를 치르고, 신인 드래프트에서 뽑힌 구단으로 만 {START_AGE}세에 프로에 들어가요. 잠재력은 무작위로 정해져요.
+      </p>
 
       <label className={styles.field}>
         <span>이름</span>

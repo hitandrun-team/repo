@@ -1,21 +1,25 @@
 import styles from "@/components/game.module.css";
+import { SCHOOL_PHASE_LABELS } from "@/content/highSchool";
 import { PHASE_LABELS } from "@/content/labels";
-import { PHASES, type GameState, type Phase } from "@/engine";
+import { PHASES, isHighSchool, type GameState, type Phase } from "@/engine";
 
 // 후반기와 포스트시즌은 이어서 치르므로 한 칸으로 보여 준다
 const STEPS = PHASES.filter((phase) => phase !== "postseason");
 
-function labelOf(phase: Phase): string {
+function labelOf(phase: Phase, school: boolean): string {
+  // 고3 시즌은 겨울 훈련 → 봄 대회 → 여름 훈련 → 가을 대회 → 신인 드래프트
+  if (school) return SCHOOL_PHASE_LABELS[phase];
   return phase === "second_half" ? `${PHASE_LABELS.second_half}·${PHASE_LABELS.postseason}` : PHASE_LABELS[phase];
 }
 
 // 시즌 단계 가운데 지금 어디인지 보여 준다 (GAME_RULES 2.1)
 export function PhaseTimeline({ game }: { game: GameState }) {
+  const school = isHighSchool(game);
   const current = STEPS.indexOf(game.phase === "postseason" ? "second_half" : game.phase);
   const retired = game.careerStatus === "retired";
 
   return (
-    <ol className={styles.timeline} aria-label={`${game.year}년 시즌 진행`}>
+    <ol className={styles.timeline} aria-label={school ? "고3 시즌 진행" : `${game.year}년 시즌 진행`}>
       {STEPS.map((phase, index) => {
         const isCurrent = index === current && !retired;
         const isDone = index < current || retired;
@@ -25,7 +29,7 @@ export function PhaseTimeline({ game }: { game: GameState }) {
             className={isCurrent ? styles.stepCurrent : isDone ? styles.stepDone : styles.step}
             aria-current={isCurrent ? "step" : undefined}
           >
-            {labelOf(phase)}
+            {labelOf(phase, school)}
           </li>
         );
       })}

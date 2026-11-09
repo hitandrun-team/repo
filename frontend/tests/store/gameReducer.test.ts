@@ -6,6 +6,17 @@ function run(events: GameEvent[], start: GameStore = INITIAL_STORE): GameStore {
   return events.reduce(gameReducer, start);
 }
 
+// 고3 시즌과 드래프트를 자동으로 넘기고 프로 1시즌 스프링캠프에 선 상태
+function proStart(seed: string): GameStore {
+  const drafted = run([
+    { type: "edit", input: { name: "시험선수" } },
+    { type: "create", seed },
+    { type: "auto", stopAt: "wrap_up" },
+    { type: "summary_close" },
+  ]);
+  return gameReducer(drafted, { type: "act", action: { type: "advance" } });
+}
+
 describe("게임 화면 상태", () => {
   it("이름 없이 시작하면 화면에 오류 문구를 띄운다", () => {
     const state = run([{ type: "create", seed: "no-name" }]);
@@ -62,16 +73,45 @@ describe("게임 화면 상태", () => {
     expect(state.input.look).toEqual(INITIAL_STORE.input.look);
   });
 
-  it("버튼으로 진행한 커리어를 시드와 선택 기록만으로 똑같이 다시 계산한다", () => {
-    const state = run([
+  it("새 선수는 고3 시즌부터 시작하고, 봄 대회를 치르면 대회 경기가 진행 팝업에 쌓인다", () => {
+    const created = run([
       { type: "edit", input: { name: "시험선수" } },
-      { type: "create", seed: "preview" },
-      { type: "act", action: { type: "train", attribute: "contact" } },
-      { type: "auto", stopAt: "wrap_up" },
-      { type: "act", action: { type: "advance" } },
-      { type: "auto", stopAt: "wrap_up" },
-      { type: "verify" },
+      { type: "create", seed: "school" },
     ]);
+    expect(created.game?.seasonNo).toBe(0);
+    expect(created.game?.teamCode).toBe(INITIAL_STORE.input.school);
+    const played = gameReducer(created, { type: "act", action: { type: "advance" } });
+    expect(played.game?.phase).toBe("allstar");
+    expect(played.playback?.log.length).toBeGreaterThanOrEqual(2);
+    expect(played.playback?.log.every((game) => game.tournament)).toBe(true);
+  });
+
+  it("가을 대회가 끝나면 드래프트 결과 팝업이 뜨고, 프로로 넘어갈 때 승격 팝업은 따로 뜨지 않는다", () => {
+    const drafted = run([
+      { type: "edit", input: { name: "시험선수" } },
+      { type: "create", seed: "draft" },
+      { type: "auto", stopAt: "wrap_up" },
+    ]);
+    expect(drafted.game?.phase).toBe("wrap_up");
+    expect(drafted.game?.highSchool?.draft).not.toBeNull();
+    expect(drafted.seasonSummary).toBe(true);
+    const pro = gameReducer(drafted, { type: "act", action: { type: "advance" } });
+    expect(pro.game?.seasonNo).toBe(1);
+    expect(pro.game?.teamCode).toBe(drafted.game?.highSchool?.draft?.teamCode);
+    expect(pro.levelChange).toBeNull();
+  });
+
+  it("버튼으로 진행한 커리어를 시드와 선택 기록만으로 똑같이 다시 계산한다", () => {
+    const state = run(
+      [
+        { type: "act", action: { type: "train", attribute: "contact" } },
+        { type: "auto", stopAt: "wrap_up" },
+        { type: "act", action: { type: "advance" } },
+        { type: "auto", stopAt: "wrap_up" },
+        { type: "verify" },
+      ],
+      proStart("preview"),
+    );
     expect(state.game?.history).toHaveLength(2);
     expect(state.actions.length).toBeGreaterThan(5);
     expect(state.replayCheck).toBe("same");
@@ -102,10 +142,7 @@ describe("게임 화면 상태", () => {
   });
 
   it("경기를 치르면 진행 팝업에 넘길 기록이 생기고, 닫으면 사라진다", () => {
-    const created = run([
-      { type: "edit", input: { name: "시험선수" } },
-      { type: "create", seed: "playback" },
-    ]);
+    const created = proStart("playback");
     expect(created.playback).toBeNull();
 
     const trained = gameReducer(created, { type: "act", action: { type: "train", attribute: "contact" } });
@@ -124,10 +161,7 @@ describe("게임 화면 상태", () => {
 
   it("이벤트에 답해도 팝업이 이어지고, 시작 전 상태와 ▲ 기준을 유지한다", () => {
     for (let i = 0; i < 200; i++) {
-      const created = run([
-        { type: "edit", input: { name: "시험선수" } },
-        { type: "create", seed: `popup-event-${i}` },
-      ]);
+      const created = proStart(`popup-event-${i}`);
       const paused = gameReducer(created, { type: "act", action: { type: "advance" } });
       if (!paused.game?.pendingEvent) continue;
 
@@ -154,10 +188,7 @@ describe("게임 화면 상태", () => {
   });
 
   it("후반기 팝업을 닫으면 시즌 결산 팝업이 뜨고, 전반기 뒤에는 뜨지 않는다", () => {
-    let state = run([
-      { type: "edit", input: { name: "시험선수" } },
-      { type: "create", seed: "summary" },
-    ]);
+    let state = proStart("summary");
     const play = () => {
       state = gameReducer(state, { type: "act", action: { type: "advance" } });
       while (state.game?.pendingEvent) {
@@ -213,10 +244,7 @@ describe("게임 화면 상태", () => {
   });
 
   it("시즌이 바뀌며 1군으로 올라가면 알리고, 닫으면 사라진다", () => {
-    const start = run([
-      { type: "edit", input: { name: "시험선수" } },
-      { type: "create", seed: "promote" },
-    ]);
+    const start = proStart("promote");
     if (!start.game) throw new Error("게임이 없다");
     const attributes = Object.fromEntries(Object.keys(start.game.player.attributes).map((key) => [key, 75]));
     const game = {
@@ -232,10 +260,7 @@ describe("게임 화면 상태", () => {
   });
 
   it("메이저리그 MVP를 받은 시즌에는 축하 팝업이 먼저 뜨고, 닫으면 결산 팝업이 뜬다", () => {
-    const start = run([
-      { type: "edit", input: { name: "시험선수" } },
-      { type: "create", seed: "mvp" },
-    ]);
+    const start = proStart("mvp");
     if (!start.game) throw new Error("게임이 없다");
     const record = { ...(start.game.history[0] ?? {}), seasonNo: 1, teamCode: "bronx_yankees", awards: ["mvp_batter"] } as GameState["history"][number];
     const game = { ...start.game, phase: "wrap_up" as const, history: [record] };

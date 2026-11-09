@@ -1,14 +1,35 @@
+import { DraftLine, TournamentResults } from "@/components/SchoolRecords";
 import { StatCards } from "@/components/StatCards";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
 import { LEVEL_LABELS } from "@/content/labels";
-import { rankStatus, type GameState } from "@/engine";
+import { isHighSchool, rankStatus, type GameState } from "@/engine";
 import { regularBatting, regularPitching } from "@/lib/stats";
 import { PostseasonBracket } from "./PostseasonBracket";
 import { StandingsTable } from "./StandingsTable";
 
+// 고3 시즌의 시즌 탭: 지금까지 치른 대회 성적
+function SchoolSeason({ game }: { game: GameState }) {
+  const record = game.highSchool;
+  return (
+    <section className={styles.card}>
+      <h2 className={styles.sectionTitle}>고3 전국 대회</h2>
+      <p className={styles.meta}>
+        <TeamName code={game.teamCode} /> · 봄에 황금사자기·청룡기, 가을에 대통령배·봉황대기를 치러요
+      </p>
+      {record && record.tournaments.length > 0 ? (
+        <TournamentResults records={record.tournaments} playerType={game.player.playerType} />
+      ) : (
+        <p className={styles.hint}>겨울 훈련을 마치면 봄 대회가 열려요.</p>
+      )}
+      {record?.draft && <DraftLine pick={record.draft} />}
+    </section>
+  );
+}
+
 // 시즌 탭: 지금 시즌의 팀 순위와 개인 기록
 export function SeasonTab({ game }: { game: GameState }) {
+  if (isHighSchool(game)) return <SchoolSeason game={game} />;
   const { team, standings, batting, pitching } = game.season;
   const isBatter = game.player.playerType === "batter";
   const started = team.wins + team.losses > 0;

@@ -1,3 +1,4 @@
+import { HighSchoolHistory } from "@/components/SchoolRecords";
 import styles from "@/components/game.module.css";
 import type { GameState } from "@/engine";
 import { AwardHistory, ContractHistory, InjuryHistory, Totals } from "@/features/career/CareerScreen";
@@ -10,10 +11,13 @@ export function RecordsTab({ game }: { game: GameState }) {
   const { history } = game;
   if (history.length === 0) {
     return (
-      <section className={styles.card}>
-        <h2 className={styles.sectionTitle}>기록</h2>
-        <p className={styles.hint}>첫 시즌이 끝나면 기록이 쌓여요.</p>
-      </section>
+      <>
+        <section className={styles.card}>
+          <h2 className={styles.sectionTitle}>기록</h2>
+          <p className={styles.hint}>프로 첫 시즌이 끝나면 기록이 쌓여요.</p>
+        </section>
+        <HighSchoolHistory game={game} />
+      </>
     );
   }
 
@@ -68,6 +72,7 @@ export function RecordsTab({ game }: { game: GameState }) {
       <Totals game={game} />
       <ContractHistory game={game} />
       <InjuryHistory game={game} />
+      <HighSchoolHistory game={game} />
     </>
   );
 }

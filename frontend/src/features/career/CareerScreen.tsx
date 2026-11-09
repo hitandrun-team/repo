@@ -2,6 +2,7 @@
 
 import { EmptyCareer } from "@/components/EmptyCareer";
 import { NewCareerButton } from "@/components/NewCareerButton";
+import { HighSchoolHistory } from "@/components/SchoolRecords";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
 import { StatCards } from "@/components/StatCards";
 import styles from "@/components/game.module.css";
@@ -14,6 +15,8 @@ import { sumBattingLines, sumPitchingLines, type GameState } from "@/engine";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
 import { useGame } from "@/store/GameProvider";
+import { CareerCard } from "./CareerCard";
+import cardCss from "./careerCard.module.css";
 import { SeasonTable } from "./SeasonTable";
 
 export function Totals({ game }: { game: GameState }) {
@@ -172,12 +175,42 @@ export function InjuryHistory({ game }: { game: GameState }) {
   );
 }
 
+// 기록 부분. 은퇴했으면 카드 아래에서 한 박자 늦게 떠오른다
+function CareerRecords({ game }: { game: GameState }) {
+  return (
+    <>
+      {game.history.length > 0 ? (
+        <Totals game={game} />
+      ) : (
+        <p className={styles.hint}>프로 첫 시즌이 끝나면 통산 기록이 쌓여요.</p>
+      )}
+      <SeasonTable game={game} />
+      <AwardHistory game={game} />
+      {game.contracts.length > 0 && <ContractHistory game={game} />}
+      <InjuryHistory game={game} />
+      <HighSchoolHistory game={game} />
+    </>
+  );
+}
+
 export function CareerScreen() {
   const { store } = useGame();
   const { game } = store;
 
   if (!store.ready) return null;
   if (!game) return <EmptyCareer />;
+
+  if (game.careerStatus === "retired" && game.history.length > 0) {
+    return (
+      <>
+        <CareerCard game={game} />
+        <div className={cardCss.after}>
+          <RetirementSummary game={game} />
+          <CareerRecords game={game} />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -195,16 +228,7 @@ export function CareerScreen() {
         </div>
       </section>
 
-      <RetirementSummary game={game} />
-      {game.history.length > 0 ? (
-        <Totals game={game} />
-      ) : (
-        <p className={styles.hint}>첫 시즌이 끝나면 통산 기록이 쌓여요.</p>
-      )}
-      <SeasonTable game={game} />
-      <AwardHistory game={game} />
-      <ContractHistory game={game} />
-      <InjuryHistory game={game} />
+      <CareerRecords game={game} />
     </>
   );
 }

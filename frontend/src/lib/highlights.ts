@@ -93,7 +93,7 @@ export function buildHighlights(log: GameLogEntry[], before: GameState): Highlig
       }
     }
 
-    if (!inPostseason && !reachedFirst && game.rank.rank === 1 && gameNumber >= FIRST_PLACE_FROM) {
+    if (!inPostseason && !reachedFirst && game.rank?.rank === 1 && gameNumber >= FIRST_PLACE_FROM) {
       reachedFirst = true;
       add(gameNumber, "special", COMMENTARY.firstPlace);
     }
