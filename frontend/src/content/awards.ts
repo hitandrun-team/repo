@@ -293,6 +293,8 @@ export const AWARDS: AwardContent[] = [
 // 타석·이닝 같은 출전 기준과 가을야구권 조건은 그대로다. 측정값이라 SIM을 바꾸면 다시 잰다 (tests/engine/awards.test.ts)
 export const AWARD_LEAGUE_SCALE: Record<LeagueCode, Partial<Record<AwardStat, number>>> = {
   KBO: {},
+  // 대만은 한국보다 OVR 4만큼 쉬워서 기록이 오른다. OVR 75 선수를 두 리그에서 25시즌씩 돌려 잰 비율이다 (2026-11-09)
+  CPBL: { avg: 1.03, ops: 1.04, hr: 1.07, rbi: 1.04, hits: 1.03, sb: 1.01, era: 0.92, wins: 1.04, so: 1.07 },
   NPB: { avg: 0.94, ops: 0.93, hr: 0.87, rbi: 0.91, hits: 0.94, sb: 0.97, era: 1.11, wins: 0.96, so: 0.96 },
   MLB: { avg: 0.88, ops: 0.87, hr: 0.77, rbi: 0.85, hits: 0.89, sb: 0.93, era: 1.23, wins: 0.93, so: 0.91 },
 };

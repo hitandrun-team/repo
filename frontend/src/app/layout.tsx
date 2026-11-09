@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Black_Han_Sans } from "next/font/google";
 import { AppHeader } from "@/components/AppHeader";
 import { PendingUpload } from "@/features/account/PendingUpload";
 import styles from "@/components/game.module.css";
@@ -7,6 +8,10 @@ import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { GameProvider } from "@/store/GameProvider";
 import "./globals.css";
 
+// 제목 "히트앤런" 글꼴. Next.js가 빌드할 때 받아 우리 사이트 파일로 함께 내보내므로, 이용자 브라우저는 구글에 따로 요청하지 않는다.
+// 한글은 글자 묶음으로 나뉘어 있어서 쓰는 글자가 든 묶음만 받는다
+const logoFont = Black_Han_Sans({ weight: "400", subsets: ["latin"], display: "swap", variable: "--font-logo" });
+
 export const metadata: Metadata = {
   title: { default: "히트앤런", template: "%s · 히트앤런" },
   description: `고3 전국 대회와 드래프트, 만 ${START_AGE}세 데뷔부터 은퇴까지, 야구 선수 커리어 시뮬레이션`,
@@ -14,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" data-theme="light" suppressHydrationWarning>
+    <html lang="ko" data-theme="light" className={logoFont.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

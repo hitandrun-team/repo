@@ -5,9 +5,9 @@ import type { BracketSeries, GameLogEntry, GameState, SeasonRecord, Standing } f
 import type { PostseasonStage } from "../model/values";
 import { chance, type Rng } from "../rng/rng";
 import { playGame } from "./seasonSimulator";
-import { rankOf, sortStandings } from "./standings";
+import { ladderOf, rankOf, sortStandings } from "./standings";
 
-// 포스트시즌 대진. 한국·일본은 아래 순위 팀이 차례로 도전하고, 미국은 두 리그 챔피언이 월드시리즈에서 만난다.
+// 포스트시즌 대진. 한국·일본·대만은 아래 순위 팀이 차례로 도전하고, 미국은 두 리그 챔피언이 월드시리즈에서 만난다.
 // 이 선수의 구단이 끼면 경기를 하나씩 치르고, 아니면 구단 전력으로 승패만 뽑는다.
 
 // 순위표 하나에서 가을야구에 나가는 구단을 순위대로 놓는다. 동률이면 이 선수의 구단을 앞에 둔다
@@ -70,11 +70,12 @@ function runSeries(run: Stage, { stage, winsNeeded }: (typeof POSTSEASON)["world
   return seriesWinner(series);
 }
 
-// 아래 순위 팀이 윗 순위 팀에 차례로 도전한다
+// 아래 순위 팀이 윗 순위 팀에 차례로 도전한다. 대만처럼 구단이 적은 리그는 3위까지다
 function playLadder(run: Stage): string {
-  const seeds = seedsOf(run.draft, run.draft.season.standings, POSTSEASON.teams);
+  const { teams, rounds } = ladderOf(run.draft.teamCode);
+  const seeds = seedsOf(run.draft, run.draft.season.standings, teams);
   let challenger = seeds[seeds.length - 1];
-  POSTSEASON.rounds.forEach((round, index) => {
+  rounds.forEach((round, index) => {
     challenger = runSeries(run, round, seeds[seeds.length - 2 - index], challenger);
   });
   return challenger;

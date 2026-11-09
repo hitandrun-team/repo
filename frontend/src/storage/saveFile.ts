@@ -6,7 +6,7 @@ import { z } from "zod";
 import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
 import { findEvent } from "@/content/events";
 import { TOURNAMENTS, TOURNAMENT_ROUNDS, findSchoolAward, findTournament } from "@/content/highSchool";
-import { PRO_TEAMS, findTeam } from "@/content/teams";
+import { LEAGUE_TEAMS, PRO_TEAMS, findTeam, leagueOf } from "@/content/teams";
 import { ATTRIBUTE, DRAFT, TRANSFER } from "@/content/tuning";
 import {
   BATTER_ARCHETYPES,
@@ -139,6 +139,15 @@ const standing = z.object({
   strength: z.number().min(-1).max(1),
 });
 
+// 순위표: 한 리그의 구단이 한 번씩, 그 리그의 구단 수만큼. 구단을 늘리기 전 해외 리그 세이브는 10줄이라 그것도 받는다
+const standingsTable = z.array(standing).superRefine((rows, context) => {
+  const leagues = new Set(rows.map((row) => leagueOf(row.teamCode)));
+  const [league] = leagues;
+  const unique = new Set(rows.map((row) => row.teamCode)).size === rows.length;
+  const sized = league !== undefined && (rows.length === LEAGUE_TEAMS[league].length || rows.length === 10);
+  if (leagues.size !== 1 || !unique || !sized) context.addIssue({ code: "custom", message: "순위표가 리그의 구단과 맞지 않습니다." });
+});
+
 const eventRecord = z.object({ code, gameNumber: count, option: count, success: z.boolean() });
 
 const seasonCommon = {
@@ -170,7 +179,8 @@ const seasonRecord = z.object({
 const seasonProgress = z.object({
   ...seasonCommon,
   rotationSlot: count,
-  standings: z.array(standing).length(PRO_TEAMS.length),
+  // 리그마다 구단 수가 다르다 (대만 6, 한국 10, 일본 12, 미국 14)
+  standings: standingsTable,
   events: z.array(eventRecord).max(50),
 });
 

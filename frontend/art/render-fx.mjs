@@ -1,12 +1,14 @@
 // pixelfx 효과를 public/fx에 스프라이트 시트 PNG로 뽑는다. 크기와 장 수는 src/lib/character/effects.ts를 따른다.
-//   node art/render-fx.mjs ../../pixelfx
+//   node art/render-fx.mjs ../../pixelfx                 전부
+//   node art/render-fx.mjs ../../pixelfx logo-homerun    하나만
+// source가 local:이름이면 pixelfx 대신 art/fx/이름.mjs의 우리 효과를 쓴다 (pixelfx 핵심 함수를 넘겨받는다)
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { EFFECT_SHEETS } from "../src/lib/character/effects.ts";
 
-const [pixelfxRoot] = process.argv.slice(2);
+const [pixelfxRoot, only] = process.argv.slice(2);
 if (!pixelfxRoot) throw new Error("pixelfx 폴더 경로를 넘겨 주세요.");
 
 const load = (path) => import(pathToFileURL(resolve(pixelfxRoot, path)).href);
@@ -27,7 +29,10 @@ const output = resolve(import.meta.dirname, "../public/fx");
 mkdirSync(output, { recursive: true });
 
 for (const sheet of EFFECT_SHEETS) {
-  const effect = await load(`src/fx/${sheet.source}.js`);
+  if (only && sheet.id !== only) continue;
+  const effect = sheet.source.startsWith("local:")
+    ? (await import(pathToFileURL(resolve(import.meta.dirname, `fx/${sheet.source.slice(6)}.mjs`)).href)).makeEffect(core)
+    : await load(`src/fx/${sheet.source}.js`);
   const [originX, originY] = effect.meta.origin;
   const { frameWidth: w, frameHeight: h, frames, columns, fps } = sheet;
   const fx = core.createFx(effect, { x: originX, y: originY, ...OPTIONS[sheet.id] });

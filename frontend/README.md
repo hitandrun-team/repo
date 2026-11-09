@@ -77,8 +77,14 @@ node art/render-items.mjs ../../pixelfx
 
 `public/items`에 PNG가 다시 만들어집니다. 뒤에 경로를 하나 더 붙이면 모든 그림을 한 장에 모은 확인용 PNG도 만듭니다.
 
-효과(`public/fx`의 스윙 불꽃과 MVP 축하 불꽃놀이)는 같은 폴더로 다시 뽑습니다. Next.js와 함께 설치된 `sharp`가 있으면 색 수를 줄여 파일을 작게 저장합니다 (불꽃놀이 약 200KB). 크기와 장 수는 `src/lib/character/effects.ts`에 있습니다.
+효과(`public/fx`의 스윙 불꽃, MVP 축하 불꽃놀이, 머리글 제목 옆 홈런)는 같은 폴더로 다시 뽑습니다. Next.js와 함께 설치된 `sharp`가 있으면 색 수를 줄여 파일을 작게 저장합니다 (불꽃놀이 약 200KB). 크기와 장 수는 `src/lib/character/effects.ts`에 있습니다. 홈런 효과처럼 pixelfx에 없는 효과는 `art/fx/<이름>.mjs`에 pixelfx 형식으로 직접 만들고, `source`를 `local:<이름>`으로 적습니다.
 
 ```bash
 node art/render-fx.mjs ../../pixelfx
+```
+
+하나만 다시 뽑을 때는 효과 이름을 붙입니다.
+
+```bash
+node art/render-fx.mjs ../../pixelfx logo-homerun
 ```

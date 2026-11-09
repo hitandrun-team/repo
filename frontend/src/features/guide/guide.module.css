@@ -1,0 +1,175 @@
+/* 게임 가이드. 칸 모양은 홈(home.module.css)과 같이 쓰고, 여기에는 가이드에만 있는 것만 둔다 */
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0 4px;
+}
+
+.head h1 {
+  font-size: clamp(26px, 5vw, 32px);
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.toc a {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.toc a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 머리글에 가려지지 않게 목차로 이동할 때 위를 띄운다 */
+.head ~ section {
+  scroll-margin-top: 80px;
+}
+
+.steps {
+  list-style: none;
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.steps li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 40px;
+}
+
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.steps p,
+.text,
+.league p {
+  color: var(--text-muted);
+  font-size: 15px;
+  word-break: keep-all;
+}
+
+.text {
+  margin-top: 10px;
+}
+
+.league {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.league:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.league h3 {
+  font-size: 17px;
+}
+
+.league h3 span {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.teams {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 6px 12px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.tournaments {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tournaments li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.awardGroup {
+  margin-top: 14px;
+}
+
+.awardGroup h3 {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chips li {
+  border-radius: 999px;
+  padding: 3px 12px;
+  background: var(--sub-soft);
+  color: var(--sub-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.note {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.back {
+  padding: 8px 0;
+}
+
+@media (max-width: 640px) {
+  .tournaments {
+    grid-template-columns: 1fr;
+  }
+}

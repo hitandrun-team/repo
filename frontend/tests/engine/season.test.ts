@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { USA_TEAMS, conferenceOf } from "@/content/teams";
+import { LEAGUE_CODES, LEAGUE_TEAMS, TAIWAN_TEAMS, USA_TEAMS, conferenceOf } from "@/content/teams";
+import { createRng, seedToState } from "@/engine/rng/rng";
+import { simulatedStandings } from "@/engine/season/standings";
 import { POSTSEASON } from "@/content/tuning";
 import {
   GAMES_PER_HALF,
@@ -149,7 +151,7 @@ describe("미국 리그 포스트시즌", () => {
   const played = seasons.filter((season) => season.postseason);
 
   it("순위는 소속 리그 안에서 매기고, 3위까지 가을야구에 나간다", () => {
-    expect(seasons.every((season) => (season.rank ?? 9) <= 5)).toBe(true);
+    expect(seasons.every((season) => (season.rank ?? 99) <= USA_TEAMS.length / 2)).toBe(true);
     for (const season of seasons) expect(season.postseason).toBe((season.rank ?? 9) <= POSTSEASON.conferenceTeams);
     expect(played.length).toBeGreaterThan(0);
   });
@@ -179,5 +181,41 @@ describe("미국 리그 포스트시즌", () => {
     if (!leader) throw new Error("1위 시즌을 찾지 못했다");
     const mine = leader.bracket.filter((series) => series.high === leader.teamCode || series.low === leader.teamCode);
     expect(mine[0].stage).toBe("league_series");
+  });
+});
+
+describe("대만 리그 포스트시즌과 리그별 일정", () => {
+  const taiwanStar = (i: number): GameState => {
+    const base = fixedFirstTeamPlayer(BATTER, `cpbl-${i}`, 80);
+    const teamCode = TAIWAN_TEAMS[0].code;
+    return {
+      ...base,
+      teamCode,
+      contracts: [{ ...base.contracts[0], teamCode }],
+      season: { ...base.season, standings: TAIWAN_TEAMS.map((team) => ({ teamCode: team.code, wins: 0, losses: 0, strength: 0 })) },
+    };
+  };
+  const seasons = Array.from({ length: 30 }, (_, i) => playToWrapUp(taiwanStar(i)).history[0]);
+  const played = seasons.filter((season) => season.postseason);
+
+  it("구단이 6개라 3위까지 가을야구에 나간다", () => {
+    for (const season of seasons) expect(season.postseason).toBe((season.rank ?? 99) <= POSTSEASON.smallTeams);
+    expect(played.length).toBeGreaterThan(0);
+  });
+
+  it("2위와 3위가 플레이오프를 치르고, 이긴 팀이 1위와 결승을 치른다", () => {
+    for (const { bracket } of played) {
+      expect(bracket.map((series) => series.stage)).toEqual(["playoff", "final"]);
+      expect(bracket[1].low).toBe(seriesWinner(bracket[0]));
+      bracket.forEach((series, index) => expect(Math.max(series.highWins, series.lowWins)).toBe(POSTSEASON.smallRounds[index].winsNeeded));
+    }
+  });
+
+  it("구단 수가 달라도 모든 구단이 한 시즌 144경기를 치른다", () => {
+    for (const league of LEAGUE_CODES) {
+      const table = simulatedStandings(createRng(seedToState(`schedule-${league}`)), league);
+      expect(table).toHaveLength(LEAGUE_TEAMS[league].length);
+      for (const row of table) expect(row.wins + row.losses).toBe(GAMES_PER_HALF * 2);
+    }
   });
 });

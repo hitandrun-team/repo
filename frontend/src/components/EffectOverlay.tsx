@@ -5,10 +5,10 @@ import type { EffectSheet } from "@/lib/character/effects";
 import styles from "./EffectOverlay.module.css";
 
 // loop면 끝나도 처음부터 다시 재생하고 onDone을 부르지 않는다. delay(밀리초)만큼 기다렸다가 시작한다
-type Props = { sheet: EffectSheet; style: CSSProperties; onDone?: () => void; loop?: boolean; delay?: number };
+type Props = { sheet: EffectSheet; style?: CSSProperties; onDone?: () => void; loop?: boolean; delay?: number; className?: string };
 
 // pixelfx로 미리 뽑은 효과를 한 번 재생한다. 그림이 없거나 끝나면 onDone을 부른다
-export function EffectOverlay({ sheet, style, onDone, loop = false, delay = 0 }: Props) {
+export function EffectOverlay({ sheet, style, onDone, loop = false, delay = 0, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const done = useRef(onDone);
 
@@ -59,7 +59,7 @@ export function EffectOverlay({ sheet, style, onDone, loop = false, delay = 0 }:
       ref={canvas}
       width={sheet.frameWidth}
       height={sheet.frameHeight}
-      className={styles.effect}
+      className={className ? `${styles.effect} ${className}` : styles.effect}
       style={style}
       aria-hidden="true"
     />

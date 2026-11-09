@@ -1,13 +1,15 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EffectOverlay } from "@/components/EffectOverlay";
+import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
 import { CONFERENCE_LABELS, conferenceOf } from "@/content/teams";
 import type { GameState } from "@/engine";
+import { specOfPlayer } from "@/lib/character/avatar";
 import { FIREWORKS } from "@/lib/character/effects";
+import { TROPHY_POSES } from "@/lib/character/poses";
 import modal from "./modal.module.css";
 
 type Props = { game: GameState; onClose: () => void };
@@ -19,17 +21,29 @@ const BURSTS = [
   { left: "50%", top: "-18%", width: "76%", delay: 2300 },
 ];
 
+// 트로피를 흔들어 올리는 빠르기 (밀리초)
+const PUMP_MS = 420;
+
 // 메이저리그에서 리그 MVP를 받으면 시즌 결산 전에 뜨는 축하 팝업.
-// 불꽃놀이와 트로피는 pixelfx(아티팩트 제작 기술)로 미리 뽑은 그림이다
+// 불꽃놀이는 pixelfx(아티팩트 제작 기술)로 미리 뽑은 그림이고, 내 선수가 트로피를 들어 올린다
 export function MvpCelebration({ game, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [reducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [frame, setFrame] = useState(TROPHY_POSES.length - 1);
   const record = game.history[game.history.length - 1];
   const conference = conferenceOf(record.teamCode);
+  // 축하 그림은 방향을 하나로 둔다. 트로피가 오른손 쪽 위로 올라간다
+  const spec = useMemo(() => ({ ...specOfPlayer(game.player), left: false, holding: "trophy" as const }), [game.player]);
 
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
   }, []);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const timer = setInterval(() => setFrame((value) => (value + 1) % TROPHY_POSES.length), PUMP_MS);
+    return () => clearInterval(timer);
+  }, [reducedMotion]);
 
   return (
     <dialog ref={dialog} className={`${modal.dialog} ${modal.celebration}`} onClose={onClose} aria-labelledby="mvp-title">
@@ -38,7 +52,7 @@ export function MvpCelebration({ game, onClose }: Props) {
           BURSTS.map(({ delay, ...place }) => (
             <EffectOverlay key={delay} sheet={FIREWORKS} loop delay={delay} style={{ ...place, transform: "translateX(-50%)" }} />
           ))}
-        <Image src="/ui/trophy.png" alt="" width={96} height={96} unoptimized loading="eager" className={modal.trophy} />
+        <PlayerAvatar spec={spec} pose={TROPHY_POSES[frame]} className={modal.mvpPlayer} />
       </div>
       <span className={modal.resultGood}>메이저리그</span>
       <h2 id="mvp-title" className={modal.title}>

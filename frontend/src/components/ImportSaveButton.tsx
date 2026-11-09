@@ -4,7 +4,7 @@ import { useRef, type ChangeEvent } from "react";
 import { useGame } from "@/store/GameProvider";
 
 // 세이브 파일을 골라서 불러오는 버튼. 성공하면 onImported를 부른다
-export function ImportSaveButton({ onImported }: { onImported?: () => void }) {
+export function ImportSaveButton({ onImported, className }: { onImported?: () => void; className?: string }) {
   const { importSaveFile } = useGame();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -17,7 +17,7 @@ export function ImportSaveButton({ onImported }: { onImported?: () => void }) {
 
   return (
     <>
-      <button type="button" onClick={() => fileInput.current?.click()}>
+      <button type="button" className={className} onClick={() => fileInput.current?.click()}>
         세이브 가져오기
       </button>
       <input

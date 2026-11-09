@@ -87,12 +87,15 @@ export const LEAGUE_OVR: Record<Level, number> = {
 // 시즌을 시작할 때 이 OVR 이상이면 1군. 소속 이동은 시즌 사이에만 일어난다 (FE.md 💬E5 (나))
 export const FIRST_TEAM_OVR = 60;
 
-// 리그 수준 (임시, GAME_RULES 12.6 TBD). 해외로 갈수록 상대가 강하고 연봉이 크다.
-// ovrBonus는 League OVR과 1군 기준에 더하는 값, offerOvr는 이 리그에서 제안이 오는 OVR, next는 옮겨 갈 수 있는 윗 리그다
-export const LEAGUE_RULES: Record<LeagueCode, { ovrBonus: number; salaryRate: number; offerOvr: number; next: LeagueCode[] }> = {
-  KBO: { ovrBonus: 0, salaryRate: 1, offerOvr: 0, next: ["NPB", "MLB"] },
-  NPB: { ovrBonus: 5, salaryRate: 2.5, offerOvr: 76, next: ["MLB"] },
-  MLB: { ovrBonus: 10, salaryRate: 6, offerOvr: 83, next: [] },
+// 리그 수준 (임시, GAME_RULES 12.6 TBD). 해외로 갈수록 상대가 강하고 연봉이 크다. 대만은 한국보다 조금 낮다.
+// ovrBonus는 League OVR과 1군 기준에 더하는 값, offerOvr는 이 리그에서 제안이 오는 OVR, next는 옮겨 갈 수 있는 윗 리그다.
+// teamOvr는 화면에 보여 주는 구단 평균 OVR의 기준값이다. 경기 계산에는 쓰지 않고, 리그 수준 차이가 한눈에 보이게 벌려 두었다
+type LeagueRule = { ovrBonus: number; salaryRate: number; offerOvr: number; next: LeagueCode[]; teamOvr: number };
+export const LEAGUE_RULES: Record<LeagueCode, LeagueRule> = {
+  KBO: { ovrBonus: 0, salaryRate: 1, offerOvr: 0, next: ["NPB", "MLB"], teamOvr: 64 },
+  CPBL: { ovrBonus: -4, salaryRate: 0.6, offerOvr: 0, next: ["KBO", "NPB"], teamOvr: 55 },
+  NPB: { ovrBonus: 5, salaryRate: 2.5, offerOvr: 76, next: ["MLB"], teamOvr: 72 },
+  MLB: { ovrBonus: 10, salaryRate: 6, offerOvr: 83, next: [], teamOvr: 81 },
 };
 
 export function leagueOvr(league: LeagueCode, level: Level): number {
@@ -130,6 +133,10 @@ export const TRANSFER = {
   // 퓨처스 선수에게 국내 구단이 기회를 주는 제안. 이만큼 뛴 뒤부터 온다
   futuresMinSeasons: 2,
   futuresChance: 0.2,
+  // 한국에서 이 나이가 넘었는데 퓨처스에 있거나 1군 기준을 겨우 넘는 선수에게 대만 구단이 주전 자리를 제안한다
+  taiwanAge: 30,
+  taiwanOvrMargin: 4,
+  taiwanChance: 0.35,
   returnOffers: 2,
   returnYears: 2,
   // 리그 기준 연봉에 곱하는 범위 (퍼센트)
@@ -335,11 +342,26 @@ export const REST = {
 // 두 리그 챔피언이 월드시리즈에서 만난다
 type Round = { stage: PostseasonStage; winsNeeded: number };
 
-export const POSTSEASON: { teams: number; rounds: Round[]; conferenceTeams: number; conferenceRounds: Round[]; worldSeries: Round } = {
+type PostseasonRules = {
+  teams: number;
+  rounds: Round[];
+  // 구단이 적은 리그(대만)는 3위까지 나가서 2위·3위가 겨룬 뒤 1위와 결승을 치른다
+  smallTeams: number;
+  smallRounds: Round[];
+  conferenceTeams: number;
+  conferenceRounds: Round[];
+  worldSeries: Round;
+};
+export const POSTSEASON: PostseasonRules = {
   teams: 5,
   rounds: [
     { stage: "wild_card", winsNeeded: 2 },
     { stage: "semi_playoff", winsNeeded: 3 },
+    { stage: "playoff", winsNeeded: 3 },
+    { stage: "final", winsNeeded: 4 },
+  ],
+  smallTeams: 3,
+  smallRounds: [
     { stage: "playoff", winsNeeded: 3 },
     { stage: "final", winsNeeded: 4 },
   ],
@@ -371,8 +393,9 @@ export const STAT_GOAL_MINIMUMS = { ab: 100, outs: 90 };
 // 리그 순위표. 시즌 전력 = 구단 실력(teams.ts의 rating) + 이 범위의 무작위 값. 전력 0.05 차이면 승률이 0.05 벌어진다
 export const STANDINGS = {
   maxStrengthPercent: 3,
-  // 화면에 보이는 구단 평균 OVR = 리그 1군 평균 OVR + 실력 × 이 값 (실력 0.05면 OVR +5)
-  ovrPerRating: 100,
+  // 화면에 보이는 구단 평균 OVR = 리그 기준값(LEAGUE_RULES.teamOvr) + 실력 × 이 값 (실력 0.05면 OVR +2.5).
+  // 리그 안의 차이보다 리그 사이의 차이가 커서 리그끼리 겹치지 않는다
+  ovrPerRating: 50,
 };
 
 // GAME_RULES 6. 이벤트 빈도는 TBD다. 시즌당 2번 안팎이 목표
