@@ -349,12 +349,40 @@
   flex-shrink: 0;
 }
 
-/* 시즌 결산은 기록이 늘 화면보다 길다. 높이를 화면에 맞춰 정해 두면 브라우저마다 다르게 늘어나지 않고,
-   기록 칸만 스크롤되어 확인 버튼이 화면 안에 남는다. 큰 화면에서는 너무 길어지지 않게 880px에서 멈춘다 */
+/* 시즌 결산은 기록이 늘 화면보다 길다. 높이를 정해 두고 기록 칸만 스크롤한다.
+   맥 Dock처럼 브라우저 창 아래를 가리는 것이 있어도 확인 버튼이 보이도록 화면 끝까지 채우지 않고,
+   위아래에 넉넉한 틈을 두고 720px에서 멈춘다 */
 .dialog.seasonDialog {
-  height: calc(100vh - 32px);
-  height: calc(100dvh - 32px);
-  max-height: 880px;
+  height: calc(100vh - 96px);
+  height: min(calc(100dvh - 96px), 720px);
+  min-height: min(420px, calc(100dvh - 32px));
+  max-height: 720px;
+}
+
+/* 오른쪽 위 닫기 버튼. 아래 확인 버튼이 가려져도 언제든 닫을 수 있다 */
+.dialog button.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.dialog button.close:hover:not(:disabled) {
+  color: var(--text);
+}
+
+/* 닫기 버튼과 겹치지 않게 첫 줄 오른쪽을 비운다 */
+.seasonDialog .overline {
+  padding-right: 36px;
 }
 
 .confirm {
