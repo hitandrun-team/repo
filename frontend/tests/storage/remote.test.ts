@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import { createCareer, createGame } from "@/engine";
+import { createSave, parseSave, type SaveFile } from "@/storage/saveFile";
+import {
+  careerCreateBody,
+  checkServer,
+  pushCareer,
+  saveFromServer,
+  saveUploadBody,
+  serverClient,
+  serverErrorMessage,
+  type ServerClient,
+} from "@/storage/remote";
+import { BATTER, STARTER, playCareer } from "../engine/helpers";
+
+type Call = { method: string; path: string; headers: Record<string, string>; body: unknown };
+type Reply = { status: number; body?: unknown } | "network_error";
+
+// 경로마다 정해 둔 답을 돌려주는 가짜 서버. 받은 요청은 calls에 쌓는다
+function fakeServer(routes: Record<string, Reply>) {
+  const calls: Call[] = [];
+  const fetcher = async (input: string, init?: RequestInit) => {
+    const url = new URL(input);
+    const method = init?.method ?? "GET";
+    const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+    calls.push({ method, path: url.pathname, headers: (init?.headers ?? {}) as Record<string, string>, body });
+    const reply = routes[`${method} ${url.pathname}`];
+    if (!reply || reply === "network_error") throw new TypeError("Failed to fetch");
+    return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status });
+  };
+  const client = serverClient({ url: "http://localhost:8000/", devUserId: "7" }, fetcher) as ServerClient;
+  return { client, calls, writes: () => calls.filter((call) => call.method !== "GET").map((call) => `${call.method} ${call.path}`) };
+}
+
+const notFound = { status: 404, body: { success: false, error: { code: "CAREER_NOT_FOUND", message: "No active career found." } } };
+const career = (id: number, seed: string, status = "active") => ({ id, name: "김하늘", status, seed });
+
+function saveOf(state = createCareer("remote-test", BATTER), input = BATTER): SaveFile {
+  return createSave(input, [], state);
+}
+
+describe("서버 연결 설정", () => {
+  it("주소가 없으면 서버 기능을 끄고, 있으면 끝의 / 를 떼고 개발용 사용자 번호를 읽는다", () => {
+    expect(serverClient({})).toBeNull();
+    expect(serverClient({ url: "  " })).toBeNull();
+    expect(serverClient({ url: "http://localhost:8000//", devUserId: "3" })).toMatchObject({ baseUrl: "http://localhost:8000", devUserId: 3 });
+    expect(serverClient({ url: "http://localhost:8000", devUserId: "abc" })?.devUserId).toBeNull();
+    expect(serverClient({ url: "http://localhost:8000", devUserId: "0" })?.devUserId).toBeNull();
+  });
+});
+
+describe("서버로 보내는 형식", () => {
+  it("커리어 생성 요청은 ERD careers 칸 이름을 쓴다", () => {
+    const save = saveOf(createCareer("remote-pitcher", STARTER), STARTER);
+    const { player } = save.state;
+    expect(careerCreateBody(save)).toEqual({
+      name: player.name,
+      position: "SP",
+      role: "pitcher",
+      archetype: player.archetype,
+      bats: player.bats,
+      throws: player.throws,
+      potential: player.potential,
+      seed: save.state.seed,
+      engine_version: save.state.engineVersion,
+      rules_version: save.state.rulesVersion,
+    });
+  });
+
+  it("세이브는 선택 기록과 나머지로 나눠 보내고, 받으면 원래 세이브로 되돌릴 수 있다", () => {
+    const save = createSave(BATTER, [{ type: "advance" }], createGame("remote-roundtrip", BATTER));
+    const body = saveUploadBody(save);
+    expect(body.save_version).toBe(save.saveVersion);
+    expect(body.actions).toEqual(save.actions);
+    expect(body.snapshot).not.toHaveProperty("actions");
+    const back = parseSave(JSON.stringify(saveFromServer(JSON.parse(JSON.stringify(body)))));
+    expect(back).toEqual({ ok: true, save });
+  });
+});
+
+describe("요청과 오류", () => {
+  it("개발용 사용자 번호를 X-User-Id 머리글로 보낸다", async () => {
+    const server = fakeServer({ "GET /health": { status: 200, body: { status: "ok" } } });
+    expect(await checkServer(server.client)).toEqual({ ok: true, value: { status: "ok" } });
+    expect(server.calls[0].headers["X-User-Id"]).toBe("7");
+  });
+
+  it("서버에 닿지 못하면 offline, 서버 오류 형식은 코드와 메시지를 읽고, 형식이 다르면 invalid", async () => {
+    expect(await checkServer(fakeServer({ "GET /health": "network_error" }).client)).toEqual({ ok: false, error: { kind: "offline" } });
+    expect(await checkServer(fakeServer({ "GET /health": { status: 200, body: { status: "down" } } }).client)).toEqual({
+      ok: false,
+      error: { kind: "invalid" },
+    });
+    expect(await checkServer(fakeServer({ "GET /health": { status: 422, body: { detail: [{ msg: "Field required" }] } } }).client)).toEqual({
+      ok: false,
+      error: { kind: "http", status: 422, code: "VALIDATION_ERROR", message: "" },
+    });
+    expect(await checkServer(fakeServer({ "GET /health": notFound }).client)).toEqual({
+      ok: false,
+      error: { kind: "http", status: 404, code: "CAREER_NOT_FOUND", message: "No active career found." },
+    });
+  });
+
+  it("오류마다 화면 문구가 있다", () => {
+    expect(serverErrorMessage({ kind: "offline" })).toContain("백엔드 서버");
+    expect(serverErrorMessage({ kind: "other_career", careerId: 4 })).toContain("4번");
+    expect(serverErrorMessage({ kind: "http", status: 500, code: "HTTP_500", message: "" })).toContain("500");
+  });
+});
+
+describe("커리어 올리기", () => {
+  it("서버에 커리어가 없으면 새로 만들고 세이브를 올린다", async () => {
+    const save = saveOf();
+    const server = fakeServer({
+      "GET /api/v1/careers/me": notFound,
+      "POST /api/v1/careers": { status: 201, body: career(12, save.state.seed) },
+      "PUT /api/v1/careers/me/save": { status: 204 },
+    });
+    expect(await pushCareer(server.client, save)).toEqual({ ok: true, value: { careerId: 12, created: true, retired: false } });
+    expect(server.writes()).toEqual(["POST /api/v1/careers", "PUT /api/v1/careers/me/save"]);
+    expect(server.calls[1].body).toEqual(careerCreateBody(save));
+    expect(server.calls[2].body).toEqual(saveUploadBody(save));
+  });
+
+  it("서버에 같은 커리어가 있으면 세이브만 덮어쓴다", async () => {
+    const save = saveOf();
+    const server = fakeServer({
+      "GET /api/v1/careers/me": { status: 200, body: career(12, save.state.seed) },
+      "PUT /api/v1/careers/me/save": { status: 204 },
+    });
+    expect(await pushCareer(server.client, save)).toEqual({ ok: true, value: { careerId: 12, created: false, retired: false } });
+    expect(server.writes()).toEqual(["PUT /api/v1/careers/me/save"]);
+  });
+
+  it("서버에 다른 커리어가 있으면 아무것도 쓰지 않는다", async () => {
+    const server = fakeServer({ "GET /api/v1/careers/me": { status: 200, body: career(5, "other-seed") } });
+    expect(await pushCareer(server.client, saveOf())).toEqual({ ok: false, error: { kind: "other_career", careerId: 5 }, uploaded: false });
+    expect(server.writes()).toEqual([]);
+  });
+
+  it("커리어 조회가 404가 아닌 오류면 거기서 멈춘다", async () => {
+    const server = fakeServer({ "GET /api/v1/careers/me": { status: 500, body: null } });
+    const result = await pushCareer(server.client, saveOf());
+    expect(result).toMatchObject({ ok: false, error: { kind: "http", status: 500 }, uploaded: false });
+    expect(server.writes()).toEqual([]);
+  });
+
+  it("은퇴한 커리어는 만들고 세이브를 올린 뒤 은퇴 처리까지 한다", async () => {
+    const retired = playCareer(createGame("remote-retired", BATTER), 40);
+    expect(retired.careerStatus).toBe("retired");
+    const save = saveOf(retired);
+    const server = fakeServer({
+      "GET /api/v1/careers/me": notFound,
+      "GET /api/v1/careers/me/retired": { status: 200, body: [] },
+      "POST /api/v1/careers": { status: 201, body: career(20, save.state.seed) },
+      "PUT /api/v1/careers/me/save": { status: 204 },
+      "POST /api/v1/careers/me/retirement": { status: 200, body: career(20, save.state.seed, "retired") },
+    });
+    expect(await pushCareer(server.client, save)).toEqual({ ok: true, value: { careerId: 20, created: true, retired: true } });
+    expect(server.writes()).toEqual(["POST /api/v1/careers", "PUT /api/v1/careers/me/save", "POST /api/v1/careers/me/retirement"]);
+    expect(server.calls.at(-1)?.body).toEqual({ retire_reason: retired.retireReason });
+  });
+
+  it("은퇴 처리에서만 실패하면 세이브는 올라갔다고 알리고, 다시 누르면 같은 커리어로 이어서 은퇴 처리한다", async () => {
+    const retired = playCareer(createGame("remote-retired", BATTER), 40);
+    const save = saveOf(retired);
+    const first = fakeServer({
+      "GET /api/v1/careers/me": notFound,
+      "GET /api/v1/careers/me/retired": { status: 200, body: [] },
+      "POST /api/v1/careers": { status: 201, body: career(20, save.state.seed) },
+      "PUT /api/v1/careers/me/save": { status: 204 },
+      "POST /api/v1/careers/me/retirement": "network_error",
+    });
+    expect(await pushCareer(first.client, save)).toEqual({ ok: false, error: { kind: "offline" }, uploaded: true });
+
+    const again = fakeServer({
+      "GET /api/v1/careers/me": { status: 200, body: career(20, save.state.seed) },
+      "PUT /api/v1/careers/me/save": { status: 204 },
+      "POST /api/v1/careers/me/retirement": { status: 200, body: career(20, save.state.seed, "retired") },
+    });
+    expect(await pushCareer(again.client, save)).toEqual({ ok: true, value: { careerId: 20, created: false, retired: true } });
+    expect(again.writes()).toEqual(["PUT /api/v1/careers/me/save", "POST /api/v1/careers/me/retirement"]);
+  });
+
+  it("은퇴 기록이 이미 서버에 있으면 다시 만들지 않는다", async () => {
+    const retired = playCareer(createGame("remote-retired", BATTER), 40);
+    const save = saveOf(retired);
+    const server = fakeServer({
+      "GET /api/v1/careers/me": notFound,
+      "GET /api/v1/careers/me/retired": { status: 200, body: [career(20, save.state.seed, "retired")] },
+    });
+    expect(await pushCareer(server.client, save)).toEqual({ ok: true, value: { careerId: 20, created: false, retired: true } });
+    expect(server.writes()).toEqual([]);
+  });
+});
