@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import styles from "@/components/game.module.css";
 import { GOOGLE_CALLBACK_PATH, finishGoogleLogin, loginErrorMessage, takeReturnPath } from "@/storage/auth";
 import { serverClient, serverErrorMessage } from "@/storage/remote";
+import { clearPendingUpload } from "@/store/pendingUpload";
 import { saveSession } from "@/store/session";
 
 // 받은 코드를 서버에 넘기고 로그인 정보를 저장한다. 성공하면 돌아갈 화면, 실패하면 보여 줄 문구
@@ -37,8 +38,12 @@ export function GoogleCallback() {
     // 주소창과 방문 기록에 코드가 남지 않게 지운다
     window.history.replaceState(null, "", GOOGLE_CALLBACK_PATH);
     complete(params).then((result) => {
-      if (result.ok) router.replace(result.returnTo);
-      else setError(result.message);
+      if (result.ok) {
+        router.replace(result.returnTo);
+        return;
+      }
+      clearPendingUpload();
+      setError(result.message);
     });
   }, [router]);
 
