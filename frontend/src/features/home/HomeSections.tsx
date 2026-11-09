@@ -282,7 +282,7 @@ const EXPLORE = [
     text: `${LEAGUE_CODES.map((league) => LEAGUE_LABELS[league].replace(" 리그", "")).join("·")} 리그의 구단 ${ALL_PRO_TEAMS.length}개`,
   },
   { href: "/guide#awards", overline: "기록", title: "수상과 타이틀", text: "리그 MVP부터 홈런왕·베스트 나인까지" },
-  { href: "/settings", overline: "설정", title: "세이브와 계정", text: "세이브 내보내기·가져오기, 화면 테마" },
+  { href: "/team", overline: "은퇴 선수", title: "내 구단", text: "은퇴한 내 선수들로 꾸리는 드림팀" },
 ];
 
 export function ExploreGrid() {

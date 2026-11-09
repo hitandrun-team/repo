@@ -48,6 +48,25 @@
   min-width: 0;
 }
 
+/* 내 구단 바로 가기. 버튼처럼 테두리를 두지 않고 글자만 둔다 */
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navLink:hover {
+  color: var(--text);
+  background: var(--surface-muted);
+}
+
 .login,
 .account {
   display: inline-flex;
@@ -164,7 +183,13 @@
   .accountName {
     max-width: 96px;
   }
+}
 
+/* 아주 좁은 화면에서는 머리글이 넘치지 않게 숨긴다. 홈의 둘러보기에서 들어갈 수 있다 */
+@media (max-width: 400px) {
+  .navLink {
+    display: none;
+  }
 }
 
 .alert {

@@ -92,7 +92,10 @@ function RetireDialog({ game }: { game: GameState }) {
         <>
           <span className={modal.resultGood}>은퇴 기록</span>
           <h3 id="retire-prompt-title">지금 로그인하면 {game.player.name} 선수의 기록이 남아요</h3>
-          <p>게스트 커리어는 서버에 남지 않아요. 로그인하지 않기로 하면 이 은퇴 기록은 이 브라우저에서도 지워져요.</p>
+          <p>
+            계정에 남은 은퇴 선수는 내 구단에 넣을 수 있어요. 게스트 커리어는 서버에 남지 않고, 로그인하지 않기로 하면 이 은퇴 기록은 이
+            브라우저에서도 지워져요.
+          </p>
           {error && <p className={styles.bad}>{error}</p>}
           <div className={styles.actions}>
             <button type="button" className={styles.primary} autoFocus onClick={() => setError(beginGoogleLogin(pathname))}>

@@ -23,6 +23,9 @@ export function AppHeader() {
           {!reducedMotion && <EffectOverlay sheet={LOGO_HOMERUN} loop className={styles.logoFx} />}
         </Link>
         <div className={styles.tools}>
+          <Link href="/team" className={styles.navLink}>
+            내 구단
+          </Link>
           <AccountButton />
           <SettingsMenu />
         </div>

@@ -17,6 +17,12 @@ export type NewsItem = {
 
 export const NEWS: NewsItem[] = [
   {
+    date: "2026-11-10",
+    kind: "update",
+    title: "은퇴 선수로 꾸리는 내 구단",
+    summary: "로그인한 계정에 남은 은퇴 선수들로 라인업 9자리와 투수진 9자리를 꾸리고, 구단 이름과 색을 정할 수 있어요. 서버 준비가 끝나면 쓸 수 있어요.",
+  },
+  {
     date: "2026-11-09",
     kind: "notice",
     title: "계정에 커리어를 남기는 기능을 준비하고 있어요",
