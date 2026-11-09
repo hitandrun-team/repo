@@ -595,6 +595,7 @@ GAME_RULES·ERD·회의 메모를 화면·엔진 쪽에서 맞춰 보며 생긴 
 | E23 | 시즌 기록 제출(`/seasons/records`)이 구단을 `team_id`(숫자), 수상을 `award_id`(숫자)로 받는데, 프론트는 `seoul_twins`, `home_run_king` 같은 코드를 쓴다. 고3 시즌(0시즌)도 받을 자리가 없다 | `teams`와 `awards`에 `code` 칼럼을 두고 코드로 받는다 (💬E19와 함께). 맞춰지기 전까지 프론트는 시즌 기록을 보내지 않고 커리어 정보와 세이브만 올린다 |
 | E24 | 개발 환경 설정 두 가지. `.env.example`에 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`가 없어서, 새로 받은 사람은 값이 없다는 에러로 서버가 켜지지 않는다. `docker-compose.yml`의 DB 포트(`5432:5432`)는 같은 와이파이의 다른 기기에도 열린다 | `.env.example`에 세 칸을 예시 값으로 추가한다. 포트는 `"127.0.0.1:5432:5432"`로 적어 내 컴퓨터에서만 열리게 한다 |
 | E25 | 은퇴 처리(`POST /careers/me/retirement`)가 항상 500으로 실패한다. `career_service.retire`가 시간대가 붙은 시각(`datetime.now(timezone.utc)`)을 넣는데, `careers.retired_at` 칸은 시간대 없는 `timestamp`라서 asyncpg가 거절한다 (`can't subtract offset-naive and offset-aware datetimes`). 2026-11-09 로컬에서 재현 | 칸을 시간대 있는 `timestamptz`(`DateTime(timezone=True)`, 마이그레이션 필요)로 바꾸거나, 넣을 때 `.replace(tzinfo=None)`으로 UTC 시각만 넣는다. `created_at`, `updated_at`도 같은 기준으로 맞춘다 |
+| E26 | 구글 로그인 두 가지. 닉네임을 구글 계정 이름 + 계정 번호 끝 6자리로 만들어서 실명이 서버에 저장되고, 랭킹 같은 곳에 쓰면 그대로 드러난다. 또 토큰을 응답 본문으로 주므로 프론트가 `localStorage`에 둔다. 페이지에 나쁜 스크립트가 끼어들면(XSS) 토큰을 읽어 갈 수 있다 | 닉네임은 무작위로 만들거나 게임 안에서 정하게 하고, 그러면 프론트는 구글에 이름(`profile`) 없이 `openid`만 요청한다. 배포 전에 refresh token은 `httpOnly` 쿠키(스크립트가 읽을 수 없는 쿠키)로 주는 방식을 검토한다 |
 
 ### 12.2 GAME_RULES 확인 요청 (G)
 
@@ -624,7 +625,7 @@ GAME_RULES·ERD·회의 메모를 화면·엔진 쪽에서 맞춰 보며 생긴 
 
 ## 13. 열린 질문 ⏳
 
-- [ ] 12장의 확인 요청 E1~E25, G1~G19
+- [ ] 12장의 확인 요청 E1~E26, G1~G19
 - [ ] 잠재력 등급을 생성 화면에서 보여줄지
 - [ ] 나만의 구단의 범위 (내 선수 입단 가능 여부, 공개 여부)
 - [ ] 로그인 방식 (구글·카카오 등)
