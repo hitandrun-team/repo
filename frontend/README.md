@@ -36,7 +36,11 @@ http://localhost:3000 에서 게임이 열립니다.
 ```text
 NEXT_PUBLIC_API_URL=http://localhost:8000
 NEXT_PUBLIC_DEV_USER_ID=1
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=구글_클라우드에서_받은_클라이언트_ID
 ```
+
+- 구글 로그인은 Google Cloud의 OAuth 클라이언트가 있어야 합니다. 승인된 리디렉션 URI는 `http://localhost:3000/auth/google/callback`이고, 백엔드 `.env`의 `GOOGLE_REDIRECT_URI`와 같아야 합니다. 클라이언트 보안 비밀은 백엔드 `.env`에만 넣습니다.
+- 로그인하지 않았으면 `NEXT_PUBLIC_DEV_USER_ID` 번호로 보냅니다.
 
 - 백엔드(`backend/`)와 DB가 켜져 있어야 하고, DB `users` 표에 그 번호의 사용자가 있어야 합니다.
 - 백엔드가 `http://localhost:3000`에서 온 요청만 받으므로 게임도 이 주소로 엽니다 (`127.0.0.1:3000`은 막힙니다).

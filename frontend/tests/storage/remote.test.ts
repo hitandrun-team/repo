@@ -43,9 +43,9 @@ describe("서버 연결 설정", () => {
   it("주소가 없으면 서버 기능을 끄고, 있으면 끝의 / 를 떼고 개발용 사용자 번호를 읽는다", () => {
     expect(serverClient({})).toBeNull();
     expect(serverClient({ url: "  " })).toBeNull();
-    expect(serverClient({ url: "http://localhost:8000//", devUserId: "3" })).toMatchObject({ baseUrl: "http://localhost:8000", devUserId: 3 });
-    expect(serverClient({ url: "http://localhost:8000", devUserId: "abc" })?.devUserId).toBeNull();
-    expect(serverClient({ url: "http://localhost:8000", devUserId: "0" })?.devUserId).toBeNull();
+    expect(serverClient({ url: "http://localhost:8000//", devUserId: "3" })).toMatchObject({ baseUrl: "http://localhost:8000", userId: 3, accessToken: null });
+    expect(serverClient({ url: "http://localhost:8000", devUserId: "abc" })?.userId).toBeNull();
+    expect(serverClient({ url: "http://localhost:8000", devUserId: "0" })?.userId).toBeNull();
   });
 });
 

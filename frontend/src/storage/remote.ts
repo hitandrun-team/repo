@@ -1,20 +1,24 @@
 // 백엔드(FastAPI, backend/)와 주고받는 부분 (FE.md 6.4).
 // 서버 주소는 환경 변수 NEXT_PUBLIC_API_URL로 정하고, 없으면 서버 기능을 아예 끈다. 정적 빌드에 주소가 박히므로
 // NEXT_PUBLIC_ 값은 누구나 볼 수 있다. 비밀 값은 여기에 넣지 않는다.
-// 로그인이 커리어 API에 붙기 전까지는 NEXT_PUBLIC_DEV_USER_ID를 X-User-Id 머리글로 보내는 개발용 방식을 쓴다 (FE.md E22).
+// 커리어 API는 아직 X-User-Id 머리글로 사용자를 정한다 (FE.md E22). 구글로 로그인했으면 그 계정 번호를, 아니면
+// 개발용 NEXT_PUBLIC_DEV_USER_ID를 보낸다. 로그인 토큰도 Authorization 머리글로 함께 보내 둔다.
 // 서버 응답도 바깥에서 온 데이터라서, Zod 스키마를 통과한 것만 쓴다.
 
 import { z } from "zod";
 import type { SaveFile } from "./saveFile";
 
-const API_PREFIX = "/api/v1";
+export const API_PREFIX = "/api/v1";
 const TIMEOUT_MS = 8000;
 
 type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 
 export type ServerClient = {
   baseUrl: string;
-  devUserId: number | null;
+  // X-User-Id로 보낼 사용자 번호. 로그인 전에는 개발용 번호, 없으면 null
+  userId: number | null;
+  // 로그인 토큰 (Authorization: Bearer)
+  accessToken: string | null;
   fetch: Fetcher;
 };
 
@@ -42,7 +46,12 @@ export function serverClient(
   const baseUrl = env.url?.trim().replace(/\/+$/, "");
   if (!baseUrl) return null;
   const id = Number(env.devUserId);
-  return { baseUrl, devUserId: Number.isInteger(id) && id > 0 ? id : null, fetch: fetcher };
+  return { baseUrl, userId: Number.isInteger(id) && id > 0 ? id : null, accessToken: null, fetch: fetcher };
+}
+
+// 로그인한 계정으로 보내는 클라이언트
+export function asUser(client: ServerClient, user: { userId: number; accessToken: string }): ServerClient {
+  return { ...client, userId: user.userId, accessToken: user.accessToken };
 }
 
 // 서버 오류 응답: 팀원 코드의 AppException은 {success, error: {code, message}}, FastAPI 기본 오류는 {detail}
@@ -67,10 +76,15 @@ type RequestOptions<T> = {
   schema?: z.ZodType<T>;
 };
 
-async function request<T = undefined>(client: ServerClient, path: string, options: RequestOptions<T> = {}): Promise<ServerResult<T>> {
+export async function serverRequest<T = undefined>(
+  client: ServerClient,
+  path: string,
+  options: RequestOptions<T> = {},
+): Promise<ServerResult<T>> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
-  if (client.devUserId !== null) headers["X-User-Id"] = String(client.devUserId);
+  if (client.userId !== null) headers["X-User-Id"] = String(client.userId);
+  if (client.accessToken !== null) headers.Authorization = `Bearer ${client.accessToken}`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -140,15 +154,15 @@ export function saveFromServer(body: ReturnType<typeof saveUploadBody>): unknown
 // ── 엔드포인트 ──
 
 export function checkServer(client: ServerClient): Promise<ServerResult<unknown>> {
-  return request(client, "/health", { schema: healthSchema });
+  return serverRequest(client, "/health", { schema: healthSchema });
 }
 
 function myCareer(client: ServerClient) {
-  return request(client, `${API_PREFIX}/careers/me`, { schema: careerSchema });
+  return serverRequest(client, `${API_PREFIX}/careers/me`, { schema: careerSchema });
 }
 
 function myRetiredCareers(client: ServerClient) {
-  return request(client, `${API_PREFIX}/careers/me/retired`, { schema: z.array(careerSchema) });
+  return serverRequest(client, `${API_PREFIX}/careers/me/retired`, { schema: z.array(careerSchema) });
 }
 
 export type PushResult = {
@@ -189,17 +203,17 @@ export async function pushCareer(client: ServerClient, save: SaveFile): Promise<
       const same = retired.value.find((career) => career.seed === seed);
       if (same) return { ok: true, value: { careerId: same.id, created: false, retired: true } };
     }
-    const made = await request(client, `${API_PREFIX}/careers`, { method: "POST", body: careerCreateBody(save), schema: careerSchema });
+    const made = await serverRequest(client, `${API_PREFIX}/careers`, { method: "POST", body: careerCreateBody(save), schema: careerSchema });
     if (!made.ok) return fail(made.error);
     careerId = made.value.id;
     created = true;
   }
 
-  const uploaded = await request(client, `${API_PREFIX}/careers/me/save`, { method: "PUT", body: saveUploadBody(save) });
+  const uploaded = await serverRequest(client, `${API_PREFIX}/careers/me/save`, { method: "PUT", body: saveUploadBody(save) });
   if (!uploaded.ok) return fail(uploaded.error);
 
   if (careerStatus === "retired") {
-    const done = await request(client, `${API_PREFIX}/careers/me/retirement`, {
+    const done = await serverRequest(client, `${API_PREFIX}/careers/me/retirement`, {
       method: "POST",
       body: { retire_reason: retireReason ?? "voluntary" },
       schema: careerSchema,

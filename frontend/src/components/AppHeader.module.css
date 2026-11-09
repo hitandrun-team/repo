@@ -24,10 +24,54 @@
   text-decoration: none;
 }
 
+/* 오른쪽 도구: 로그인 버튼과 톱니바퀴 */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.login,
+.account {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.login:hover,
+.account:hover {
+  border-color: var(--border-strong);
+}
+
+.account {
+  min-width: 0;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* 구글 이름으로 만든 닉네임은 길 수 있어서 자른다 */
+.accountName {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* 톱니바퀴 메뉴 */
 .menu {
   position: relative;
-  margin-left: auto;
 }
 
 .gear {
@@ -95,6 +139,15 @@
 
   .logo {
     font-size: 17px;
+  }
+
+  .login,
+  .account {
+    padding: 0 10px;
+  }
+
+  .accountName {
+    max-width: 96px;
   }
 
 }

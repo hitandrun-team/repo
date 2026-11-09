@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useGame } from "@/store/GameProvider";
+import { AccountButton } from "./AccountButton";
 import { SettingsMenu } from "./SettingsMenu";
 import styles from "./AppHeader.module.css";
 
@@ -15,7 +16,10 @@ export function AppHeader() {
         <Link href="/" className={styles.logo}>
           히트앤런
         </Link>
-        <SettingsMenu />
+        <div className={styles.tools}>
+          <AccountButton />
+          <SettingsMenu />
+        </div>
       </div>
       {store.message && (
         <p role="alert" className={styles.alert}>
