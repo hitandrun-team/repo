@@ -40,7 +40,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
   return (
     <dialog
       ref={dialog}
-      className={`${modal.dialog} ${modal.summaryDialog}`}
+      className={`${modal.dialog} ${modal.summaryDialog} ${modal.seasonDialog}`}
       onClose={onClose}
       aria-labelledby="season-summary-title"
     >

@@ -108,7 +108,7 @@ export function GuideScreen() {
             </ul>
           </div>
         ))}
-        <p className={guide.note}>구단 이름과 엠블럼은 모두 가상이에요.</p>
+        <p className={guide.note}>구단은 실제 프로야구 구단을 참고해 만들었고, 엠블럼은 직접 그렸어요.</p>
       </section>
 
       <section id="school" className={home.panel}>

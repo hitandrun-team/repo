@@ -2,6 +2,7 @@
   margin: auto;
   width: min(560px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   padding: 20px;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -346,6 +347,14 @@
 
 .summaryBody > * {
   flex-shrink: 0;
+}
+
+/* 시즌 결산은 기록이 늘 화면보다 길다. 높이를 화면에 맞춰 정해 두면 브라우저마다 다르게 늘어나지 않고,
+   기록 칸만 스크롤되어 확인 버튼이 화면 안에 남는다. 큰 화면에서는 너무 길어지지 않게 880px에서 멈춘다 */
+.dialog.seasonDialog {
+  height: calc(100vh - 32px);
+  height: calc(100dvh - 32px);
+  max-height: 880px;
 }
 
 .confirm {
