@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Black_Han_Sans } from "next/font/google";
+import { Black_Han_Sans, Hahmlet, IBM_Plex_Sans_KR } from "next/font/google";
 import { AppHeader } from "@/components/AppHeader";
 import { PendingUpload } from "@/features/account/PendingUpload";
 import styles from "@/components/game.module.css";
@@ -11,6 +11,9 @@ import "./globals.css";
 // 제목 "히트앤런" 글꼴. Next.js가 빌드할 때 받아 우리 사이트 파일로 함께 내보내므로, 이용자 브라우저는 구글에 따로 요청하지 않는다.
 // 한글은 글자 묶음으로 나뉘어 있어서 쓰는 글자가 든 묶음만 받는다
 const logoFont = Black_Han_Sans({ weight: "400", subsets: ["latin"], display: "swap", variable: "--font-logo" });
+// 본문: 기록지처럼 또박또박한 IBM Plex Sans KR. 큰 제목: 함렛(명조). 한글 글꼴은 묶음이 많아 미리 받지 않는다
+const uiFont = IBM_Plex_Sans_KR({ weight: ["400", "500", "600"], subsets: ["latin"], display: "swap", preload: false, variable: "--font-ui" });
+const displayFont = Hahmlet({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-display" });
 
 export const metadata: Metadata = {
   title: { default: "히트앤런", template: "%s · 히트앤런" },
@@ -19,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" data-theme="light" className={logoFont.variable} suppressHydrationWarning>
+    <html lang="ko" data-theme="light" className={`${logoFont.variable} ${uiFont.variable} ${displayFont.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

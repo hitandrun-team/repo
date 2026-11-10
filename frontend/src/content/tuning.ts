@@ -373,7 +373,7 @@ export const POSTSEASON: PostseasonRules = {
   worldSeries: { stage: "world_series", winsNeeded: 4 },
 };
 
-// 진행 팝업의 기록 카드 강조 기준. good은 청록, great는 브론즈로 보인다. great는 수상 기준과 맞췄다
+// 진행 팝업의 기록 카드 강조 기준. good은 남색, great는 브론즈로 보인다. great는 수상 기준과 맞췄다
 export const STAT_GOALS: Record<string, { good: number; great: number; lowerIsBetter?: boolean }> = {
   타율: { good: 0.3, great: 0.365 },
   안타: { good: 140, great: 190 },

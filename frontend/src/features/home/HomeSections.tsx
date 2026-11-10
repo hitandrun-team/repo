@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
 import { TeamName } from "@/components/TeamName";
 import { findAward } from "@/content/awards";
@@ -14,7 +14,6 @@ import { PHASES, isHighSchool, type GameState } from "@/engine";
 import { beginGoogleLogin, loginAvailable } from "@/features/account/login";
 import { CARD_TIER_LABELS, cardTier, summarizeCareer } from "@/lib/careerCard";
 import { specOfPlayer } from "@/lib/character/avatar";
-import { useReducedMotion } from "@/lib/motion";
 import { careerTiles, gameTiles } from "@/lib/homeStats";
 import { LEAGUE_NEWS_LABELS, leagueNews, todayKey, type LeagueNews } from "@/lib/leagueNews";
 import { serverClient } from "@/storage/remote";
@@ -163,14 +162,12 @@ export function AccountPanel() {
 
 // ── 오늘의 리그 ──
 
-const TICK_MS = 4500;
-
 function NewsLine({ news }: { news: LeagueNews }) {
   switch (news.kind) {
     case "transfer":
       return (
         <>
-          <strong>{news.player}</strong> <span className={home.tickerMuted}>({news.age}세)</span> <TeamName code={news.from} /> →{" "}
+          <strong>{news.player}</strong> <span className={home.leagueMuted}>({news.age}세)</span> <TeamName code={news.from} /> →{" "}
           <TeamName code={news.to} withLeague />
         </>
       );
@@ -207,42 +204,31 @@ function NewsLine({ news }: { news: LeagueNews }) {
   }
 }
 
+// 넘어가는 한 줄 대신 오늘 소식 몇 줄을 가만히 보여 준다
+const TODAY_COUNT = 4;
+
 export function LeagueTicker() {
   const inBrowser = useInBrowser();
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const reducedMotion = useReducedMotion();
-  const items = inBrowser ? leagueNews(todayKey()) : [];
-  const stopped = paused || reducedMotion;
-
-  useEffect(() => {
-    if (stopped) return;
-    const timer = setInterval(() => setIndex((value) => value + 1), TICK_MS);
-    return () => clearInterval(timer);
-  }, [stopped]);
-
-  const news = items.length > 0 ? items[index % items.length] : null;
+  const items = inBrowser ? leagueNews(todayKey()).slice(0, TODAY_COUNT) : [];
 
   return (
-    <section className={home.ticker} aria-label="오늘의 리그 소식 (가상 리그)">
-      <span className={home.tickerLabel}>오늘의 리그</span>
-      {news && (
-        <>
-          <span className={home.tickerKind}>{LEAGUE_NEWS_LABELS[news.kind]}</span>
-          <p key={index} className={home.tickerLine}>
-            <NewsLine news={news} />
-          </p>
-          {/* 움직임을 줄이는 설정이면 저절로 넘기지 않고 버튼으로 넘긴다 */}
-          <button
-            type="button"
-            className={home.pause}
-            onClick={() => (reducedMotion ? setIndex((value) => value + 1) : setPaused((value) => !value))}
-            aria-label={reducedMotion ? "다음 소식" : paused ? "소식 넘기기 다시 시작" : "소식 넘기기 멈춤"}
-          >
-            {reducedMotion ? "›" : paused ? "▶" : "❚❚"}
-          </button>
-        </>
-      )}
+    <section className={home.panel} aria-labelledby="home-league-title">
+      <div className={home.panelHead}>
+        <h2 id="home-league-title" className={home.panelTitle}>
+          오늘의 리그
+        </h2>
+        <span className={home.panelNote}>가상 리그 소식 · 날마다 바뀌어요</span>
+      </div>
+      <ul className={home.league}>
+        {items.map((news, index) => (
+          <li key={index}>
+            <span className={home.leagueKind}>{LEAGUE_NEWS_LABELS[news.kind]}</span>
+            <p className={home.leagueLine}>
+              <NewsLine news={news} />
+            </p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -287,16 +273,28 @@ const EXPLORE = [
 
 export function ExploreGrid() {
   return (
-    <nav className={home.grid} aria-label="둘러보기">
-      {EXPLORE.map((item) => (
-        <Link key={item.href} href={item.href} className={home.explore}>
-          <span className={home.overline}>{item.overline}</span>
-          <strong>{item.title}</strong>
-          <p>
-            {item.text} <span aria-hidden="true">→</span>
-          </p>
-        </Link>
-      ))}
+    <nav className={home.panel} aria-labelledby="home-explore-title">
+      <div className={home.panelHead}>
+        <h2 id="home-explore-title" className={home.panelTitle}>
+          둘러보기
+        </h2>
+      </div>
+      <ul className={home.explore}>
+        {EXPLORE.map((item) => (
+          <li key={item.href}>
+            <Link href={item.href}>
+              <span className={home.exploreKind}>{item.overline}</span>
+              <span className={home.exploreText}>
+                <strong>{item.title}</strong>
+                <span>{item.text}</span>
+              </span>
+              <span className={home.exploreArrow} aria-hidden="true">
+                →
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
@@ -331,7 +329,7 @@ export function NewsList({ items, withSummary = false }: { items: typeof NEWS; w
         <li key={`${item.date}-${item.title}`}>
           <div className={home.newsHead}>
             <span className={home.chip}>{NEWS_KIND_LABELS[item.kind]}</span>
-            {item.date === latestDate && <span className={home.chipNew}>새 소식</span>}
+            {item.date === latestDate && <span className={home.newMark}>새 소식</span>}
             <strong>{item.title}</strong>
           </div>
           {withSummary && <p className={home.newsSummary}>{item.summary}</p>}

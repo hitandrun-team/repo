@@ -123,7 +123,7 @@ export function CreateScreen() {
               disabled={step === 2}
               onClick={() => edit({ playerType: type })}
             >
-              {type === "pitcher" ? "⚾" : "🏏"} {PLAYER_TYPE_LABELS[type]}
+              {PLAYER_TYPE_LABELS[type]}
             </button>
           ))}
       </div>

@@ -320,7 +320,7 @@
   border-radius: 8px;
   background: var(--surface-muted);
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }

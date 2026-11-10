@@ -1,7 +1,7 @@
 import { findAward } from "@/content/awards";
 import type { SeasonRecord } from "@/engine";
 
-// 은퇴한 선수의 커리어 카드. 등급은 카드 테두리 색을 정한다 (레전드는 금, 올스타는 은, 베테랑은 동, 프로는 청록)
+// 은퇴한 선수의 커리어 카드. 등급은 카드 테두리 색을 정한다 (레전드는 금, 올스타는 은, 베테랑은 동, 프로는 남색)
 export type CardTier = "legend" | "allstar" | "veteran" | "pro";
 
 export const CARD_TIER_LABELS: Record<CardTier, string> = {

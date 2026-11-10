@@ -1,0 +1,47 @@
+/* 랭킹 화면 (준비 중) */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  font-family: var(--font-title);
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.lead,
+.text {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.text {
+  margin: 8px 0 16px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--fast) var(--ease);
+}
+
+.link:hover {
+  background: var(--surface-muted);
+}

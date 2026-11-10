@@ -109,7 +109,7 @@ export function PhaseActions({ game, onAct, onAuto, plan, onPlanConfirm, onPlanC
           {warnings.length > 0 && (
             <ul className={styles.trainWarn}>
               {warnings.map((warning) => (
-                <li key={warning}>⚠ {warning}</li>
+                <li key={warning}>{warning}</li>
               ))}
             </ul>
           )}

@@ -5,14 +5,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ImportSaveButton } from "@/components/ImportSaveButton";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
+import { findTeam } from "@/content/teams";
+import { SCHOOL_PHASE_LABELS } from "@/content/highSchool";
+import { LEVEL_LABELS, PHASE_LABELS } from "@/content/labels";
+import { FORCED_RETIREMENT_AGE, PHASES, START_AGE, isHighSchool, type GameState } from "@/engine";
 import { specOfPlayer, type AvatarSpec } from "@/lib/character/avatar";
-import { breathing, motionFor, poseAt, type Pose } from "@/lib/character/poses";
+import { motionFor, poseAt, type Pose } from "@/lib/character/poses";
 import { randomAppearance } from "@/lib/character/random";
 import { useGame } from "@/store/GameProvider";
 import home from "./home.module.css";
 
-// 서 있다가 스윙(투구)하기를 되풀이한다 (초)
-const IDLE_SECONDS = 2.6;
+// 첫 화면이 뜨고 이만큼 서 있다가 한 번만 스윙(투구)한다 (초). 되풀이하지 않는다
+const IDLE_SECONDS = 1.2;
 const FPS = 15;
 
 // 커리어가 없을 때 보여 줄 선수. 그림만 바뀌므로 Math.random을 써도 된다
@@ -33,15 +37,17 @@ function HeroPlayer({ spec }: { spec: AvatarSpec }) {
     let handle = 0;
     let start = 0;
     let shown = -1;
-    const cycle = IDLE_SECONDS + motion.duration;
     function tick(now: number) {
       start ||= now;
-      const elapsed = (now - start) / 1000;
+      const elapsed = (now - start) / 1000 - IDLE_SECONDS;
+      if (elapsed > motion.duration) {
+        setPose(standing);
+        return;
+      }
       const frame = Math.floor(elapsed * FPS);
-      if (frame !== shown) {
+      if (elapsed >= 0 && frame !== shown) {
         shown = frame;
-        const time = elapsed % cycle;
-        setPose(time < IDLE_SECONDS ? breathing(standing, time) : poseAt(motion, time - IDLE_SECONDS));
+        setPose(poseAt(motion, elapsed));
       }
       handle = requestAnimationFrame(tick);
     }
@@ -49,67 +55,147 @@ function HeroPlayer({ spec }: { spec: AvatarSpec }) {
     return () => cancelAnimationFrame(handle);
   }, [motion, standing]);
 
-  return <PlayerAvatar spec={spec} pose={pose} />;
+  return <PlayerAvatar spec={spec} pose={pose} className={home.cardPlayer} />;
 }
 
-// 내야 다이아몬드: 베이스 네 개, 마운드, 파울 라인, 외야 펜스
-function Diamond() {
+// 기록지의 타석 칸. 베이스 네 개를 잇는 다이아몬드에, 지금 시즌이 얼마나 지났는지를 빨간 실밥으로 그린다.
+// 홈에서 1루, 2루, 3루를 돌아 홈으로 들어오면 한 시즌이 끝난다
+const BASES: [number, number][] = [
+  [100, 178],
+  [178, 100],
+  [100, 22],
+  [22, 100],
+  [100, 178],
+];
+
+function basePath(progress: number): string {
+  const total = progress * 4;
+  const points: [number, number][] = [BASES[0]];
+  for (let leg = 0; leg < 4 && leg < total; leg++) {
+    const [x1, y1] = BASES[leg];
+    const [x2, y2] = BASES[leg + 1];
+    const part = Math.min(1, total - leg);
+    points.push([x1 + (x2 - x1) * part, y1 + (y2 - y1) * part]);
+  }
+  return points.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x} ${y}`).join(" ");
+}
+
+function ScoreDiamond({ progress }: { progress: number | null }) {
   return (
-    <svg className={home.diamond} viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M120 40 C 185 40 230 85 230 120" strokeDasharray="4 6" />
-      <path d="M120 200 L 20 100 M120 200 L 220 100" />
-      <path d="M120 200 L 165 155 L 120 110 L 75 155 Z" />
-      <circle cx="120" cy="155" r="9" />
-      <rect x="114" y="194" width="12" height="12" transform="rotate(45 120 200)" fill="currentColor" />
-      <rect x="160" y="150" width="10" height="10" transform="rotate(45 165 155)" fill="currentColor" />
-      <rect x="115" y="105" width="10" height="10" transform="rotate(45 120 110)" fill="currentColor" />
-      <rect x="70" y="150" width="10" height="10" transform="rotate(45 75 155)" fill="currentColor" />
+    <svg className={home.cardDiamond} viewBox="0 0 200 200" fill="none" aria-hidden="true">
+      <path d="M100 178 L178 100 L100 22 L22 100 Z" className={home.cardBaseline} />
+      {BASES.slice(1, 4).map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x - 5} y={y - 5} width="10" height="10" transform={`rotate(45 ${x} ${y})`} className={home.cardBase} />
+      ))}
+      <path d="M93 178 L100 171 L107 178 L107 185 L93 185 Z" className={home.cardBase} />
+      {progress !== null && progress > 0 && <path d={basePath(progress)} className={home.cardStitch} />}
     </svg>
   );
 }
 
-// 홈 맨 위의 경기장. 커리어가 있으면 내 선수가, 없으면 무작위 선수가 타석(마운드)에 선다
+type CardFacts = { title: string; meta: string; progress: number | null; progressLabel: string; cells: [string, string][] };
+
+function factsOf(game: GameState | null): CardFacts {
+  if (!game) {
+    return {
+      title: "새 선수",
+      meta: "고3 · 전국 대회 4개",
+      progress: null,
+      progressLabel: "",
+      cells: [
+        ["시작", `만 ${START_AGE - 1}세`],
+        ["프로 데뷔", `만 ${START_AGE}세`],
+        ["늦어도 은퇴", `만 ${FORCED_RETIREMENT_AGE}세`],
+      ],
+    };
+  }
+  const school = isHighSchool(game);
+  const index = PHASES.indexOf(game.phase);
+  const retired = game.careerStatus === "retired";
+  return {
+    title: game.player.name,
+    meta: `${findTeam(game.teamCode)?.name ?? ""} · ${school ? "고3" : LEVEL_LABELS[game.level]}`,
+    progress: retired ? null : index / (PHASES.length - 1),
+    progressLabel: retired ? "은퇴" : school ? SCHOOL_PHASE_LABELS[game.phase] : PHASE_LABELS[game.phase],
+    cells: [
+      ["OVR", String(game.ovr)],
+      ["나이", `만 ${game.age}세`],
+      [retired ? "시즌" : "연차", retired ? `${game.history.length}시즌` : school ? "입단 전" : `${game.history.length + 1}년차`],
+    ],
+  };
+}
+
+// 홈 맨 위. 왼쪽은 무엇을 하는 게임인지, 오른쪽은 내 선수의 기록지 한 장(커리어가 없으면 무작위 선수)
 export function HomeHero() {
   const { store } = useGame();
   const router = useRouter();
   const { game } = store;
   const [sample] = useState(sampleSpec);
   const spec = useMemo(() => (game ? specOfPlayer(game.player) : sample), [game, sample]);
+  const facts = factsOf(game);
+  const kicker = game && !isHighSchool(game) && game.careerStatus === "active" ? `${game.year}년 시즌` : "야구 선수 커리어 시뮬레이션";
 
   return (
-    <section className={home.hero}>
-      <Diamond />
+    <section className={home.hero} aria-labelledby="home-hero-title">
       <div className={home.heroText}>
-        <p className={home.kicker}>플레이볼 · 1회초</p>
-        <h1 className={home.heroTitle}>
-          고3 전국 대회부터
-          <br />
-          은퇴 경기까지,
-          <br />한 선수의 야구 인생
+        <p className={home.kicker}>{kicker}</p>
+        <h1 id="home-hero-title" className={home.heroTitle}>
+          고3 대회부터 은퇴 경기까지, 한 선수의 야구 인생을 기록해요
         </h1>
-        <p className={home.lead}>훈련·출전·이적, 내가 고른 선택이 쌓여 커리어가 달라져요.</p>
+        <p className={home.lead}>훈련과 출전, 이적을 고를 때마다 시즌 기록이 한 줄씩 쌓이고, 그 기록이 커리어가 돼요.</p>
         <div className={home.heroActions}>
           {store.ready && !game && (
             <>
               <Link href="/create" className={home.cta}>
-                선수 만들기 <span aria-hidden="true">→</span>
+                선수 만들기
               </Link>
               <ImportSaveButton className={home.ghost} onImported={() => router.push("/play")} />
             </>
           )}
           {game?.careerStatus === "active" && (
-            <Link href="/play" className={home.cta}>
-              이어하기 <span aria-hidden="true">→</span>
-            </Link>
+            <>
+              <Link href="/play" className={home.cta}>
+                이어하기
+              </Link>
+              <Link href="/career" className={home.ghost}>
+                커리어 기록
+              </Link>
+            </>
           )}
           {game?.careerStatus === "retired" && (
-            <Link href="/career" className={home.cta}>
-              커리어 요약 보기 <span aria-hidden="true">→</span>
-            </Link>
+            <>
+              <Link href="/career" className={home.cta}>
+                커리어 요약 보기
+              </Link>
+              <Link href="/team" className={home.ghost}>
+                내 구단
+              </Link>
+            </>
           )}
         </div>
       </div>
-      <div className={home.heroPlayer}>{store.ready && <HeroPlayer key={game?.seed ?? "sample"} spec={spec} />}</div>
+
+      <figure className={home.card} aria-label={`${facts.title} 기록지`}>
+        <header className={home.cardHead}>
+          <span>
+            <strong>{facts.title}</strong>
+            <span>{facts.meta}</span>
+          </span>
+        </header>
+        <div className={home.cardField}>
+          <ScoreDiamond progress={facts.progress} />
+          <div className={home.cardStage}>{store.ready && <HeroPlayer key={game?.seed ?? "sample"} spec={spec} />}</div>
+          {facts.progressLabel && <span className={home.cardPhase}>{facts.progressLabel}</span>}
+        </div>
+        <dl className={home.cardCells}>
+          {facts.cells.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </figure>
     </section>
   );
 }
