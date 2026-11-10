@@ -14,6 +14,7 @@ import { LevelChangeModal } from "./LevelChangeModal";
 import { MvpCelebration } from "./MvpCelebration";
 import { PhaseActions } from "./PhaseActions";
 import { PhaseSummary } from "./PhaseSummary";
+import { shownPhase } from "@/lib/timeline";
 import { PhaseTimeline } from "./PhaseTimeline";
 import { PlaybackModal } from "./PlaybackModal";
 import { PlayerPanel } from "./PlayerPanel";
@@ -49,7 +50,7 @@ export function PlayScreen() {
     <div className={tabs.shell}>
       {tab === "home" && (
         <>
-          <PhaseTimeline game={game} />
+          <PhaseTimeline game={store.playback?.before ?? game} phase={shownPhase(game, store.playback)} />
           <PhaseSummary game={game} onOpenSummary={() => dispatch({ type: "summary_open" })} />
           {(game.phase === "preseason" || game.phase === "allstar") && game.careerStatus === "active" && !isHighSchool(game) && (
             <ItemShop game={game} onBuy={(item) => dispatch({ type: "act", action: { type: "buy_item", item } })} />
@@ -58,7 +59,6 @@ export function PlayScreen() {
           <PhaseActions
             game={game}
             onAct={(action) => dispatch({ type: "act", action })}
-            onAuto={(stopAt) => dispatch({ type: "auto", stopAt })}
             plan={plan}
             onPlanConfirm={() => {
               dispatch({ type: "act_all", actions: planActions(plan) });

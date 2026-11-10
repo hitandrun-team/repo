@@ -10,7 +10,6 @@ import { UnusedTrainingModal } from "./UnusedTrainingModal";
 type Props = {
   game: GameState;
   onAct: (action: Action) => void;
-  onAuto: (stopAt: "wrap_up" | "decision") => void;
   plan: TrainingPlan;
   onPlanConfirm: () => void;
   onPlanClear: () => void;
@@ -36,7 +35,21 @@ function advanceLabel(game: GameState): string {
   }
 }
 
-export function PhaseActions({ game, onAct, onAuto, plan, onPlanConfirm, onPlanClear }: Props) {
+// 남은 훈련권. 담은 만큼은 빈 칸(점선)으로, 아직 남은 것은 채운 칸으로 보여 준다
+function Tokens({ label, total, used, special = false }: { label: string; total: number; used: number; special?: boolean }) {
+  const left = total - used;
+  return (
+    <span className={styles.tokenRow} aria-label={`${label} ${total}개 중 ${left}개 남음`}>
+      <span className={styles.tokenLabel}>{label}</span>
+      {Array.from({ length: total }, (_, index) => (
+        <span key={index} className={`${styles.token} ${special ? styles.tokenSpecial : ""} ${index < left ? "" : styles.tokenUsed}`} aria-hidden="true" />
+      ))}
+      <span className={styles.tokenCount}>{left}</span>
+    </span>
+  );
+}
+
+export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: Props) {
   // 훈련을 남기고 진행하려 할 때 띄우는 확인 팝업
   const [confirming, setConfirming] = useState(false);
 
@@ -94,15 +107,12 @@ export function PhaseActions({ game, onAct, onAuto, plan, onPlanConfirm, onPlanC
         </p>
       )}
       {isHub && (
-        <p className={styles.hint}>
-          남은 훈련 <strong>{game.trainingsLeft}회</strong>
+        <div className={styles.tokens}>
+          <Tokens label="훈련권" total={game.trainingsLeft} used={plannedCount(plan, "normal")} />
           {game.phase === "allstar" && (
-            <>
-              {" "}
-              · 특별 훈련 <strong>{game.specialTrainingsLeft}회</strong>
-            </>
+            <Tokens label="특별 훈련권" special total={game.specialTrainingsLeft} used={plannedCount(plan, "special")} />
           )}
-        </p>
+        </div>
       )}
       {planned > 0 ? (
         <>
@@ -115,7 +125,7 @@ export function PhaseActions({ game, onAct, onAuto, plan, onPlanConfirm, onPlanC
           )}
           <div className={styles.actions}>
             <button type="button" className={styles.primary} onClick={onPlanConfirm}>
-              훈련 확인 ({planned}회)
+              훈련 시작 · {planned}회
             </button>
             <button type="button" onClick={onPlanClear}>
               다시 고르기
@@ -126,12 +136,6 @@ export function PhaseActions({ game, onAct, onAuto, plan, onPlanConfirm, onPlanC
         <div className={styles.actions}>
           <button type="button" className={styles.primary} onClick={advance}>
             {advanceLabel(game)}
-          </button>
-          <button type="button" onClick={() => onAuto("wrap_up")}>
-            {isHighSchool(game) ? "드래프트까지 자동" : "결산까지 자동"}
-          </button>
-          <button type="button" onClick={() => onAuto("decision")}>
-            은퇴 권고까지 자동
           </button>
         </div>
       )}

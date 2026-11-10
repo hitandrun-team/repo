@@ -2,6 +2,7 @@ import { LEAGUE_TEAMS, leagueOf, type LeagueCode } from "@/content/teams";
 import { FIRST_TEAM_OVR, LEAGUE_RULES, TRANSFER } from "@/content/tuning";
 import { EngineError } from "../errors";
 import type { GameState, Standing, TransferOffer } from "../model/types";
+import { era, ops, regularBatting, regularPitching } from "@/lib/stats";
 import { chance, intBetween, pick, type Rng } from "../rng/rng";
 import { currentContract, levelFor, salaryFor } from "./seasonSimulator";
 import { postseasonCut, rankOf, simulatedStandings } from "./standings";
@@ -61,6 +62,31 @@ function futuresOffers(draft: GameState, rng: Rng): TransferOffer[] {
   if (draft.seasonNo < TRANSFER.futuresMinSeasons || !chance(rng, TRANSFER.futuresChance)) return [];
   const teams = drawTeams(rng, ["KBO"], intBetween(rng, 1, 2), [draft.teamCode]);
   return teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
+}
+
+// 퓨처스에서 뛰어난 시즌이었는지: 퓨처스 상을 받았거나 기록이 기준을 넘었다
+export function standoutFuturesSeason(draft: GameState): boolean {
+  const record = draft.history[draft.history.length - 1];
+  if (!record || record.level !== "futures") return false;
+  if (record.awards.some((code) => code.startsWith("futures_"))) return true;
+  if (draft.player.playerType === "batter") {
+    const line = regularBatting(record);
+    return line.pa >= TRANSFER.callUpMinPa && (ops(line) ?? 0) >= TRANSFER.callUpMinOps;
+  }
+  const line = regularPitching(record);
+  return line.outs >= TRANSFER.callUpMinOuts && (era(line) ?? 99) <= TRANSFER.callUpMaxEra;
+}
+
+// 1군 보장 제안. 같은 리그 구단이 1군 연봉을 주고 데려간다
+function callUpOffers(draft: GameState, league: LeagueCode, rng: Rng): TransferOffer[] {
+  if (!chance(rng, TRANSFER.callUpChance)) return [];
+  const teams = drawTeams(rng, [league], intBetween(rng, 1, 2), [draft.teamCode]);
+  return teams.map((teamCode) => {
+    const base = salaryFor(draft.ovr, "first_team", league);
+    const percent = intBetween(rng, TRANSFER.minSalaryPercent, TRANSFER.maxSalaryPercent);
+    const years = intBetween(rng, 1, TRANSFER.returnYears);
+    return { teamCode, years, salary: Math.round((base * percent) / 10000) * 100, callUp: true };
+  });
 }
 
 // 상을 많이 받은 시즌일수록, 약팀에 있을수록 제안이 온다
@@ -134,7 +160,8 @@ export function offerTransfers(draft: GameState, rng: Rng): void {
       offers = teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
     }
   } else if (draft.level === "futures") {
-    offers = futuresOffers(draft, rng);
+    offers = standoutFuturesSeason(draft) ? callUpOffers(draft, league, rng) : [];
+    if (offers.length === 0) offers = futuresOffers(draft, rng);
   } else if (canMove(draft, league)) {
     offers = moveOffers(draft, league, rng);
   }
@@ -160,6 +187,7 @@ export function decideTransfer(draft: GameState, choice: number | null): void {
       startSeason: draft.seasonNo + 1,
       endSeason: draft.seasonNo + offer.years,
       salary: offer.salary,
+      ...(offer.callUp ? { callUp: true } : {}),
     });
   }
   draft.transferOffers = [];

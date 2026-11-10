@@ -13,9 +13,10 @@ function labelOf(phase: Phase, school: boolean): string {
 }
 
 // 시즌 단계 가운데 지금 어디인지 보여 준다 (GAME_RULES 2.1)
-export function PhaseTimeline({ game }: { game: GameState }) {
+export function PhaseTimeline({ game, phase = game.phase }: { game: GameState; phase?: Phase }) {
+  // 진행 팝업은 시즌이 바뀌기 전 상태(고3 시즌 등)를 기준으로 보여 준다
   const school = isHighSchool(game);
-  const current = STEPS.indexOf(game.phase === "postseason" ? "second_half" : game.phase);
+  const current = STEPS.indexOf(phase === "postseason" ? "second_half" : phase);
   const retired = game.careerStatus === "retired";
 
   return (

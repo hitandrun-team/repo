@@ -37,18 +37,26 @@ type Props = {
   onPlanChange: (plan: TrainingPlan) => void;
 };
 
-type StepperProps = { label: string; value: number; canAdd: boolean; onChange: (change: number) => void };
+type TrainKeyProps = { label: string; special?: boolean; value: number; canAdd: boolean; onChange: (change: number) => void };
 
-function Stepper({ label, value, canAdd, onChange }: StepperProps) {
+// 훈련 키: 누르면 쑥 들어가는 버튼. 누를 때마다 이 능력치에 훈련 1회를 담고, 담은 횟수가 ×2처럼 붙는다.
+// 훈련권을 다 쓰면 담은 키는 눌린 채로 남는다. 잘못 담았으면 옆의 − 로 하나씩 뺀다
+function TrainKey({ label, special = false, value, canAdd, onChange }: TrainKeyProps) {
+  const classes = [styles.trainKey, special ? styles.trainKeySpecial : "", value > 0 ? styles.trainKeyPlanned : ""].join(" ");
   return (
-    <span className={styles.stepper}>
-      <small>{label}</small>
-      <button type="button" aria-label={`${label} 줄이기`} disabled={value === 0} onClick={() => onChange(-1)}>
-        −
-      </button>
-      <output aria-label={`${label} 횟수`}>{value}</output>
-      <button type="button" aria-label={`${label} 늘리기`} disabled={!canAdd} onClick={() => onChange(1)}>
-        +
+    <span className={styles.trainKeyGroup}>
+      {value > 0 && (
+        <button type="button" className={styles.trainUndo} aria-label={`${label} 하나 빼기`} onClick={() => onChange(-1)}>
+          −
+        </button>
+      )}
+      <button type="button" className={classes} disabled={!canAdd} aria-label={`${label} 담기 (지금 ${value}회)`} onClick={() => onChange(1)}>
+        {label}
+        {value > 0 && (
+          <span key={value} className={styles.trainCount}>
+            ×{value}
+          </span>
+        )}
       </button>
     </span>
   );
@@ -129,7 +137,7 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
         {attributeKeys(player).map((attribute) => {
           const value = getAttribute(player, attribute);
           return (
-            <li key={attribute} className={styles.barRow}>
+            <li key={attribute} className={`${styles.barRow} ${isHub && (plan[attribute]?.normal ?? 0) + (plan[attribute]?.special ?? 0) > 0 ? styles.barRowPlanned : ""}`}>
               <span className={styles.barLabel}>
                 {ATTRIBUTE_LABELS[attribute]}
                 {focus.includes(attribute) && (
@@ -150,15 +158,16 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
                       한계
                     </span>
                   )}
-                  <Stepper
+                  <TrainKey
                     label="훈련"
                     value={plan[attribute]?.normal ?? 0}
                     canAdd={canTrain}
                     onChange={(change) => onPlanChange(changedPlan(plan, attribute, "normal", change))}
                   />
                   {game.phase === "allstar" && (
-                    <Stepper
+                    <TrainKey
                       label="특별"
+                      special
                       value={plan[attribute]?.special ?? 0}
                       canAdd={canSpecial}
                       onChange={(change) => onPlanChange(changedPlan(plan, attribute, "special", change))}

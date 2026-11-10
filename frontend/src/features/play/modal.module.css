@@ -491,6 +491,18 @@
   font-weight: 600;
 }
 
+/* 1군 보장 제안 표시 */
+.callUp {
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
 .offers small {
   display: block;
   margin-top: 2px;

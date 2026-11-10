@@ -360,3 +360,55 @@ describe("이적", () => {
     expect(draft.transferOffers).toEqual([]);
   });
 });
+
+describe("퓨처스 활약 선수의 1군 보장 제안", () => {
+  // 마지막 시즌을 퓨처스에서 보낸 젊은 선수. award를 주면 그 상을 받은 시즌이다
+  function futuresSeason(award: string | null, change: Partial<GameState> = {}): GameState {
+    const state = wrappedUp({ seasonNo: 1, age: 19, ovr: FIRST_TEAM_OVR - 8, level: "futures", ...change });
+    const history = state.history.map((season, index) =>
+      index === state.history.length - 1 ? { ...season, level: "futures" as const, awards: award ? [award] : [] } : season,
+    );
+    return { ...state, history };
+  }
+
+  function offersOver(state: GameState): TransferOffer[] {
+    const all: TransferOffer[] = [];
+    for (let seed = 1; seed < 120; seed++) {
+      const draft = structuredClone(state);
+      offerTransfers(draft, createRng(seed));
+      all.push(...draft.transferOffers);
+    }
+    return all;
+  }
+
+  it("퓨처스 상을 받으면 나이와 OVR이 낮아도 같은 리그 구단이 1군을 보장하며 제안한다", () => {
+    const offers = offersOver(futuresSeason("futures_batting_title"));
+    expect(offers.length).toBeGreaterThan(0);
+    expect(offers.every((offer) => offer.callUp && leagueOf(offer.teamCode) === "KBO")).toBe(true);
+    // 1군 연봉 기준이라 퓨처스 연봉보다 많다
+    const futuresSalary = salaryFor(FIRST_TEAM_OVR - 8, "futures", "KBO");
+    expect(Math.min(...offers.map((offer) => offer.salary))).toBeGreaterThan(futuresSalary);
+  });
+
+  it("평범한 퓨처스 시즌에는 1군 보장 제안이 없다", () => {
+    expect(offersOver(futuresSeason(null)).some((offer) => offer.callUp)).toBe(false);
+  });
+
+  it("1군 보장 제안을 받아들이면 다음 시즌은 OVR이 모자라도 1군에서 시작하고, 그다음부터는 OVR로 정한다", () => {
+    let state = futuresSeason("futures_era_title");
+    for (let seed = 1; seed < 50 && state.transferOffers.length === 0; seed++) {
+      const draft = structuredClone(state);
+      offerTransfers(draft, createRng(seed));
+      if (draft.transferOffers.length > 0) state = draft;
+    }
+    expect(state.transferOffers[0]?.callUp).toBe(true);
+    decideTransfer(state, 0);
+    const contract = state.contracts[state.contracts.length - 1];
+    expect(contract.callUp).toBe(true);
+
+    const next = step(state, { type: "advance" });
+    expect(next.teamCode).toBe(contract.teamCode);
+    expect(next.ovr).toBeLessThan(FIRST_TEAM_OVR);
+    expect(next.level).toBe("first_team");
+  });
+});

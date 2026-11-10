@@ -164,6 +164,8 @@ export type Contract = {
   startSeason: number;
   endSeason: number;
   salary: number;
+  // 1군 보장 제안으로 맺은 계약. 계약 첫 시즌은 OVR과 상관없이 1군에서 시작한다
+  callUp?: boolean;
 };
 
 // 포스트시즌 시리즈 하나. high는 윗 순위 팀, low는 올라온 팀이다
@@ -255,7 +257,8 @@ export type DraftPick = { round: number; pick: number; overall: number; teamCode
 export type HighSchoolRecord = { school: string; tournaments: TournamentRecord[]; draft: DraftPick | null };
 
 // 시즌 결산에 온 이적 제안. years는 계약 기간, rank는 그 구단의 지난 시즌 순위다 (옛 세이브에는 없다)
-export type TransferOffer = { teamCode: string; years: number; salary: number; rank?: number };
+// callUp: 퓨처스에서 활약한 선수에게 1군 자리를 보장하는 제안. 받아들이면 첫 시즌은 OVR과 상관없이 1군에서 뛴다
+export type TransferOffer = { teamCode: string; years: number; salary: number; rank?: number; callUp?: boolean };
 
 // 엔진의 현재 상태 전체. 로컬 세이브와 서버의 career_saves.snapshot에 그대로 들어간다.
 export type GameState = {

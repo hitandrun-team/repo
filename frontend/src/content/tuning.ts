@@ -133,6 +133,13 @@ export const TRANSFER = {
   // 퓨처스 선수에게 국내 구단이 기회를 주는 제안. 이만큼 뛴 뒤부터 온다
   futuresMinSeasons: 2,
   futuresChance: 0.2,
+  // 퓨처스에서 뛰어난 시즌을 보낸 선수에게는 나이·OVR과 상관없이 1군 자리를 보장하는 제안이 온다 (FE.md 💬G23).
+  // 퓨처스 상을 받았거나, 타자는 OPS·타석, 투수는 평균자책점·이닝이 기준을 넘으면 뛰어난 시즌이다
+  callUpChance: 0.75,
+  callUpMinOps: 0.9,
+  callUpMinPa: 250,
+  callUpMaxEra: 2.5,
+  callUpMinOuts: 90,
   // 한국에서 이 나이가 넘었는데 퓨처스에 있거나 1군 기준을 겨우 넘는 선수에게 대만 구단이 주전 자리를 제안한다
   taiwanAge: 30,
   taiwanOvrMargin: 4,

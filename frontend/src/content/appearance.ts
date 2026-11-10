@@ -15,7 +15,7 @@ export const SKIN_TONES: { label: string; ramp: Ramp }[] = [
   { label: "어두운 톤", ramp: ["#5f3d25", "#84593a", "#a27350"] },
 ];
 
-export const HAIR_STYLES = [{ label: "단정한 머리" }, { label: "투블럭" }, { label: "웨이브" }, { label: "장발" }];
+export const HAIR_STYLES = [{ label: "단정한 머리" }, { label: "빡빡이" }, { label: "웨이브" }, { label: "장발" }];
 
 export const HAIR_COLORS: { label: string; ramp: Ramp }[] = [
   { label: "검정", ramp: ["#17151b", "#2a262f", "#454049"] },
@@ -28,7 +28,9 @@ export const HAIR_COLORS: { label: string; ramp: Ramp }[] = [
   { label: "은발", ramp: ["#8e9098", "#c2c4cc", "#eceef2"] },
 ];
 
-export const FACES = [{ label: "차분한 눈" }, { label: "집중하는 눈" }];
+// 얼굴은 차분한 눈 하나로 통일했다. 예전 세이브의 face 값(0·1)을 그대로 읽을 수 있도록 개수는 남기고,
+// 그림은 값과 상관없이 차분한 눈으로 그린다 (lib/character/avatar.ts)
+export const FACES = [{ label: "차분한 눈" }, { label: "차분한 눈" }];
 
 // 어깨와 팔다리 두께에 더하는 값
 export const BODIES: { label: string; width: number }[] = [

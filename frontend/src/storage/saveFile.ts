@@ -302,6 +302,7 @@ const gameState: z.ZodType<GameState> = z.object({
         startSeason: count,
         endSeason: count,
         salary: amount,
+        callUp: z.boolean().optional(),
       }),
     )
     // 고교 시절에는 아직 계약이 없다
@@ -312,7 +313,13 @@ const gameState: z.ZodType<GameState> = z.object({
   pendingDecision: z.enum(["retirement", "transfer"]).nullable(),
   transferOffers: z
     .array(
-      z.object({ teamCode: code.refine((value) => findTeam(value) !== undefined), years: count, salary: amount, rank: count.optional() }),
+      z.object({
+        teamCode: code.refine((value) => findTeam(value) !== undefined),
+        years: count,
+        salary: amount,
+        rank: count.optional(),
+        callUp: z.boolean().optional(),
+      }),
     )
     .max(TRANSFER.maxOffers),
   pendingEvent: z
