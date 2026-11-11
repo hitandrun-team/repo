@@ -1,3 +1,4 @@
+import { AWARD_RANK } from "@/content/awards";
 import { awardRaces, type AwardRace, type GameState, type SeasonRecord } from "@/engine";
 import { formatRate, formatTwoDecimals } from "@/lib/stats";
 import modal from "./modal.module.css";
@@ -9,9 +10,11 @@ function formatStat({ award, mine, rival }: AwardRace): [string, string] {
   return [String(mine), String(rival)];
 }
 
+// 놓친 타이틀은 1위와의 차이로 어림한 순위를 보여 준다. 차이가 크면 순위권 밖이다
 function resultOf(race: AwardRace): string {
   if (race.won) return "수상";
-  return race.qualified ? "2위" : "규정 미달";
+  if (race.rank === null) return "규정 미달";
+  return race.rank > AWARD_RANK.limit ? "순위권 밖" : `${race.rank}위`;
 }
 
 type Props = { game: GameState; record: SeasonRecord };
@@ -38,7 +41,7 @@ export function TitleRaces({ game, record }: Props) {
           );
         })}
       </ul>
-      <p className={modal.note}>타이틀은 팀 순위와 상관없이 경쟁자보다 기록이 좋으면 받아요. 리그 MVP만 가을야구권 팀에서 나와요.</p>
+      <p className={modal.note}>타이틀은 팀 순위와 상관없이 1위 경쟁자보다 기록이 좋으면 받아요. 놓친 타이틀의 순위는 1위와의 기록 차이로 어림한 값이에요. 리그 MVP만 가을야구권 팀에서 나와요.</p>
     </>
   );
 }

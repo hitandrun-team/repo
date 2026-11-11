@@ -39,7 +39,7 @@ const STEPS = [
   },
   {
     title: "은퇴",
-    text: `만 ${RETIREMENT_RECOMMEND_AGE}세부터는 결산마다 은퇴를 고를 수 있고, 만 ${FORCED_RETIREMENT_AGE}세가 되면 은퇴해요. 은퇴하면 커리어 카드로 기록이 정리돼요.`,
+    text: `프로 시즌을 마친 결산에서는 언제든 스스로 은퇴할 수 있어요. 만 ${RETIREMENT_RECOMMEND_AGE}세부터는 구단이 결산마다 은퇴를 권하고, 만 ${FORCED_RETIREMENT_AGE}세가 되면 은퇴해요. 은퇴하면 커리어 카드로 기록이 정리되고 이미지로 저장할 수 있어요.`,
   },
 ];
 

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { findItem } from "@/content/items";
-import { canBuyItem, shopStock, type GameState } from "@/engine";
+import { canBuyItem, itemPrice, priceMultiplier, shopStock, type GameState } from "@/engine";
 import { formatSalary } from "@/lib/stats";
 import styles from "@/components/game.module.css";
 import shop from "./ItemShop.module.css";
@@ -38,7 +38,10 @@ function ShopDialog({ game, bought, onBuy, onClose }: DialogProps) {
           <span>{statusText(game, bought)}</span>
         </div>
       </div>
-      <p className={styles.hint}>시즌에 하나만 살 수 있어요. 올스타 브레이크에는 다른 물건이 들어와요.</p>
+      <p className={styles.hint}>
+        시즌에 하나만 살 수 있어요. 올스타 브레이크에는 다른 물건이 들어와요.
+        {priceMultiplier(game) > 1 && " 연봉이 오른 만큼 가격도 올랐어요."}
+      </p>
       <ul className={shop.items}>
         {stock.map((item) => {
           const problem = canBuyItem(game, item);
@@ -57,7 +60,7 @@ function ShopDialog({ game, bought, onBuy, onClose }: DialogProps) {
                 disabled={problem !== null}
                 onClick={() => onBuy(item.code)}
               >
-                {isBought ? "구매 완료" : formatSalary(item.price)}
+                {isBought ? "구매 완료" : formatSalary(itemPrice(game, item))}
               </button>
             </li>
           );

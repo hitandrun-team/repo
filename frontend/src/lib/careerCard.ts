@@ -1,5 +1,7 @@
 import { findAward } from "@/content/awards";
-import type { SeasonRecord } from "@/engine";
+import { ARCHETYPE_LABELS, POSITION_LABELS } from "@/content/labels";
+import { sumBattingLines, sumPitchingLines, type GameState, type SeasonRecord } from "@/engine";
+import { avg, era, formatInnings, formatRate, formatSalary, formatTwoDecimals, ops, regularBatting, regularPitching, whip } from "./stats";
 
 // 은퇴한 선수의 커리어 카드. 등급은 카드 테두리 색을 정한다 (레전드는 금, 올스타는 은, 베테랑은 동, 프로는 남색)
 export type CardTier = "legend" | "allstar" | "veteran" | "pro";
@@ -53,4 +55,62 @@ export function topAwards(history: SeasonRecord[], count = 3): string[] {
     .sort((a, b) => b[1] - a[1])
     .slice(0, count)
     .map(([name, times]) => `${name} ${times}회`);
+}
+
+// 카드 가운데 통산 기록 6칸
+export function cardStats(game: GameState): [string, string][] {
+  const { history, player } = game;
+  if (player.playerType === "batter") {
+    const line = sumBattingLines(history.map(regularBatting));
+    return [
+      ["경기", String(line.games)],
+      ["타율", formatRate(avg(line))],
+      ["홈런", String(line.hr)],
+      ["타점", String(line.rbi)],
+      ["안타", String(line.hits)],
+      ["OPS", formatRate(ops(line))],
+    ];
+  }
+  const line = sumPitchingLines(history.map(regularPitching));
+  const common: [string, string][] = [
+    ["평균자책점", formatTwoDecimals(era(line))],
+    ["탈삼진", String(line.so)],
+  ];
+  if (player.position === "SP") {
+    return [["경기", String(line.games)], ["승", String(line.wins)], ...common, ["이닝", formatInnings(line.outs)], ["WHIP", formatTwoDecimals(whip(line))]];
+  }
+  return [["경기", String(line.games)], ["세이브", String(line.saves)], ["홀드", String(line.holds)], ...common, ["이닝", formatInnings(line.outs)]];
+}
+
+// 카드 한 장에 들어가는 글자 전부. 화면의 카드와 저장하는 이미지가 같은 내용을 쓴다
+export type CareerCardData = {
+  name: string;
+  tier: CardTier;
+  years: string;
+  role: string;
+  // 출신 학교와 뛴 구단 코드 (엠블럼)
+  teams: string[];
+  stats: [string, string][];
+  badges: string[];
+  headline: string | null;
+  earnings: string;
+};
+
+// 프로 시즌이 하나도 없으면 카드를 만들 수 없다
+export function careerCardData(game: GameState): CareerCardData | null {
+  const { history, player } = game;
+  if (history.length === 0) return null;
+  const summary = summarizeCareer(history);
+  const headline = topAwards(history);
+  return {
+    name: player.name,
+    tier: cardTier(summary),
+    years: `${summary.firstYear}–${summary.lastYear}`,
+    role: `${POSITION_LABELS[player.position]} · ${ARCHETYPE_LABELS[player.archetype]} · 등번호 ${player.look.number}`,
+    teams: [player.school, ...summary.teams],
+    stats: cardStats(game),
+    badges: [`${summary.seasons}시즌`, `최고 OVR ${summary.bestOvr}`, `우승 ${summary.champions}회`, `수상 ${summary.awards}회`],
+    headline: headline.length > 0 ? headline.join(" · ") : null,
+    earnings: `통산 연봉 ${formatSalary(history.reduce((sum, season) => sum + season.salary, 0))}`,
+  };
 }

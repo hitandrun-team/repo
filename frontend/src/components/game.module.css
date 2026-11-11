@@ -52,6 +52,19 @@
   border-color: var(--accent-strong);
 }
 
+/* 조용한 버튼: 자진 은퇴처럼 자주 누르지 않는 행동. 오른쪽 끝으로 밀어 주 버튼과 떨어뜨린다 */
+.page button.quiet {
+  margin-left: auto;
+  border-color: var(--border);
+  background: none;
+  color: var(--text-muted);
+}
+
+.page button.quiet:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
 /* 특별 훈련: 브론즈는 특별한 행동에만 */
 .page button.special {
   background: var(--sub-soft);
@@ -321,6 +334,33 @@
 }
 
 /* 상태 카드: 모두 같은 중성색. 의미가 있을 때만 경고색 */
+/* 지금 경기력: 상태를 합친 보정값 한 줄. 오르면 빨강 ▲, 내리면 파랑 ▼ (기호와 숫자를 함께) */
+.form {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.form strong {
+  font-size: 16px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.form_up strong {
+  color: var(--up);
+}
+
+.form_down strong {
+  color: var(--down);
+}
+
 .statusGrid {
   list-style: none;
   display: grid;

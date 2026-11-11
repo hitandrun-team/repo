@@ -54,6 +54,34 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 몸 상태 한 줄: 경기력 보정과 컨디션·사기·피로. 숫자 폭이 바뀌어도 줄이 흔들리지 않게 고정 폭 숫자를 쓴다 */
+.formRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.formRow strong {
+  min-width: 108px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.form_up strong {
+  color: var(--up);
+}
+
+.form_down strong {
+  color: var(--down);
+}
+
 /* 사건이 쌓여도 팝업 크기가 크게 흔들리지 않게 최소 높이를 둔다. 긴 문구는 잘리지 않고 줄을 바꾼다 */
 .highlights {
   list-style: none;

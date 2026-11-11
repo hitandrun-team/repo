@@ -227,6 +227,8 @@ export type GameLogEntry = SplitGame & {
   missed: boolean;
   // 이 경기에서 다쳤다면 그 부상
   injury: InjuryRecord | null;
+  // 이 경기가 끝난 뒤의 상태 (컨디션·사기·체력·피로). 진행 팝업의 몸 상태 줄이 쓴다
+  status: Status;
   // 이 경기가 끝난 뒤의 팀 순위. 고교 대회 경기에는 없다
   rank?: RankStatus;
   // 포스트시즌이면 이 경기가 끝난 뒤의 시리즈 상황
@@ -312,4 +314,6 @@ export type Action =
   | { type: "event_choice"; option: number }
   // offer는 고른 제안의 순서다. null이면 지금 구단에 남는다
   | { type: "transfer_decision"; offer: number | null }
-  | { type: "retirement_decision"; retire: boolean };
+  | { type: "retirement_decision"; retire: boolean }
+  // 자진 은퇴. 은퇴 권고가 없어도 프로 시즌 결산에서 스스로 그만둔다 (FE.md 💬G28)
+  | { type: "retire" };

@@ -1,4 +1,4 @@
-/* 랭킹 화면 (준비 중) */
+/* 랭킹 화면: 부문 탭 세 개, 전체·내 선수 전환, 순위표 */
 .screen {
   display: flex;
   flex-direction: column;
@@ -25,12 +25,13 @@
 }
 
 .text {
-  margin: 8px 0 16px;
+  margin-bottom: 12px;
 }
 
 .link {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid var(--border-strong);
@@ -44,4 +45,213 @@
 
 .link:hover {
   background: var(--surface-muted);
+}
+
+/* ── 부문 탭과 범위 전환. 머리글 메뉴와 같은 또렷한 윤곽선 ── */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tabs,
+.scopes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.tabs button.tab,
+.scopes button.scope {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.scopes button.scope {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.tabs button.tab:hover:not(:disabled),
+.scopes button.scope:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.tabs button.tab[aria-selected="true"],
+.tabs button.tab[aria-selected="true"]:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+/* 범위는 부문보다 한 단계 낮게: 먹색 테두리만 */
+.scopes button.scope[aria-pressed="true"],
+.scopes button.scope[aria-pressed="true"]:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tabs button.tab:focus-visible,
+.scopes button.scope:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── 순위표 ── */
+.board {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* 순위 숫자는 기록지 제목과 같은 명조 */
+.rank {
+  flex-shrink: 0;
+  width: 32px;
+  font-family: var(--font-title);
+  font-size: 20px;
+  text-align: center;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 1~3위: 순위 숫자만 브론즈로 */
+.top .rank {
+  color: var(--sub-strong);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.bust {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.who strong {
+  color: var(--text);
+  font-size: 16px;
+}
+
+/* 포지션 · 마지막 구단 (엠블럼). 한 줄에 둔다 */
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.others {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.value {
+  flex-shrink: 0;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.top .value {
+  color: var(--accent);
+}
+
+.updated {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* 아직 열리지 않았거나 비어 있을 때 */
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.waiting strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+@media (max-width: 560px) {
+  .controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tabs button.tab {
+    flex: 1;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+
+  .scopes {
+    align-self: flex-start;
+  }
+
+  .row {
+    gap: 8px;
+  }
+
+  .rank {
+    width: 24px;
+  }
+
+  .bust {
+    width: 32px;
+    height: 32px;
+  }
+
+  .value {
+    font-size: 16px;
+  }
 }

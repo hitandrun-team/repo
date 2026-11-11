@@ -245,6 +245,35 @@ export async function retiredCareerSave(client: ServerClient, careerId: number):
   return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "invalid" } };
 }
 
+// ── 전체 랭킹 ──
+
+// GET /rankings?category=…: 서버가 모든 계정의 은퇴 커리어로 30분마다 만드는 순위. 팀원에게 요청한 엔드포인트다 (FE.md 💬E30).
+// 서버에 아직 없으면 404로 실패하고, 화면은 "준비 중"으로 보여 준다. 로그인하지 않아도 볼 수 있다
+const rankingRowSchema = z.object({
+  rank: z.int().positive(),
+  career_id: z.int(),
+  player_name: z.string(),
+  // 계정 닉네임. 공개하지 않기로 하면 null
+  nickname: z.string().nullable(),
+  role: z.string(),
+  position: z.string(),
+  // 은퇴할 때 뛰던 구단 코드
+  last_team_code: z.string().nullable(),
+  value: z.number(),
+});
+const rankingBoardSchema = z.object({
+  category: z.string(),
+  // 순위를 만든 시각 (ISO 8601)
+  updated_at: z.string(),
+  entries: z.array(rankingRowSchema),
+});
+export type ServerRankingBoard = z.infer<typeof rankingBoardSchema>;
+
+export function rankingBoard(client: ServerClient, category: string, limit = 50): Promise<ServerResult<ServerRankingBoard>> {
+  const query = new URLSearchParams({ category, limit: String(limit) });
+  return serverRequest(client, `${API_PREFIX}/rankings?${query}`, { schema: rankingBoardSchema });
+}
+
 // 올리기 결과를 화면 문구로
 export function describePush(outcome: PushOutcome): { ok: boolean; text: string } {
   if (!outcome.ok) {

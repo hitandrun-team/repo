@@ -115,6 +115,7 @@ export function playGame(draft: GameState, split: Split, gameNumber: number, rng
     teamWon: result.teamWon,
     missed,
     injury,
+    status: draft.status,
     rank: rankStatus(draft.season.standings, draft.teamCode, draft.level),
     batting: result.batting,
     pitching: result.pitching,

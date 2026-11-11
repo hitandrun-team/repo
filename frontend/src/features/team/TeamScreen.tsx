@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
 import styles from "@/components/game.module.css";
 import { ARCHETYPE_LABELS, POSITION_LABELS } from "@/content/labels";
@@ -12,34 +12,34 @@ import modal from "@/features/play/modal.module.css";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { CARD_TIER_LABELS } from "@/lib/careerCard";
 import {
-  BULLPEN_SLOTS,
-  LINEUP_SLOTS,
-  ROTATION_SLOTS,
+  ALL_SLOTS,
   SLOT_LABELS,
   TEAM_COLORS,
   TEAM_COLOR_LABELS,
   TEAM_NAME_MAX,
   assign,
-  canFill,
   cleanTeamName,
   leagueLevelText,
-  outOfPosition,
   pruneTeam,
-  slotGroup,
   slotOf,
   teamRating,
   type MyTeam,
   type RetiredPlayer,
   type SlotCode,
-  type TeamRating,
 } from "@/lib/myTeam";
 import { loadMyTeam, writeMyTeam } from "@/storage/myTeam";
 import { asUser, serverClient, type ServerClient } from "@/storage/remote";
 import { useSession } from "@/store/session";
+import { TeamField } from "./TeamField";
 import { useRetiredPlayers } from "./useRetiredPlayers";
 import css from "./team.module.css";
 
-const PITCHING_SLOTS = [...ROTATION_SLOTS, ...BULLPEN_SLOTS];
+// 구단 탭은 이름·색·팀 OVR과 선수 명단, 팀 관리 탭은 야구장 그림 위의 자리 배치
+type Tab = "club" | "manage";
+const TABS: { code: Tab; label: string }[] = [
+  { code: "club", label: "구단" },
+  { code: "manage", label: "팀 관리" },
+];
 
 // 내 구단: 서버에 남은 내 은퇴 선수들로 명단을 꾸린다 (FE.md 💬G22). 로그인한 사람만 쓸 수 있다
 export function TeamScreen() {
@@ -53,7 +53,7 @@ export function TeamScreen() {
       <header className={css.intro}>
         <span className={home.overline}>은퇴 선수 드림팀</span>
         <h1 className={css.title}>내 구단</h1>
-        <p className={css.lead}>은퇴한 내 선수들을 모아 라인업과 투수진을 꾸려요. 원래 포지션이 아닌 자리에도 넣을 수 있어요.</p>
+        <p className={css.lead}>은퇴한 내 선수들을 모아 구단을 만들고, 팀 관리에서 야구장 자리마다 선수를 세워요.</p>
       </header>
       {!target ? (
         <section className={home.panel}>
@@ -132,6 +132,8 @@ function TeamBuilder({ players, userId, missingSaves }: { players: RetiredPlayer
   const [nameDraft, setNameDraft] = useState(team.name);
   const [saveFailed, setSaveFailed] = useState(false);
   const [viewing, setViewing] = useState<RetiredPlayer | null>(null);
+  const [tab, setTab] = useState<Tab>("club");
+  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   function update(next: MyTeam) {
     setTeam(next);
@@ -144,93 +146,118 @@ function TeamBuilder({ players, userId, missingSaves }: { players: RetiredPlayer
     if (name !== team.name) update({ ...team, name });
   }
 
+  // 탭 목록 안에서는 좌우 화살표로 옮긴다 (WAI-ARIA 탭 패턴)
+  function moveTab(event: KeyboardEvent) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const index = TABS.findIndex((item) => item.code === tab);
+    const next = TABS[(index + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length].code;
+    setTab(next);
+    tabRefs.current[next]?.focus();
+  }
+
   const overall = teamRating(team, players);
-  const lineup = teamRating(team, players, LINEUP_SLOTS);
-  const pitching = teamRating(team, players, PITCHING_SLOTS);
-  const assignTo = (slot: SlotCode, careerId: number | null) => update(assign(team, slot, careerId));
 
   return (
     <>
-      <section className={`${home.panel} ${css.identity}`} aria-label="구단 정보">
-        <div className={`${css.badge} ${css[team.color]}`} aria-hidden="true">
-          {(nameDraft.trim() || team.name).slice(0, 1)}
-        </div>
-        <div className={css.identityForm}>
-          <label className={styles.field}>
-            <span>구단 이름</span>
-            <input
-              value={nameDraft}
-              maxLength={TEAM_NAME_MAX}
-              onChange={(event) => setNameDraft(event.target.value)}
-              onBlur={commitName}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") event.currentTarget.blur();
-              }}
-            />
-          </label>
-          <div className={css.colors} role="group" aria-label="구단 색">
-            {TEAM_COLORS.map((color) => (
-              <button
-                key={color}
-                type="button"
-                className={`${css.swatch} ${css[color]}`}
-                aria-pressed={team.color === color}
-                aria-label={TEAM_COLOR_LABELS[color]}
-                title={TEAM_COLOR_LABELS[color]}
-                onClick={() => update({ ...team, color })}
-              />
-            ))}
-          </div>
-        </div>
-        <div className={css.rating}>
-          <span className={home.overline}>팀 OVR</span>
-          <strong>{overall.ovr ?? "–"}</strong>
-          <span>{overall.ovr === null ? "선수를 넣으면 계산돼요" : leagueLevelText(overall.ovr)}</span>
-          <span>
-            {overall.filled}/{LINEUP_SLOTS.length + PITCHING_SLOTS.length}명
-          </span>
-        </div>
-      </section>
-      {saveFailed && <p className={styles.bad}>구단 구성을 이 브라우저에 저장하지 못했어요. 저장 공간을 확인해 주세요.</p>}
+      <div className={css.tabs} role="tablist" aria-label="내 구단 화면" onKeyDown={moveTab}>
+        {TABS.map((item) => (
+          <button
+            key={item.code}
+            ref={(node) => {
+              tabRefs.current[item.code] = node;
+            }}
+            type="button"
+            role="tab"
+            id={`team-tab-${item.code}`}
+            aria-controls={`team-panel-${item.code}`}
+            aria-selected={tab === item.code}
+            tabIndex={tab === item.code ? 0 : -1}
+            className={css.tab}
+            onClick={() => setTab(item.code)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
 
-      <SlotSection
-        overline="타선"
-        title="선발 라인업"
-        slots={LINEUP_SLOTS}
-        rating={lineup}
-        team={team}
-        players={players}
-        onAssign={assignTo}
-      />
-      <SlotSection
-        overline="마운드"
-        title="투수진"
-        slots={PITCHING_SLOTS}
-        rating={pitching}
-        team={team}
-        players={players}
-        onAssign={assignTo}
-      />
+      <div role="tabpanel" id={`team-panel-${tab}`} aria-labelledby={`team-tab-${tab}`} className={css.tabPanel}>
+        {tab === "club" ? (
+          <>
+            <section className={`${home.panel} ${css.identity}`} aria-label="구단 정보">
+              <div className={`${css.badge} ${css[team.color]}`} aria-hidden="true">
+                {(nameDraft.trim() || team.name).slice(0, 1)}
+              </div>
+              <div className={css.identityForm}>
+                <label className={styles.field}>
+                  <span>구단 이름</span>
+                  <input
+                    value={nameDraft}
+                    maxLength={TEAM_NAME_MAX}
+                    onChange={(event) => setNameDraft(event.target.value)}
+                    onBlur={commitName}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.currentTarget.blur();
+                    }}
+                  />
+                </label>
+                <div className={css.colors} role="group" aria-label="구단 색">
+                  {TEAM_COLORS.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      className={`${css.swatch} ${css[color]}`}
+                      aria-pressed={team.color === color}
+                      aria-label={TEAM_COLOR_LABELS[color]}
+                      title={TEAM_COLOR_LABELS[color]}
+                      onClick={() => update({ ...team, color })}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className={css.rating}>
+                <span className={home.overline}>팀 OVR</span>
+                <strong>{overall.ovr ?? "–"}</strong>
+                <span>{overall.ovr === null ? "선수를 넣으면 계산돼요" : leagueLevelText(overall.ovr)}</span>
+                <span>
+                  {overall.filled}/{ALL_SLOTS.length}명
+                </span>
+              </div>
+            </section>
+            {overall.filled === 0 && (
+              <div className={css.callout}>
+                <p>아직 자리에 선 선수가 없어요. 팀 관리에서 야구장 자리를 눌러 선수를 세워 보세요.</p>
+                <button type="button" className={styles.primary} onClick={() => setTab("manage")}>
+                  팀 관리로
+                </button>
+              </div>
+            )}
 
-      <section className={home.panel} aria-labelledby="team-roster-title">
-        <div className={home.panelHead}>
-          <div>
-            <span className={home.overline}>은퇴 선수</span>
-            <h2 id="team-roster-title" className={home.panelTitle}>
-              선수 명단
-            </h2>
-          </div>
-          <span className={css.muted}>{players.length}명</span>
-        </div>
-        {missingSaves > 0 && (
-          <p className={css.note}>{missingSaves}명은 서버에서 커리어 기록을 받지 못해서 그림과 OVR 없이 보여요. 팀 OVR에서도 빠져요.</p>
+            <section className={home.panel} aria-labelledby="team-roster-title">
+              <div className={home.panelHead}>
+                <div>
+                  <span className={home.overline}>은퇴 선수</span>
+                  <h2 id="team-roster-title" className={home.panelTitle}>
+                    선수 명단
+                  </h2>
+                </div>
+                <span className={css.muted}>{players.length}명</span>
+              </div>
+              {missingSaves > 0 && (
+                <p className={css.note}>{missingSaves}명은 서버에서 커리어 기록을 받지 못해서 그림과 OVR 없이 보여요. 팀 OVR에서도 빠져요.</p>
+              )}
+              <ul className={css.roster}>
+                {players.map((player) => (
+                  <RosterCard key={player.careerId} player={player} slot={slotOf(team, player.careerId)} onOpen={() => setViewing(player)} />
+                ))}
+              </ul>
+            </section>
+          </>
+        ) : (
+          <TeamField team={team} players={players} onAssign={(slot: SlotCode, careerId: number | null) => update(assign(team, slot, careerId))} />
         )}
-        <ul className={css.roster}>
-          {players.map((player) => (
-            <RosterCard key={player.careerId} player={player} slot={slotOf(team, player.careerId)} onOpen={() => setViewing(player)} />
-          ))}
-        </ul>
-      </section>
+      </div>
+      {saveFailed && <p className={styles.bad}>구단 구성을 이 브라우저에 저장하지 못했어요. 저장 공간을 확인해 주세요.</p>}
       <p className={css.note}>구단 이름과 자리 배치는 이 브라우저에 저장돼요. 다른 기기에서는 처음부터 꾸려야 해요.</p>
 
       {viewing?.state && <CardDialog player={viewing} onClose={() => setViewing(null)} />}
@@ -240,107 +267,6 @@ function TeamBuilder({ players, userId, missingSaves }: { players: RetiredPlayer
 
 function positionText(player: RetiredPlayer): string {
   return player.position ? POSITION_LABELS[player.position] : player.playerType === "batter" ? "타자" : "투수";
-}
-
-function ovrText(player: RetiredPlayer): string {
-  return player.card ? `OVR ${player.card.bestOvr}` : "OVR 모름";
-}
-
-type SlotSectionProps = {
-  overline: string;
-  title: string;
-  slots: readonly SlotCode[];
-  rating: TeamRating;
-  team: MyTeam;
-  players: RetiredPlayer[];
-  onAssign: (slot: SlotCode, careerId: number | null) => void;
-};
-
-function SlotSection({ overline, title, slots, rating, team, players, onAssign }: SlotSectionProps) {
-  const byId = new Map(players.map((player) => [player.careerId, player]));
-  const eligible = players.filter((player) => canFill(player, slots[0]));
-  return (
-    <section className={home.panel} aria-label={title}>
-      <div className={home.panelHead}>
-        <div>
-          <span className={home.overline}>{overline}</span>
-          <h2 className={home.panelTitle}>{title}</h2>
-        </div>
-        <span className={css.muted}>
-          {rating.ovr === null ? `${rating.filled}/${slots.length}명` : `OVR ${rating.ovr} · ${rating.filled}/${slots.length}명`}
-        </span>
-      </div>
-      {eligible.length === 0 && (
-        <p className={css.note}>{slots[0] === "C" ? "은퇴한 타자" : "은퇴한 투수"}가 아직 없어서 이 자리는 채울 수 없어요.</p>
-      )}
-      <ul className={css.slots}>
-        {slots.map((slot) => (
-          <SlotCard
-            key={slot}
-            slot={slot}
-            player={byId.get(team.slots[slot] ?? -1) ?? null}
-            eligible={eligible}
-            team={team}
-            onChange={(careerId) => onAssign(slot, careerId)}
-          />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-type SlotCardProps = {
-  slot: SlotCode;
-  player: RetiredPlayer | null;
-  eligible: RetiredPlayer[];
-  team: MyTeam;
-  onChange: (careerId: number | null) => void;
-};
-
-function SlotCard({ slot, player, eligible, team, onChange }: SlotCardProps) {
-  const moved = player !== null && outOfPosition(player, slot);
-  return (
-    <li className={`${css.slot} ${player ? css.slotFilled : ""}`}>
-      <div className={css.slotHead}>
-        <span className={css.slotLabel}>{SLOT_LABELS[slot]}</span>
-        {moved && <span className={css.moved}>{slotGroup(slot) === "lineup" ? "포지션 이동" : "보직 이동"}</span>}
-      </div>
-      <div className={css.slotBody}>
-        {player?.state ? (
-          <PlayerAvatar spec={specOfPlayer(player.state.player)} crop={BUST_CROP} className={css.bust} />
-        ) : (
-          <span className={css.bustEmpty} aria-hidden="true" />
-        )}
-        <div className={css.slotText}>
-          <strong>{player ? player.name : "비어 있음"}</strong>
-          {player && (
-            <span>
-              {positionText(player)} · {ovrText(player)}
-            </span>
-          )}
-        </div>
-      </div>
-      <select
-        className={css.pick}
-        value={player?.careerId ?? ""}
-        aria-label={`${SLOT_LABELS[slot]} 선수 고르기`}
-        disabled={eligible.length === 0}
-        onChange={(event) => onChange(event.target.value === "" ? null : Number(event.target.value))}
-      >
-        <option value="">{player ? "자리 비우기" : "선수 고르기"}</option>
-        {eligible.map((candidate) => {
-          const where = slotOf(team, candidate.careerId);
-          const elsewhere = where !== null && where !== slot ? ` (지금 ${SLOT_LABELS[where]})` : "";
-          return (
-            <option key={candidate.careerId} value={candidate.careerId}>
-              {candidate.name} · {positionText(candidate)} · {ovrText(candidate)}
-              {elsewhere}
-            </option>
-          );
-        })}
-      </select>
-    </li>
-  );
 }
 
 function RosterCard({ player, slot, onOpen }: { player: RetiredPlayer; slot: SlotCode | null; onOpen: () => void }) {

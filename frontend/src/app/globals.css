@@ -33,6 +33,10 @@
   --sub-soft: #f2e7d3;
   --on-sub: #1f1811;
 
+  /* 내 구단 팀 관리의 야구장 그림: 바랜 잔디와 모래색 흙 (먹선으로 그린 기록지 그림 위에 옅게 깐다) */
+  --field-grass: #dfe5cf;
+  --field-dirt: #ebdcc4;
+
   /* 축하 팝업의 밤하늘. 두 테마에서 같다 */
   --night: #161d36;
   --night-glow: #2d3a6b;
@@ -92,6 +96,8 @@
   --shadow: none;
   --shadow-float: none;
   --overlay: rgb(0 0 0 / 0.72);
+  --field-grass: #142019;
+  --field-dirt: #2a2219;
   color-scheme: dark;
 }
 

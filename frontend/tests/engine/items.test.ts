@@ -9,6 +9,8 @@ import {
   canBuyItem,
   createGame,
   getAttribute,
+  itemPrice,
+  priceMultiplier,
   replay,
   shopStock,
   step,
@@ -211,6 +213,37 @@ describe("아이템 구매", () => {
     if (canBuyItem(state, item) === null) state = step(state, action);
     else log.pop();
     expect(replay("replay-shop", BATTER, log)).toEqual(state);
+  });
+});
+
+describe("연봉에 비례하는 가격 (💬G27)", () => {
+  // 지금 계약의 연봉만 바꾼 상태
+  function paid(state: GameState, salary: number): GameState {
+    const contracts = state.contracts.map((contract, index) => (index === state.contracts.length - 1 ? { ...contract, salary } : contract));
+    return { ...state, contracts };
+  }
+  const base = { ...createGame("price", BATTER), money: MONEY };
+  const item = shopStock(base)[0];
+
+  it("연봉이 기준 이하이면 정가이고, 넘으면 그 배수만큼 비싸진다", () => {
+    expect(priceMultiplier(paid(base, SHOP.priceBaseSalary))).toBe(1);
+    expect(priceMultiplier(paid(base, SHOP.priceBaseSalary / 2))).toBe(1);
+    expect(itemPrice(paid(base, 3000), item)).toBe(item.price);
+    expect(priceMultiplier(paid(base, SHOP.priceBaseSalary * 3))).toBe(3);
+    expect(itemPrice(paid(base, SHOP.priceBaseSalary * 3), item)).toBe(item.price * 3);
+    // 100만 원 단위로 반올림한다
+    expect(itemPrice(paid(base, SHOP.priceBaseSalary * 1.234), item) % 100).toBe(0);
+  });
+
+  it("살 때는 오른 가격만큼 빠지고, 오른 가격에 못 미치면 살 수 없다", () => {
+    const rich = paid(base, SHOP.priceBaseSalary * 10);
+    const price = itemPrice(rich, item);
+    expect(buy(rich, item.code).money).toBe(MONEY - price);
+
+    const short = { ...rich, money: price - 100 };
+    expect(canBuyItem(short, item)).toBe("자금이 부족합니다.");
+    // 같은 돈이라도 연봉이 낮으면 정가라서 살 수 있다
+    expect(canBuyItem(paid(short, 3000), item)).toBeNull();
   });
 });
 

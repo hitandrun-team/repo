@@ -2,8 +2,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { RETIRE_REASON_LABELS } from "@/content/labels";
 import { TeamName } from "@/components/TeamName";
-import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, isHighSchool, nextTeam, type Action, type GameState } from "@/engine";
+import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, canRetire, isHighSchool, nextTeam, type Action, type GameState } from "@/engine";
 import styles from "@/components/game.module.css";
+import { RetireConfirmModal } from "./RetireConfirmModal";
 import { plannedCount, planWarnings, type TrainingPlan } from "./trainingPlan";
 import { UnusedTrainingModal } from "./UnusedTrainingModal";
 
@@ -52,6 +53,8 @@ function Tokens({ label, total, used, special = false }: { label: string; total:
 export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: Props) {
   // 훈련을 남기고 진행하려 할 때 띄우는 확인 팝업
   const [confirming, setConfirming] = useState(false);
+  // 자진 은퇴 확인 팝업
+  const [retiring, setRetiring] = useState(false);
 
   if (game.careerStatus === "retired") {
     return (
@@ -93,6 +96,8 @@ export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: 
   const planned = plannedCount(plan, "normal") + plannedCount(plan, "special");
   const warnings = planWarnings(game, plan);
   const unused = isHub ? game.trainingsLeft + game.specialTrainingsLeft : 0;
+  // 시즌 결산에서는 권고가 없어도 스스로 은퇴할 수 있다. 만 45세 강제 은퇴 시즌에는 진행 버튼이 곧 은퇴다
+  const mayRetire = canRetire(game) && game.age + 1 < FORCED_RETIREMENT_AGE;
 
   function advance() {
     if (unused > 0) setConfirming(true);
@@ -137,7 +142,23 @@ export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: 
           <button type="button" className={styles.primary} onClick={advance}>
             {advanceLabel(game)}
           </button>
+          {mayRetire && (
+            <button type="button" className={styles.quiet} onClick={() => setRetiring(true)}>
+              여기서 은퇴하기
+            </button>
+          )}
         </div>
+      )}
+      {retiring && (
+        <RetireConfirmModal
+          age={game.age}
+          seasons={game.history.length}
+          onClose={() => setRetiring(false)}
+          onRetire={() => {
+            setRetiring(false);
+            onAct({ type: "retire" });
+          }}
+        />
       )}
       {confirming && (
         <UnusedTrainingModal

@@ -1,4 +1,4 @@
-import { AWARDS, AWARD_LEAGUE_SCALE, type AwardContent, type AwardStat } from "@/content/awards";
+import { AWARDS, AWARD_LEAGUE_SCALE, AWARD_RANK, type AwardContent, type AwardStat } from "@/content/awards";
 import { leagueOf } from "@/content/teams";
 import { avg, era, ops, regularBatting, regularPitching } from "@/lib/stats";
 import type { BattingLine, GameState, PitchingLine, SeasonRecord } from "../model/types";
@@ -10,7 +10,8 @@ import { postseasonCut } from "./standings";
 // 경기 난수에 영향을 주지 않고, 다시 계산해도 같다.
 
 // 타이틀 경쟁 결과 하나. 결산 화면에서 내 기록과 경쟁자 기록을 나란히 보여 준다
-export type AwardRace = { award: AwardContent; mine: number; rival: number; qualified: boolean; won: boolean };
+// rank는 이 타이틀에서의 내 순위: 받았으면 1, 놓쳤으면 1위와의 차이로 어림한 2 이상의 값, 출전 기준에 못 미치면 null
+export type AwardRace = { award: AwardContent; mine: number; rival: number; qualified: boolean; won: boolean; rank: number | null };
 
 type Numbers = Partial<Record<AwardStat, number>>;
 
@@ -81,7 +82,12 @@ function raceOf(award: AwardContent, record: SeasonRecord, state: GameState): Aw
   const rival = rivalValue(award, record, state);
   const qualified = meetsConditions(award, record, numbers);
   const beats = award.race.stat === "era" ? mine <= rival : mine >= rival;
-  return { award, mine, rival, qualified, won: qualified && beats && mine > 0 };
+  const won = qualified && beats && mine > 0;
+  // 놓친 타이틀은 1위와의 차이가 클수록 순위가 내려간다. 리그 배율이 있으면 계단 폭도 그만큼 달라진다
+  const k = AWARD_LEAGUE_SCALE[leagueOf(record.teamCode)][award.race.stat] ?? 1;
+  const gap = Math.max(0, award.race.stat === "era" ? mine - rival : rival - mine);
+  const behind = 2 + Math.floor(gap / (award.race.spread * k * AWARD_RANK.step));
+  return { award, mine, rival, qualified, won, rank: won ? 1 : qualified ? behind : null };
 }
 
 function earned(award: AwardContent, record: SeasonRecord, state: GameState): boolean {

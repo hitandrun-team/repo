@@ -6,7 +6,8 @@ import { BATTER, STARTER } from "../engine/helpers";
 
 function game(gameNumber: number, change: Partial<GameLogEntry> = {}): GameLogEntry {
   const rank = { rank: 3, target: 1, gap: 2 };
-  return { gameNumber, split: "first_half", teamWon: true, missed: false, injury: null, rank, ...change };
+  const status = { condition: 70, morale: 60, popularity: 10, stamina: 100, fatigue: 0 };
+  return { gameNumber, split: "first_half", teamWon: true, missed: false, injury: null, status, rank, ...change };
 }
 
 function batting(line: Partial<BattingLine>): BattingLine {

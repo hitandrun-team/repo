@@ -113,15 +113,25 @@ describe("게임 화면 상태", () => {
   });
 
   it("버튼으로 진행한 커리어를 시드와 선택 기록만으로 똑같이 다시 계산한다", () => {
-    const state = run(
+    const firstSeason = run(
       [
         { type: "act", action: { type: "train", attribute: "contact" } },
         { type: "auto", stopAt: "wrap_up" },
+      ],
+      proStart("preview"),
+    );
+    // 시즌 결산에 이적 제안이 와 있으면 거절하고 넘어간다 (제안이 오는지는 시드와 엔진 버전에 따라 다르다)
+    const answered =
+      firstSeason.game?.pendingDecision === "transfer"
+        ? gameReducer(firstSeason, { type: "act", action: { type: "transfer_decision", offer: null } })
+        : firstSeason;
+    const state = run(
+      [
         { type: "act", action: { type: "advance" } },
         { type: "auto", stopAt: "wrap_up" },
         { type: "verify" },
       ],
-      proStart("preview"),
+      answered,
     );
     expect(state.game?.history).toHaveLength(2);
     expect(state.actions.length).toBeGreaterThan(5);

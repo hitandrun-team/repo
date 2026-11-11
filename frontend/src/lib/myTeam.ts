@@ -131,6 +131,18 @@ export function outOfPosition(player: Pick<RetiredPlayer, "position">, slot: Slo
   return player.position !== (group === "rotation" ? "SP" : "RP");
 }
 
+// 자리 고르기 목록: 들어갈 수 있는 선수 중 그 자리가 원래 포지션인 선수가 먼저, 그다음 최고 OVR이 높은 순
+export function candidatesFor(players: RetiredPlayer[], slot: SlotCode): RetiredPlayer[] {
+  return players
+    .filter((player) => canFill(player, slot))
+    .sort(
+      (a, b) =>
+        Number(outOfPosition(a, slot)) - Number(outOfPosition(b, slot)) ||
+        (b.card?.bestOvr ?? -1) - (a.card?.bestOvr ?? -1) ||
+        a.careerId - b.careerId,
+    );
+}
+
 // ── 구단 ──
 
 export const TEAM_COLORS = ["teal", "navy", "crimson", "orange", "gold", "purple"] as const;

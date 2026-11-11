@@ -5,6 +5,7 @@ import {
   DEFAULT_TEAM_NAME,
   EMPTY_TEAM,
   assign,
+  candidatesFor,
   canFill,
   cleanTeamName,
   closestLeague,
@@ -83,6 +84,18 @@ describe("선수 배치", () => {
   it("명단에 없는 선수와 맞지 않는 자리에 든 선수는 뺀다", () => {
     const team: MyTeam = { ...EMPTY_TEAM, slots: { SS: 1, C: 99, SP1: 2, CL: 4 } };
     expect(pruneTeam(team, players).slots).toEqual({ SS: 1, CL: 4 });
+  });
+});
+
+describe("자리 고르기 목록", () => {
+  it("들어갈 수 있는 선수만, 원래 포지션인 선수 먼저, 그다음 최고 OVR 순으로 보여 준다", () => {
+    const second = fake(5, "batter", "2B", 70);
+    const list = [shortstop, catcher, starter, closer, second];
+    expect(candidatesFor(list, "2B").map((player) => player.careerId)).toEqual([5, 1, 2]);
+    expect(candidatesFor(list, "C").map((player) => player.careerId)).toEqual([2, 1, 5]);
+    // 카드가 없는 선수(최고 OVR 모름)는 같은 무리에서 뒤로
+    expect(candidatesFor(list, "CL").map((player) => player.careerId)).toEqual([4, 3]);
+    expect(candidatesFor(list, "SP3").map((player) => player.careerId)).toEqual([3, 4]);
   });
 });
 

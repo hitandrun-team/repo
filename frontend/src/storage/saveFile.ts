@@ -352,6 +352,7 @@ const action: z.ZodType<Action> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("event_choice"), option: count }),
   z.object({ type: z.literal("retirement_decision"), retire: z.boolean() }),
   z.object({ type: z.literal("transfer_decision"), offer: count.nullable() }),
+  z.object({ type: z.literal("retire") }),
 ]);
 
 export const saveFileSchema: z.ZodType<SaveFile> = z

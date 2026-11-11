@@ -11,6 +11,7 @@ import {
   eventChance,
   postseasonCut,
   rankStatus,
+  statusEffects,
   sumBattingLines,
   sumPitchingLines,
   type EventRecord,
@@ -20,12 +21,14 @@ import {
   type RankStatus,
   type SeriesProgress,
   type Split,
+  type Status,
   type TeamRecord,
 } from "@/engine";
 import { describeEffect } from "@/lib/effects";
 import { battingTones, buildEventHighlights, buildHighlights, pitchingTones, rankTone } from "@/lib/highlights";
 import { regularBatting, regularPitching } from "@/lib/stats";
 import type { Playback } from "@/store/gameReducer";
+import { formNumber, formTone } from "./formText";
 import modal from "./modal.module.css";
 
 // 경기 하나를 보여 주는 시간(밀리초)
@@ -147,6 +150,22 @@ function EventResult({ game, record, onConfirm }: EventResultProps) {
   );
 }
 
+// 몸 상태 한 줄: 경기를 치르는 동안 컨디션·사기·피로가 움직이고, 그 합이 경기력에 얼마나 더해지는지 보여 준다 (FE.md 💬G26)
+function FormRow({ status }: { status: Status }) {
+  const effects = statusEffects(status);
+  const tone = formTone(effects.total);
+  return (
+    <p className={`${modal.formRow} ${modal[`form_${tone}`]}`}>
+      <strong>
+        {tone === "flat" ? "경기력 평소대로" : `경기력 ${tone === "up" ? "▲" : "▼"} ${formNumber(effects.total)}`}
+      </strong>
+      <span>컨디션 {Math.round(status.condition)}</span>
+      <span>사기 {Math.round(status.morale)}</span>
+      <span>피로 {Math.round(status.fatigue)}</span>
+    </p>
+  );
+}
+
 type Props = {
   game: GameState;
   playback: Playback;
@@ -261,6 +280,7 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
         </p>
 
         <RankRow status={status} team={totals.team} game={before} inPostseason={totals.inPostseason} series={lastEntry?.series} />
+        <FormRow status={lastEntry?.status ?? before.status} />
 
         <StatCards
           batting={isBatter ? totals.batting : undefined}

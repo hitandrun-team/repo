@@ -24,6 +24,18 @@ export function shopStock(state: GameState): ItemContent[] {
   return stock.sort((a, b) => a.price - b.price);
 }
 
+// 연봉이 오르면 아이템도 비싸진다 (FE.md 💬G27). 지금 계약 연봉이 기준 연봉을 넘는 배수만큼 정가에 곱한다.
+// 연봉이 기준 이하이거나 아직 계약이 없으면(고3) 정가다
+export function priceMultiplier(state: GameState): number {
+  const salary = state.contracts[state.contracts.length - 1]?.salary ?? 0;
+  return Math.max(1, salary / SHOP.priceBaseSalary);
+}
+
+// 지금 이 선수가 내야 하는 가격 (100만 원 단위로 반올림)
+export function itemPrice(state: GameState, item: ItemContent): number {
+  return Math.round((item.price * priceMultiplier(state)) / 100) * 100;
+}
+
 // 잠재력 상한에 닿아서 능력치가 더 오르지 않으면 사도 소용이 없다
 function raisesNothing(state: GameState, item: ItemContent): boolean {
   const attributes = Object.entries(item.effect.attributes ?? {});
@@ -42,7 +54,7 @@ export function canBuyItem(state: GameState, item: ItemContent): string | null {
   if (item.playerType && item.playerType !== state.player.playerType) return "이 선수는 쓸 수 없는 아이템입니다.";
   if (state.season.items.length >= SHOP.itemsPerSeason) return "이번 시즌에는 이미 아이템을 샀습니다.";
   if (!shopStock(state).some((stocked) => stocked.code === item.code)) return "지금 상점에 없는 아이템입니다.";
-  if (state.money < item.price) return "자금이 부족합니다.";
+  if (state.money < itemPrice(state, item)) return "자금이 부족합니다.";
   if (raisesNothing(state, item)) return "잠재력 한계에 닿아서 더 오르지 않습니다.";
   return null;
 }
@@ -53,7 +65,7 @@ export function buyItem(draft: GameState, code: string): void {
   const problem = canBuyItem(draft, item);
   if (problem) throw new EngineError(problem);
 
-  draft.money -= item.price;
+  draft.money -= itemPrice(draft, item);
   draft.season.items.push(item.code);
   applyEffect(draft, item.effect);
 }

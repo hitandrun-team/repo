@@ -5,6 +5,7 @@ import {
   careerCreateBody,
   checkServer,
   pushCareer,
+  rankingBoard,
   retiredCareerSave,
   retiredCareers,
   saveFromServer,
@@ -224,5 +225,41 @@ describe("은퇴 선수 불러오기 (내 구단)", () => {
       "GET /api/v1/careers/me/retired/20/save": { status: 200, body: { save_version: 10, actions: [], snapshot: { state: {} } } },
     });
     expect(await retiredCareerSave(broken.client, 20)).toEqual({ ok: false, error: { kind: "invalid" } });
+  });
+});
+
+describe("전체 랭킹", () => {
+  const board = {
+    category: "best_ovr",
+    updated_at: "2026-11-10T12:30:00Z",
+    entries: [
+      { rank: 1, career_id: 9, player_name: "김한결", nickname: null, role: "batter", position: "CF", last_team_code: "queens_mets", value: 97 },
+      { rank: 2, career_id: 4, player_name: "이도윤", nickname: "도윤", role: "pitcher", position: "SP", last_team_code: null, value: 95 },
+    ],
+  };
+
+  it("부문과 개수를 물어서 순위표를 받는다", async () => {
+    const server = fakeServer({ "GET /api/v1/rankings": { status: 200, body: board } });
+    expect(await rankingBoard(server.client, "best_ovr", 20)).toEqual({ ok: true, value: board });
+  });
+
+  it("주소 뒤에 부문과 개수를 붙인다", async () => {
+    const urls: string[] = [];
+    const server = fakeServer({});
+    server.client.fetch = async (input) => {
+      urls.push(input);
+      return new Response(JSON.stringify(board), { status: 200 });
+    };
+    await rankingBoard(server.client, "mlb_mvp");
+    expect(urls).toEqual(["http://localhost:8000/api/v1/rankings?category=mlb_mvp&limit=50"]);
+  });
+
+  it("서버에 아직 없으면 404로, 순위가 0 이하이면 형식 오류로 실패한다", async () => {
+    const missing = fakeServer({ "GET /api/v1/rankings": { status: 404, body: { detail: "Not Found" } } });
+    const result = await rankingBoard(missing.client, "best_ovr");
+    expect(result.ok === false && result.error).toMatchObject({ kind: "http", status: 404 });
+
+    const broken = fakeServer({ "GET /api/v1/rankings": { status: 200, body: { ...board, entries: [{ ...board.entries[0], rank: 0 }] } } });
+    expect(await rankingBoard(broken.client, "best_ovr")).toEqual({ ok: false, error: { kind: "invalid" } });
   });
 });

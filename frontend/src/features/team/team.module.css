@@ -75,6 +75,67 @@
   --on-team: #ffffff;
 }
 
+/* ── 탭: 구단 · 팀 관리. 머리글 메뉴와 같은 또렷한 윤곽선, 고른 탭은 남색 ── */
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  align-self: flex-start;
+}
+
+.tabs button.tab {
+  min-height: 38px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.tabs button.tab:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.tabs button.tab[aria-selected="true"],
+.tabs button.tab[aria-selected="true"]:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.tabs button.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 아직 아무도 자리에 없을 때 팀 관리로 안내 */
+.callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 14px;
+}
+
 /* ── 구단 정보: 엠블럼 · 이름과 색 · 팀 OVR ── */
 .identity {
   display: grid;
@@ -148,88 +209,7 @@
   color: var(--text);
 }
 
-/* ── 자리 ── */
-.slots {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.slot {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px dashed var(--border-strong);
-  border-radius: 12px;
-  background: var(--surface-muted);
-}
-
-.slotFilled {
-  border-style: solid;
-  border-color: var(--border);
-  background: var(--surface);
-}
-
-.slotHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.slotLabel {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--text-muted);
-}
-
-.moved {
-  border-radius: 6px;
-  padding: 0 6px;
-  background: var(--sub-soft);
-  color: var(--sub-strong);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.slotBody {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-}
-
-.slotText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  font-size: 13px;
-}
-
-.slotText strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-}
-
-.slotText span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.slot:not(.slotFilled) .slotText strong {
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-/* 흉상 그림은 32픽셀이다. 픽셀이 고르게 보이도록 자리에는 1배, 명단에는 2배로 둔다 */
+/* 흉상 그림은 32픽셀이다. 픽셀이 고르게 보이도록 명단에는 2배로 둔다 */
 .bust,
 .bustEmpty {
   flex-shrink: 0;
@@ -251,22 +231,6 @@
   width: 64px;
   height: 64px;
   border-radius: 10px;
-}
-
-.pick {
-  width: 100%;
-  min-height: 34px;
-  padding: 4px 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 13px;
-}
-
-.pick:disabled {
-  color: var(--text-muted);
-  background: var(--surface-muted);
 }
 
 /* ── 선수 명단 ── */
@@ -381,10 +345,6 @@
 }
 
 @media (max-width: 720px) {
-  .slots {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .roster {
     grid-template-columns: minmax(0, 1fr);
   }

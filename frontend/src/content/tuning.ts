@@ -213,6 +213,33 @@ export const INITIAL_STATUS: Status = {
   fatigue: 0,
 };
 
+// 상태가 경기력에 주는 영향 (GAME_RULES 3.6, FE.md 💬G26). 모든 능력치에 더하는 보정값으로 바꾼다.
+// 기준값에서 1 벗어날 때마다 weight만큼 더하거나 뺀다. 피로는 from을 넘은 만큼만 깎는다
+export const STATUS_EFFECT = {
+  condition: { base: 70, weight: 0.14 },
+  morale: { base: 60, weight: 0.09 },
+  stamina: { base: 80, weight: 0.04 },
+  fatigue: { from: 35, weight: 0.18 },
+  // 보정값 합계의 아래·위 한계
+  min: -12,
+  max: 6,
+};
+
+// 경기마다 상태가 움직이는 폭 (💬G26). 컨디션은 좋은 날과 나쁜 날이 며칠씩 이어지고, 사기는 내 활약과 팀 승패를 따라간다
+export const STATUS_DRIFT = {
+  // 컨디션: 매 경기 -noise ~ +noise만큼 흔들리고, 평소 수준(70 + 아이템)으로 pull 비율만큼 돌아온다
+  conditionNoise: 4,
+  conditionPull: 0.04,
+  // 피로가 경기력 저하 기준을 넘으면 넘은 만큼 컨디션의 평소 수준이 내려간다
+  conditionFatigueDrag: 0.4,
+  // 사기: 잘한 경기와 못한 경기, 팀 승패
+  moraleGoodGame: 2,
+  moraleBadGame: 2,
+  moraleTeamWin: 0.3,
+  moraleTeamLoss: 0.3,
+  moralePull: 0.03,
+};
+
 // GAME_RULES 4.1~4.2. 훈련 횟수와 성장량은 12.2 TBD (진행 단계 중 훈련은 💬G4)
 export const TRAINING = {
   perHub: 2,
@@ -321,6 +348,8 @@ export const SHOP = {
   itemsPerSeason: 1,
   minStock: 5,
   maxStock: 6,
+  // 연봉이 이 값을 넘으면 넘은 배수만큼 아이템 가격이 오른다 (💬G27). 그 아래에서는 정가다
+  priceBaseSalary: 6000,
 };
 
 // 타자의 휴식. 주전도 시즌 내내 모든 경기에 나오지 않는다 (임시, GAME_RULES 5 TBD).

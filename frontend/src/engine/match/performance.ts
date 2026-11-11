@@ -1,3 +1,4 @@
+import { STATUS_EFFECT } from "@/content/tuning";
 import type { Status } from "../model/types";
 import { chance, type Rng } from "../rng/rng";
 
@@ -6,17 +7,27 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 // 피로도가 이 값을 넘으면 경기력이 떨어지기 시작한다. 화면의 피로 경고도 이 값을 쓴다.
-export const FATIGUE_PENALTY_FROM = 40;
+export const FATIGUE_PENALTY_FROM = STATUS_EFFECT.fatigue.from;
+
+// 상태 하나하나가 경기력에 더하는 값. 화면에서 "컨디션 +1.4"처럼 보여 줄 때도 쓴다
+export type StatusEffects = { condition: number; morale: number; stamina: number; fatigue: number; total: number };
 
 // 상태가 경기력에 주는 영향 (GAME_RULES 3.6). 모든 능력치에 더하는 보정값 하나로 바꾼다.
 // 컨디션·사기·체력이 낮거나 피로가 쌓이면 손해. 인기는 경기력에 영향이 없다.
+export function statusEffects(status: Status): StatusEffects {
+  const { condition, morale, stamina, fatigue } = STATUS_EFFECT;
+  const parts = {
+    condition: (status.condition - condition.base) * condition.weight,
+    morale: (status.morale - morale.base) * morale.weight,
+    stamina: (status.stamina - stamina.base) * stamina.weight,
+    fatigue: -Math.max(0, status.fatigue - fatigue.from) * fatigue.weight,
+  };
+  const sum = parts.condition + parts.morale + parts.stamina + parts.fatigue;
+  return { ...parts, total: clamp(sum, STATUS_EFFECT.min, STATUS_EFFECT.max) };
+}
+
 export function statusShift(status: Status): number {
-  const shift =
-    (status.condition - 70) * 0.08 +
-    (status.morale - 60) * 0.05 +
-    (status.stamina - 80) * 0.04 -
-    Math.max(0, status.fatigue - FATIGUE_PENALTY_FROM) * 0.12;
-  return clamp(shift, -10, 4);
+  return statusEffects(status).total;
 }
 
 // 능력치가 리그 수준(League OVR)보다 scale만큼 높으면 2배, scale만큼 낮으면 절반이 되는 배율
