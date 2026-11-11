@@ -24,11 +24,11 @@ export function shopStock(state: GameState): ItemContent[] {
   return stock.sort((a, b) => a.price - b.price);
 }
 
-// 연봉이 오르면 아이템도 비싸진다 (FE.md 💬G27). 지금 계약 연봉이 기준 연봉을 넘는 배수만큼 정가에 곱한다.
-// 연봉이 기준 이하이거나 아직 계약이 없으면(고3) 정가다
+// 연봉이 오르면 아이템도 비싸진다 (FE.md 💬G27). 다만 연봉보다 훨씬 느리게 오르고(기준 연봉의 4배면 2배), 정가의 3배를 넘지 않는다.
+// 그래서 연봉이 높을수록 아이템이 연봉에서 차지하는 몫은 줄어든다. 연봉이 기준 이하이거나 아직 계약이 없으면(고3) 정가다
 export function priceMultiplier(state: GameState): number {
   const salary = state.contracts[state.contracts.length - 1]?.salary ?? 0;
-  return Math.max(1, salary / SHOP.priceBaseSalary);
+  return Math.min(SHOP.priceMaxMultiplier, Math.max(1, Math.pow(salary / SHOP.priceBaseSalary, SHOP.priceCurve)));
 }
 
 // 지금 이 선수가 내야 하는 가격 (100만 원 단위로 반올림)

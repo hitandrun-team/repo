@@ -1,9 +1,11 @@
+import { AWARD_LEAGUE_SCALE } from "@/content/awards";
 import { LEAGUE_TEAMS, leagueOf, type LeagueCode } from "@/content/teams";
 import { FIRST_TEAM_OVR, LEAGUE_RULES, TRANSFER } from "@/content/tuning";
 import { EngineError } from "../errors";
 import type { GameState, Standing, TransferOffer } from "../model/types";
 import { era, ops, regularBatting, regularPitching } from "@/lib/stats";
 import { chance, intBetween, pick, type Rng } from "../rng/rng";
+import { awardRaces } from "./awards";
 import { currentContract, levelFor, salaryFor } from "./seasonSimulator";
 import { postseasonCut, rankOf, simulatedStandings } from "./standings";
 
@@ -45,6 +47,30 @@ function awardCount(draft: GameState): number {
   return draft.history[draft.history.length - 1].awards.length;
 }
 
+// 팀 성적과 상관없이 내 기록이 좋은 1군 시즌인지 (팀의 주축, 💬G30). 리그 수준이 높으면 기준을 그만큼 고친다
+export function standoutSeason(draft: GameState): boolean {
+  const record = draft.history[draft.history.length - 1];
+  if (!record || record.level !== "first_team") return false;
+  const scale = AWARD_LEAGUE_SCALE[leagueOf(record.teamCode)];
+  if (draft.player.playerType === "batter") {
+    const line = regularBatting(record);
+    return line.pa >= TRANSFER.standoutMinPa && (ops(line) ?? 0) >= TRANSFER.standoutOps * (scale.ops ?? 1);
+  }
+  const line = regularPitching(record);
+  const starter = draft.player.position === "SP";
+  const minOuts = starter ? TRANSFER.standoutStarterOuts : TRANSFER.standoutRelieverOuts;
+  const maxEra = (starter ? TRANSFER.standoutStarterEra : TRANSFER.standoutRelieverEra) * (scale.era ?? 1);
+  return line.outs >= minOuts && (era(line) ?? 99) <= maxEra;
+}
+
+// 놓쳤지만 아깝게 놓친 타이틀 수 (어림 순위가 기준 안, 💬G29). 3개까지 센다
+export function nearTitles(draft: GameState): number {
+  const record = draft.history[draft.history.length - 1];
+  if (!record) return 0;
+  const near = awardRaces(record, draft).filter((race) => !race.won && race.rank !== null && race.rank <= TRANSFER.nearTitleRank);
+  return Math.min(3, near.length);
+}
+
 // 가을야구에 못 나간 팀. 다른 구단들이 이 팀의 주축을 노린다
 function onWeakTeam(draft: GameState): boolean {
   const rank = draft.history[draft.history.length - 1].rank ?? 0;
@@ -54,6 +80,7 @@ function onWeakTeam(draft: GameState): boolean {
 // 국내 구단은 정해진 시즌을 채우거나, 상을 받을 만큼 잘해야 움직인다. 약팀 선수는 더 일찍 움직인다
 function canMove(draft: GameState, league: LeagueCode): boolean {
   if (league !== "KBO" || draft.seasonNo >= TRANSFER.minSeasons || awardCount(draft) > 0) return true;
+  if (standoutSeason(draft) && draft.seasonNo >= TRANSFER.standoutMinSeasons) return true;
   return onWeakTeam(draft) && draft.seasonNo >= TRANSFER.weakTeamMinSeasons;
 }
 
@@ -89,24 +116,27 @@ function callUpOffers(draft: GameState, league: LeagueCode, rng: Rng): TransferO
   });
 }
 
-// 상을 많이 받은 시즌일수록, 약팀에 있을수록 제안이 온다
-function offerChance(base: number, perAward: number, awards: number, weakTeam: boolean): number {
-  return Math.min(TRANSFER.maxChance, base + perAward * awards + (weakTeam ? TRANSFER.weakTeamChance : 0));
+// 상을 많이 받은 시즌일수록, 타이틀을 아깝게 놓쳤을수록, 약팀에 있을수록 제안이 온다
+function offerChance(base: number, perAward: number, awards: number, near: number, weakTeam: boolean): number {
+  return Math.min(TRANSFER.maxChance, base + perAward * awards + TRANSFER.nearTitleChance * near + (weakTeam ? TRANSFER.weakTeamChance : 0));
 }
 
 function moveOffers(draft: GameState, league: LeagueCode, rng: Rng): TransferOffer[] {
   const awards = awardCount(draft);
+  const near = nearTitles(draft);
   const weakTeam = onWeakTeam(draft);
   const teams: string[] = [];
 
   const leagues = reachableLeagues(draft, league, awards);
-  if (leagues.length > 0 && chance(rng, offerChance(TRANSFER.baseChance, TRANSFER.awardChance, awards, weakTeam))) {
+  if (leagues.length > 0 && chance(rng, offerChance(TRANSFER.baseChance, TRANSFER.awardChance, awards, near, weakTeam))) {
     // 닿을 수 있는 가장 윗 리그의 제안은 꼭 하나 넣는다. 일본을 거치지 않고 바로 미국으로 갈 수 있다
     teams.push(...drawTeams(rng, [leagues[leagues.length - 1]], 1, [draft.teamCode]));
     teams.push(...drawTeams(rng, leagues, intBetween(rng, 0, TRANSFER.maxOffers - 1), [draft.teamCode, ...teams]));
   }
   const room = TRANSFER.maxOffers - teams.length;
-  if (room > 0 && chance(rng, offerChance(TRANSFER.sameLeagueChance, TRANSFER.sameLeagueAwardChance, awards, weakTeam))) {
+  // 팀의 주축이면 상이 없어도 같은 리그 구단이 노린다
+  const standout = standoutSeason(draft) ? TRANSFER.standoutSameLeagueChance : 0;
+  if (room > 0 && chance(rng, Math.min(TRANSFER.maxChance, offerChance(TRANSFER.sameLeagueChance, TRANSFER.sameLeagueAwardChance, awards, near, weakTeam) + standout))) {
     teams.push(...drawTeams(rng, [league], intBetween(rng, 1, room), [draft.teamCode]));
   }
   return teams.map((team) => makeOffer(draft, rng, team, TRANSFER.minYears, TRANSFER.maxYears));

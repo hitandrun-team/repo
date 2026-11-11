@@ -29,7 +29,7 @@ import { TeamName } from "@/components/TeamName";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary } from "@/lib/stats";
 import styles from "@/components/game.module.css";
-import { formMark, formNumber, formReason, formTone } from "./formText";
+import { formMark, formTone } from "./formText";
 import { changedPlan, plannedCount, type TrainingPlan } from "./trainingPlan";
 
 type Props = {
@@ -184,16 +184,11 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
       </ul>
 
       <h3 className={styles.sectionTitle}>상태</h3>
-      {/* 컨디션·사기·체력·피로가 지금 경기력(모든 능력치)에 더하는 값. 인기는 경기력과 상관없다 */}
-      <p className={`${styles.form} ${styles[`form_${formTone(effects.total)}`]}`}>
-        <span>지금 경기력</span>
-        <strong>{formTone(effects.total) === "flat" ? "평소대로" : `능력치 ${formNumber(effects.total)}`}</strong>
-        <span>{formReason(effects)}</span>
-      </p>
       <ul className={styles.statusGrid}>
         {STATUS_KEYS.map((key) => {
           // 피로도는 클수록 나쁜 지표다. 이 값을 넘으면 경기력이 떨어지고 부상 확률도 빠르게 오른다
           const tired = key === "fatigue" && game.status.fatigue > FATIGUE_PENALTY_FROM;
+          // 컨디션·사기·체력·피로가 경기력(모든 능력치)에 더하는 값. 인기는 경기력과 상관없다
           const effect = key === "popularity" ? 0 : effects[key];
           const mark = formMark(effect);
           return (

@@ -188,7 +188,8 @@ const choice = (count: number) => z.int().min(0).max(count - 1);
 
 const look = z.object({
   skin: choice(LOOK_OPTION_COUNTS.skin),
-  hair: choice(LOOK_OPTION_COUNTS.hair),
+  // 2026-11-11에 잠깐 있던 헤어 4~7번(포니테일 등)은 없앴다. 그때 만든 선수는 단정한 머리로 읽는다
+  hair: z.preprocess((value) => (typeof value === "number" && value >= LOOK_OPTION_COUNTS.hair ? 0 : value), choice(LOOK_OPTION_COUNTS.hair)),
   hairColor: choice(LOOK_OPTION_COUNTS.hairColor),
   face: choice(LOOK_OPTION_COUNTS.face),
   body: choice(LOOK_OPTION_COUNTS.body),

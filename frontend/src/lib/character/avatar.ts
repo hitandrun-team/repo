@@ -195,18 +195,6 @@ function hairBack(q: Pixels, x: number, y: number, brim: number, style: number, 
   } else if (style === 3) {
     // 장발: 어깨까지 내려와 끝이 살짝 바깥으로 뻗친다
     poly(q, [[x - 27, y - 10], [x - 10, y - 2], [x - 8, y + 18], [x - 13, y + 29], [x - 22, y + 33], [x - 35, y + 35], [x - 29, y + 26], [x - 29, y + 10]], c);
-  } else if (style === 4) {
-    // 포니테일: 뒤통수에서 묶은 머리가 뒤로 뻗었다가 아래로 떨어진다
-    poly(q, [[x - 23, y - 9], [x - 32, y - 12], [x - 40, y - 5], [x - 43, y + 8], [x - 40, y + 21], [x - 34, y + 27], [x - 33, y + 15], [x - 31, y + 5], [x - 27, y - 1]], c);
-  } else if (style === 6) {
-    // 곱슬머리: 동글동글한 컬이 뒤통수를 따라 붙는다
-    disc(q, x - 26, y - 5, 7, c);
-    disc(q, x - 28, y + 4, 7, c);
-    disc(q, x - 24, y + 12, 6.5, c);
-    disc(q, x - 16, y + 15, 6, c);
-  } else if (style === 7) {
-    // 가르마 펌: 목덜미가 도톰하게 부풀어 있다
-    poly(q, [[x - 26, y - 6], [x - 31, y + 2], [x - 29, y + 10], [x - 23, y + 16], [x - 14, y + 15], [x - 10, y + 9], [x - 20, y + 9]], c);
   }
 }
 
@@ -224,29 +212,6 @@ function hairFront(q: Pixels, x: number, y: number, brim: number, style: number,
   if (style === 3) {
     // 장발: 앞머리를 옆으로 넘긴다
     poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 3], [x + 17, y - 8], [x + 6, y - 9], [x - 8, y - 6], [x - 18, y + 1], [x - 24, y + 1]], c);
-    return;
-  }
-  if (style === 4) {
-    // 포니테일: 앞머리를 옆으로 넘겨 이마가 드러나고, 귀 앞으로 잔머리 한 가닥이 내려온다
-    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 6], [x + 14, y - 9], [x + 2, y - 8], [x - 10, y - 4], [x - 18, y + 2], [x - 24, y + 4]], c);
-    poly(q, [[x - 24, y], [x - 20, y], [x - 21, y + 13], [x - 24, y + 11]], c);
-    return;
-  }
-  if (style === 5) {
-    // 스파이크: 짧게 세운 머리라 이마 위로 뾰족한 끝만 조금 보인다
-    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 24, y - 7], [x + 19, y - 4], [x + 14, y - 9], [x + 9, y - 4], [x + 4, y - 9], [x - 1, y - 4], [x - 6, y - 9], [x - 11, y - 4], [x - 16, y - 8], [x - 21, y - 2], [x - 24, y - 4]], c);
-    return;
-  }
-  if (style === 6) {
-    // 곱슬머리: 동글동글한 컬이 이마를 따라 줄지어 내려온다
-    rect(q, x - 24, brim - 2, 49, 6, c);
-    for (let i = 0; i < 6; i++) disc(q, x - 20 + i * 8.5, y - 5 + (i % 2) * 2, 5.5, c);
-    return;
-  }
-  if (style === 7) {
-    // 가르마 펌: 가운데를 가르고 양옆으로 넘겨서 이마 한가운데가 보인다
-    poly(q, [[x - 24, brim - 2], [x + 5, brim - 2], [x + 2, y - 8], [x - 5, y - 3], [x - 12, y + 1], [x - 19, y + 5], [x - 24, y + 6]], c);
-    poly(q, [[x + 7, brim - 2], [x + 25, brim - 2], [x + 25, y + 3], [x + 21, y + 1], [x + 15, y - 4], [x + 9, y - 8]], c);
     return;
   }
   // 단정한 머리: 앞머리 끝이 들쭉날쭉하게 이마로 내려온다
@@ -270,25 +235,6 @@ function hairTop(q: Pixels, x: number, brim: number, style: number, c: number): 
   } else if (style === 3) {
     // 장발: 가르마를 타고 양옆으로 내린다
     poly(q, [[x - 27, brim + 2], [x - 25, brim - 12], [x - 14, brim - 20], [x + 2, brim - 21], [x + 18, brim - 18], [x + 27, brim - 8], [x + 27, brim + 2]], c);
-  } else if (style === 4) {
-    // 포니테일: 매끈하게 넘긴 정수리 뒤로 묶은 머리가 솟는다
-    poly(q, [[x - 27, brim + 2], [x - 26, brim - 12], [x - 15, brim - 20], [x + 2, brim - 21], [x + 18, brim - 17], [x + 27, brim - 7], [x + 27, brim + 2]], c);
-    poly(q, [[x - 24, brim - 8], [x - 33, brim - 14], [x - 41, brim - 6], [x - 40, brim + 2], [x - 28, brim + 2]], c);
-  } else if (style === 5) {
-    // 스파이크: 위로 뾰족뾰족 세운다
-    poly(q, [[x - 27, brim + 2], [x - 29, brim - 12], [x - 23, brim - 17], [x - 21, brim - 28], [x - 14, brim - 21], [x - 9, brim - 32], [x - 3, brim - 22], [x + 3, brim - 33], [x + 9, brim - 22], [x + 15, brim - 30], [x + 20, brim - 19], [x + 27, brim - 23], [x + 28, brim - 8], [x + 28, brim + 2]], c);
-  } else if (style === 6) {
-    // 곱슬머리: 컬이 둥글게 부풀어 오른다
-    disc(q, x - 27, brim - 5, 7.5, c);
-    disc(q, x - 22, brim - 16, 8.5, c);
-    disc(q, x - 11, brim - 23, 8.5, c);
-    disc(q, x + 1, brim - 26, 8.5, c);
-    disc(q, x + 13, brim - 23, 8.5, c);
-    disc(q, x + 23, brim - 15, 8.5, c);
-    disc(q, x + 28, brim - 4, 7.5, c);
-  } else if (style === 7) {
-    // 가르마 펌: 가르마에서 양옆으로 볼륨 있게 넘어간다
-    poly(q, [[x - 28, brim + 2], [x - 29, brim - 10], [x - 21, brim - 21], [x - 7, brim - 25], [x + 3, brim - 19], [x + 10, brim - 25], [x + 21, brim - 20], [x + 29, brim - 9], [x + 28, brim + 2]], c);
   }
 }
 

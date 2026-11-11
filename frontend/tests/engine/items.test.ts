@@ -216,7 +216,7 @@ describe("아이템 구매", () => {
   });
 });
 
-describe("연봉에 비례하는 가격 (💬G27)", () => {
+describe("연봉을 따라 오르는 가격 (💬G27)", () => {
   // 지금 계약의 연봉만 바꾼 상태
   function paid(state: GameState, salary: number): GameState {
     const contracts = state.contracts.map((contract, index) => (index === state.contracts.length - 1 ? { ...contract, salary } : contract));
@@ -225,14 +225,25 @@ describe("연봉에 비례하는 가격 (💬G27)", () => {
   const base = { ...createGame("price", BATTER), money: MONEY };
   const item = shopStock(base)[0];
 
-  it("연봉이 기준 이하이면 정가이고, 넘으면 그 배수만큼 비싸진다", () => {
+  it("연봉이 기준 이하이면 정가이고, 넘으면 연봉보다 느리게 오른다", () => {
     expect(priceMultiplier(paid(base, SHOP.priceBaseSalary))).toBe(1);
     expect(priceMultiplier(paid(base, SHOP.priceBaseSalary / 2))).toBe(1);
     expect(itemPrice(paid(base, 3000), item)).toBe(item.price);
-    expect(priceMultiplier(paid(base, SHOP.priceBaseSalary * 3))).toBe(3);
-    expect(itemPrice(paid(base, SHOP.priceBaseSalary * 3), item)).toBe(item.price * 3);
+    // 기준의 4배면 2배이고, 아무리 많아도 정가의 3배까지만
+    expect(priceMultiplier(paid(base, SHOP.priceBaseSalary * 4))).toBeCloseTo(2);
+    expect(priceMultiplier(paid(base, SHOP.priceBaseSalary * 100))).toBe(SHOP.priceMaxMultiplier);
     // 100만 원 단위로 반올림한다
     expect(itemPrice(paid(base, SHOP.priceBaseSalary * 1.234), item) % 100).toBe(0);
+  });
+
+  it("연봉이 높을수록 아이템이 연봉에서 차지하는 몫이 줄어든다", () => {
+    const elite = ITEMS.filter((item) => item.effect.attributes).sort((a, b) => b.price - a.price)[0];
+    const share = (salary: number) => itemPrice(paid(base, salary), elite) / salary;
+    // 한국 주전(2억 원) → 일본 스타(6억 7천만 원) → 미국 스타(18억 원)
+    expect(share(67_500)).toBeLessThan(share(20_000));
+    expect(share(180_000)).toBeLessThan(share(67_500));
+    // 미국 스타면 최고급 능력치 아이템도 연봉의 4분의 1 언저리라 넉넉히 산다
+    expect(share(180_000)).toBeLessThan(0.3);
   });
 
   it("살 때는 오른 가격만큼 빠지고, 오른 가격에 못 미치면 살 수 없다", () => {

@@ -6,7 +6,8 @@ import { FIRST_TEAM_OVR, LEAGUE_OVR, LEAGUE_RULES, TRANSFER, leagueOvr } from "@
 import { createGame, nextTeam, step, suggestAction, teamOvr, type Contract, type GameState, type TransferOffer } from "@/engine";
 import { createRng } from "@/engine/rng/rng";
 import { levelFor, salaryFor } from "@/engine/season/seasonSimulator";
-import { decideTransfer, offerTransfers } from "@/engine/season/transfer";
+import { decideTransfer, nearTitles, offerTransfers, standoutSeason } from "@/engine/season/transfer";
+import { emptyBattingLine } from "@/engine/model/lines";
 import { BATTER, playToWrapUp } from "./helpers";
 
 const base = () => createGame("transfer", BATTER);
@@ -410,5 +411,50 @@ describe("퓨처스 활약 선수의 1군 보장 제안", () => {
     expect(next.teamCode).toBe(contract.teamCode);
     expect(next.ovr).toBeLessThan(FIRST_TEAM_OVR);
     expect(next.level).toBe("first_team");
+  });
+});
+
+describe("상이 없어도 기록이 좋으면 오는 제안 (💬G30)", () => {
+  // 마지막 시즌의 타격 기록과 순위를 바꾼다. 상은 없다
+  function season(change: Partial<GameState>, batting: Partial<ReturnType<typeof emptyBattingLine>>, rank = 2): GameState {
+    const state = withAwards(wrappedUp({ level: "first_team", age: 25, ovr: 76, ...change }), []);
+    const history = state.history.map((record, index) =>
+      index === state.history.length - 1
+        ? { ...record, level: "first_team" as const, rank, batting: { first_half: { ...emptyBattingLine(), games: 140, ...batting } } }
+        : record,
+    );
+    return { ...state, history };
+  }
+  // OPS .900 (출루율 .400 + 장타율 .500), 550타석
+  const good = { pa: 550, ab: 480, hits: 144, doubles: 30, hr: 18, bb: 70 };
+  // OPS .600 안팎
+  const plain = { pa: 550, ab: 500, hits: 120, doubles: 15, hr: 3, bb: 40 };
+
+  it("타석과 OPS가 기준을 넘은 1군 시즌이 팀의 주축이다", () => {
+    expect(standoutSeason(season({}, good))).toBe(true);
+    expect(standoutSeason(season({}, plain))).toBe(false);
+    expect(standoutSeason(season({}, { ...good, pa: 200, ab: 175, hits: 52, bb: 25 }))).toBe(false);
+  });
+
+  it("국내 3년 차 강팀 주축이면 상이 없어도 같은 리그 제안이 온다", () => {
+    // 5년이 안 됐고 상도 없고 가을야구 팀이라 예전에는 제안을 받을 수 없었다
+    const early = { seasonNo: TRANSFER.standoutMinSeasons };
+    expect(offerRate(season(early, plain))).toBe(0);
+    const rate = offerRate(season(early, good));
+    expect(rate).toBeGreaterThan(0.3);
+    expect(offeredLeagues(season(early, good)).has("KBO")).toBe(true);
+  });
+
+  it("주축이면 같은 리그 제안이 더 자주 온다", () => {
+    const veteran = { seasonNo: TRANSFER.minSeasons + 1, ovr: 70 };
+    expect(offerRate(season(veteran, good))).toBeGreaterThan(offerRate(season(veteran, plain)) + 0.2);
+  });
+
+  it("타이틀을 아깝게 놓친 시즌에는 제안 확률이 조금 오른다", () => {
+    const veteran = { seasonNo: TRANSFER.minSeasons + 1, ovr: 70 };
+    // 타율 .350은 타격왕 1위(.365 언저리)에 가깝다
+    const close = season(veteran, { pa: 600, ab: 540, hits: 189, doubles: 20, hr: 6, bb: 50 });
+    expect(nearTitles(close)).toBeGreaterThan(0);
+    expect(nearTitles(season(veteran, plain))).toBe(0);
   });
 });

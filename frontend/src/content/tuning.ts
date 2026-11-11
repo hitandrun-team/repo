@@ -120,6 +120,20 @@ export const TRANSFER = {
   // 국내에서도 weakTeamMinSeasons만 뛰면 제안이 온다
   weakTeamChance: 0.15,
   weakTeamMinSeasons: 3,
+  // 팀 성적과 상관없이 내 기록이 좋은 시즌(팀의 주축)에는 같은 리그 구단이 노린다 (💬G30).
+  // 리그 배율(AWARD_LEAGUE_SCALE)로 고친 기준: 타자 OPS·타석, 선발 평균자책점·이닝, 불펜 평균자책점·이닝
+  standoutOps: 0.85,
+  standoutMinPa: 400,
+  standoutStarterEra: 3.3,
+  standoutStarterOuts: 450,
+  standoutRelieverEra: 2.8,
+  standoutRelieverOuts: 150,
+  // 주축 시즌이면 국내에서도 이만큼만 뛰면 제안을 받을 수 있고, 같은 리그 제안 확률에 이만큼 더한다
+  standoutMinSeasons: 3,
+  standoutSameLeagueChance: 0.35,
+  // 타이틀을 놓쳤어도 어림 순위가 이 안이면(💬G29) 경쟁 하나마다 해외·같은 리그 제안 확률에 더한다 (3개까지)
+  nearTitleRank: 3,
+  nearTitleChance: 0.06,
   // 해외 계약이 끝났는데 제안이 없으면 OVR이 맞는 한국·일본 구단이 제안한다
   fallbackOffers: 2,
   fallbackMaxYears: 3,
@@ -348,8 +362,12 @@ export const SHOP = {
   itemsPerSeason: 1,
   minStock: 5,
   maxStock: 6,
-  // 연봉이 이 값을 넘으면 넘은 배수만큼 아이템 가격이 오른다 (💬G27). 그 아래에서는 정가다
+  // 연봉이 이 값을 넘으면 아이템 가격이 오른다 (💬G27). 그 아래에서는 정가다.
+  // 오르는 폭은 연봉 배수의 priceCurve 제곱이라 연봉보다 훨씬 느리게 오른다. 연봉을 아주 많이 받으면 넉넉히 살 수 있다
   priceBaseSalary: 6000,
+  priceCurve: 0.5,
+  // 아무리 연봉이 많아도 정가의 이 배수를 넘지 않는다. 미국 리그 스타(연봉 18억 원 안팎)도 최고급 능력치 아이템이 연봉의 4분의 1쯤이다
+  priceMaxMultiplier: 3,
 };
 
 // 타자의 휴식. 주전도 시즌 내내 모든 경기에 나오지 않는다 (임시, GAME_RULES 5 TBD).

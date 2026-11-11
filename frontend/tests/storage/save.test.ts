@@ -121,6 +121,16 @@ describe("세이브 검사 (FE.md 9장)", () => {
     expect(result).toEqual({ ok: false, message: "더 새로운 버전의 게임에서 만든 세이브예요. 게임을 새로고침해 주세요." });
   });
 
+  it("잠깐 있다 없어진 헤어(4~7번)로 만든 선수는 단정한 머리로 읽는다", () => {
+    const result = parseEdited((raw) => {
+      raw.state.player.look.hair = 5;
+      raw.createdWith.look.hair = 7;
+    });
+    expect(result.ok && result.save.state.player.look.hair).toBe(0);
+    expect(result.ok && result.save.createdWith.look.hair).toBe(0);
+    expect(parseEdited((raw) => (raw.state.player.look.hair = -1)).ok).toBe(false);
+  });
+
   it("빠진 값이나 틀린 자료형을 막는다", () => {
     expect(parseEdited((raw) => delete raw.state.status).ok).toBe(false);
     expect(parseEdited((raw) => (raw.state.ovr = "99")).ok).toBe(false);

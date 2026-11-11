@@ -2,7 +2,7 @@
 // 아직 TBD인 숫자는 여기가 아니라 content/tuning.ts에 임시값으로 둔다.
 
 // 같은 시드의 결과가 달라지는 변경(공식, tuning.ts 수치)을 하면 올린다
-export const ENGINE_VERSION = "0.18.0";
+export const ENGINE_VERSION = "0.19.0";
 export const RULES_VERSION = "0.3";
 
 export const START_AGE = 18; // GAME_RULES 1.2는 19세 (FE.md 💬G9)

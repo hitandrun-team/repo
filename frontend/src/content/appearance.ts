@@ -15,17 +15,7 @@ export const SKIN_TONES: { label: string; ramp: Ramp }[] = [
   { label: "어두운 톤", ramp: ["#5f3d25", "#84593a", "#a27350"] },
 ];
 
-// 새 모양은 뒤에만 더한다. 세이브에는 순서 번호가 들어 있어서 앞의 순서를 바꾸면 예전 선수의 머리가 달라진다
-export const HAIR_STYLES = [
-  { label: "단정한 머리" },
-  { label: "빡빡이" },
-  { label: "웨이브" },
-  { label: "장발" },
-  { label: "포니테일" },
-  { label: "스파이크" },
-  { label: "곱슬머리" },
-  { label: "가르마 펌" },
-];
+export const HAIR_STYLES = [{ label: "단정한 머리" }, { label: "빡빡이" }, { label: "웨이브" }, { label: "장발" }];
 
 export const HAIR_COLORS: { label: string; ramp: Ramp }[] = [
   { label: "검정", ramp: ["#17151b", "#2a262f", "#454049"] },
