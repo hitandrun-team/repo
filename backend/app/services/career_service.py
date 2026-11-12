@@ -48,7 +48,9 @@ class CareerService:
         career = await self.get_my_career(user_id)
         career.status = "retired"
         career.retire_reason = retire_reason
-        career.retired_at = datetime.now(timezone.utc)
+        # careers.retired_at은 시간대 없는 timestamp 칸이라, UTC 시각에서 시간대 표시를 떼고 넣는다 (FE.md 💬E25).
+        # 시간대가 붙은 값을 넣으면 asyncpg가 거절해서 은퇴 처리가 500으로 실패했다
+        career.retired_at = datetime.now(timezone.utc).replace(tzinfo=None)
         return await self.career_repo.save(career)
 
     async def get_retired_careers(self, user_id: int) -> list[Career]:
