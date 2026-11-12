@@ -1,88 +1,103 @@
 /* 색은 이 파일의 CSS 변수만 쓴다 (단일 출처). 컴포넌트에 헥스 색을 직접 적지 않는다.
-   팔레트: Dugout Teal — 따뜻한 중성색 + 차분한 청록 메인 + 특별한 순간에만 쓰는 브론즈 서브.
-   비율 목표: 중성 60 / 메인 30 / 서브 10 (면적이 아니라 시각적 중요도 기준) */
+   팔레트: 기록지와 잉크 (unslop 방향, FE.md 3장)
+   - 바탕은 크림색 종이, 글자는 먹색. 면과 글자는 거의 무채색으로 두고 색은 내용에 맡긴다
+   - 강조는 남색 잉크 하나. 주요 버튼, 선택, 핵심 숫자 하나에만 드물게 쓴다
+   - 빨간 실밥(--stitch)은 시그니처. 기록지 다이아몬드의 진행 표시에만 쓴다
+   - 브론즈(--sub)는 수상·카드 등급 같은 특별한 순간에만 쓴다
+   다크는 야간 경기: 먹빛 남색 바탕에 같은 역할의 밝은 색 */
 :root {
-  /* 중성 */
-  --bg: #f5f4f1;
-  --surface: #fcfbf8;
-  --surface-muted: #efece6;
-  --border: #d7d1c7;
+  /* 중성: 종이와 먹 */
+  --bg: #f7f4ee;
+  --surface: #fdfbf7;
+  --surface-muted: #efe9df;
+  /* 가는 선 (글자색의 약 10%) */
+  --border: #e3dcd0;
   /* 입력칸처럼 테두리가 곧 모양인 곳 (배경 대비 3:1 이상) */
-  --border-strong: #8f887b;
-  --text: #262522;
-  --text-muted: #676257;
+  --border-strong: #8a8174;
+  --text: #1f1b16;
+  --text-muted: #5e554a;
 
-  /* 메인: 차분한 청록 */
-  --accent: #2e6f6a;
-  --accent-strong: #255b57;
-  --accent-soft: #dcebe8;
-  --on-accent: #f8fcfb;
+  /* 강조: 남색 잉크 */
+  --accent: #23395d;
+  --accent-strong: #182a47;
+  --accent-soft: #e4e8ef;
+  --on-accent: #fdfbf7;
 
-  /* 서브: 특별한 순간의 브론즈 */
-  --star: #e3a800;
-  --sub: #b07a3a;
+  /* 시그니처: 야구공 실밥 빨강 */
+  --stitch: #b8322a;
+
+  /* 특별한 순간: 브론즈 */
+  --star: #d4a017;
+  --sub: #a8742a;
   --sub-strong: #7a521f;
-  --sub-soft: #f1e6d7;
+  --sub-soft: #f2e7d3;
   --on-sub: #1f1811;
-  /* 홈 첫 칸의 경기장. 다크에서도 짙은 청록을 유지한다 */
-  --field: #2e6f6a;
-  --field-deep: #255b57;
-  --on-field: #f8fcfb;
+
+  /* 내 구단 팀 관리의 야구장 그림: 바랜 잔디와 모래색 흙 (먹선으로 그린 기록지 그림 위에 옅게 깐다) */
+  --field-grass: #dfe5cf;
+  --field-dirt: #ebdcc4;
 
   /* 축하 팝업의 밤하늘. 두 테마에서 같다 */
   --night: #161d36;
   --night-glow: #2d3a6b;
 
   /* 상태·피드백. 상승 ▲ 빨강, 하락 ▼ 파랑 (기호와 숫자를 항상 함께 표시) */
-  --up: #c64242;
-  --down: #2f67b2;
-  --warn: #825b16;
-  --warn-soft: #f4e8cf;
-  --danger: #933e3e;
-  --danger-soft: #f6dede;
+  --up: #b3362f;
+  --down: #2f5d9e;
+  --warn: #7a5a14;
+  --warn-soft: #f2e6cc;
+  --danger: #9a3730;
+  --danger-soft: #f5dfdb;
 
-  --shadow: 0 1px 2px rgb(38 37 34 / 0.05);
-  --overlay: rgb(38 37 34 / 0.7);
+  --shadow: 0 1px 2px rgb(31 27 22 / 0.05);
+  /* 종이 위에 한 장 더 얹힌 것 (홈의 기록지) */
+  --shadow-float: 0 8px 24px rgb(31 27 22 / 0.06);
+  --overlay: rgb(20 18 15 / 0.6);
   --radius: 12px;
+  /* 움직임: 곡선 하나와 길이 몇 가지 */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 150ms;
   color-scheme: light;
-  --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR",
-    sans-serif;
+  /* 본문은 IBM Plex Sans KR, 큰 제목은 함렛(명조). 둘 다 layout.tsx에서 불러온다 */
+  --font: var(--font-ui), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-title: var(--font-display), "AppleMyungjo", "Batang", serif;
 }
 
 /* 기본은 라이트. 다크는 사용자가 버튼으로 고를 때만 적용한다 (lib/theme.ts) */
 :root[data-theme="dark"] {
-  --bg: #171816;
-  --surface: #1f211f;
-  --surface-muted: #262925;
-  --border: #3a3e39;
-  --border-strong: #71766e;
-  --text: #ece9e2;
-  --text-muted: #b7b1a4;
+  --bg: #0b0d14;
+  --surface: #11141c;
+  --surface-muted: #1a1e28;
+  --border: #252a36;
+  --border-strong: #6b7487;
+  --text: #eef0f5;
+  --text-muted: #a3a9b8;
 
-  --accent: #5fa79f;
-  --accent-strong: #78b7b0;
-  --accent-soft: #223532;
-  --on-accent: #0f1716;
+  --accent: #9db6dd;
+  --accent-strong: #bccbe6;
+  --accent-soft: #1b2436;
+  --on-accent: #0b0d14;
 
-  --field: #24504b;
-  --field-deep: #183532;
-  --on-field: #ece9e2;
+  --stitch: #e06a5f;
 
   --star: #f2c94c;
   --sub: #d2a261;
   --sub-strong: #e0b57b;
-  --sub-soft: #3a2e1f;
+  --sub-soft: #2c2519;
   --on-sub: #1b140d;
 
-  --up: #e36b6b;
-  --down: #6ca5f0;
+  --up: #e57368;
+  --down: #79a6ec;
   --warn: #d8a14e;
-  --warn-soft: #3b301d;
-  --danger: #d97a7a;
-  --danger-soft: #3f2525;
+  --warn-soft: #2f2716;
+  --danger: #e07b72;
+  --danger-soft: #3a2224;
 
   --shadow: none;
-  --overlay: rgb(0 0 0 / 0.75);
+  --shadow-float: none;
+  --overlay: rgb(0 0 0 / 0.72);
+  --field-grass: #142019;
+  --field-dirt: #2a2219;
   color-scheme: dark;
 }
 
@@ -113,6 +128,19 @@ input,
 select {
   font: inherit;
   color: inherit;
+}
+
+/* 제목은 굵기 대신 크기로 위계를 만든다. 600이 가장 굵다 */
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+}
+
+strong,
+b {
+  font-weight: 600;
 }
 
 /* 키보드로 이동할 때만 보이는 포커스 표시 */

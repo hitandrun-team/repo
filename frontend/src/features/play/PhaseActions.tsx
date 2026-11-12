@@ -2,15 +2,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { RETIRE_REASON_LABELS } from "@/content/labels";
 import { TeamName } from "@/components/TeamName";
-import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, isHighSchool, nextTeam, type Action, type GameState } from "@/engine";
+import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, canRetire, isHighSchool, nextTeam, type Action, type GameState } from "@/engine";
 import styles from "@/components/game.module.css";
+import { RetireConfirmModal } from "./RetireConfirmModal";
 import { plannedCount, planWarnings, type TrainingPlan } from "./trainingPlan";
 import { UnusedTrainingModal } from "./UnusedTrainingModal";
 
 type Props = {
   game: GameState;
   onAct: (action: Action) => void;
-  onAuto: (stopAt: "wrap_up" | "decision") => void;
   plan: TrainingPlan;
   onPlanConfirm: () => void;
   onPlanClear: () => void;
@@ -36,9 +36,25 @@ function advanceLabel(game: GameState): string {
   }
 }
 
-export function PhaseActions({ game, onAct, onAuto, plan, onPlanConfirm, onPlanClear }: Props) {
+// 남은 훈련권. 담은 만큼은 빈 칸(점선)으로, 아직 남은 것은 채운 칸으로 보여 준다
+function Tokens({ label, total, used, special = false }: { label: string; total: number; used: number; special?: boolean }) {
+  const left = total - used;
+  return (
+    <span className={styles.tokenRow} aria-label={`${label} ${total}개 중 ${left}개 남음`}>
+      <span className={styles.tokenLabel}>{label}</span>
+      {Array.from({ length: total }, (_, index) => (
+        <span key={index} className={`${styles.token} ${special ? styles.tokenSpecial : ""} ${index < left ? "" : styles.tokenUsed}`} aria-hidden="true" />
+      ))}
+      <span className={styles.tokenCount}>{left}</span>
+    </span>
+  );
+}
+
+export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: Props) {
   // 훈련을 남기고 진행하려 할 때 띄우는 확인 팝업
   const [confirming, setConfirming] = useState(false);
+  // 자진 은퇴 확인 팝업
+  const [retiring, setRetiring] = useState(false);
 
   if (game.careerStatus === "retired") {
     return (
@@ -80,6 +96,8 @@ export function PhaseActions({ game, onAct, onAuto, plan, onPlanConfirm, onPlanC
   const planned = plannedCount(plan, "normal") + plannedCount(plan, "special");
   const warnings = planWarnings(game, plan);
   const unused = isHub ? game.trainingsLeft + game.specialTrainingsLeft : 0;
+  // 시즌 결산에서는 권고가 없어도 스스로 은퇴할 수 있다. 만 45세 강제 은퇴 시즌에는 진행 버튼이 곧 은퇴다
+  const mayRetire = canRetire(game) && game.age + 1 < FORCED_RETIREMENT_AGE;
 
   function advance() {
     if (unused > 0) setConfirming(true);
@@ -94,28 +112,25 @@ export function PhaseActions({ game, onAct, onAuto, plan, onPlanConfirm, onPlanC
         </p>
       )}
       {isHub && (
-        <p className={styles.hint}>
-          남은 훈련 <strong>{game.trainingsLeft}회</strong>
+        <div className={styles.tokens}>
+          <Tokens label="훈련권" total={game.trainingsLeft} used={plannedCount(plan, "normal")} />
           {game.phase === "allstar" && (
-            <>
-              {" "}
-              · 특별 훈련 <strong>{game.specialTrainingsLeft}회</strong>
-            </>
+            <Tokens label="특별 훈련권" special total={game.specialTrainingsLeft} used={plannedCount(plan, "special")} />
           )}
-        </p>
+        </div>
       )}
       {planned > 0 ? (
         <>
           {warnings.length > 0 && (
             <ul className={styles.trainWarn}>
               {warnings.map((warning) => (
-                <li key={warning}>⚠ {warning}</li>
+                <li key={warning}>{warning}</li>
               ))}
             </ul>
           )}
           <div className={styles.actions}>
             <button type="button" className={styles.primary} onClick={onPlanConfirm}>
-              훈련 확인 ({planned}회)
+              훈련 시작 · {planned}회
             </button>
             <button type="button" onClick={onPlanClear}>
               다시 고르기
@@ -127,13 +142,23 @@ export function PhaseActions({ game, onAct, onAuto, plan, onPlanConfirm, onPlanC
           <button type="button" className={styles.primary} onClick={advance}>
             {advanceLabel(game)}
           </button>
-          <button type="button" onClick={() => onAuto("wrap_up")}>
-            {isHighSchool(game) ? "드래프트까지 자동" : "결산까지 자동"}
-          </button>
-          <button type="button" onClick={() => onAuto("decision")}>
-            은퇴 권고까지 자동
-          </button>
+          {mayRetire && (
+            <button type="button" className={styles.quiet} onClick={() => setRetiring(true)}>
+              여기서 은퇴하기
+            </button>
+          )}
         </div>
+      )}
+      {retiring && (
+        <RetireConfirmModal
+          age={game.age}
+          seasons={game.history.length}
+          onClose={() => setRetiring(false)}
+          onRetire={() => {
+            setRetiring(false);
+            onAct({ type: "retire" });
+          }}
+        />
       )}
       {confirming && (
         <UnusedTrainingModal

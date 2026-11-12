@@ -1,59 +1,44 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
-import { ARCHETYPE_LABELS, POSITION_LABELS } from "@/content/labels";
 import { findTeam } from "@/content/teams";
-import { sumBattingLines, sumPitchingLines, type GameState } from "@/engine";
+import type { GameState } from "@/engine";
 import { specOfPlayer } from "@/lib/character/avatar";
-import { CARD_TIER_LABELS, cardTier, summarizeCareer, topAwards } from "@/lib/careerCard";
-import { avg, era, formatInnings, formatRate, formatSalary, formatTwoDecimals, ops, regularBatting, regularPitching, whip } from "@/lib/stats";
+import { CARD_TIER_LABELS, careerCardData } from "@/lib/careerCard";
+import { canShareCardImage, downloadCardImage, shareCardImage } from "./cardImage";
 import css from "./careerCard.module.css";
 
-// 카드 가운데 통산 기록 6칸
-function statTiles(game: GameState): [string, string][] {
-  const { history, player } = game;
-  if (player.playerType === "batter") {
-    const line = sumBattingLines(history.map(regularBatting));
-    return [
-      ["경기", String(line.games)],
-      ["타율", formatRate(avg(line))],
-      ["홈런", String(line.hr)],
-      ["타점", String(line.rbi)],
-      ["안타", String(line.hits)],
-      ["OPS", formatRate(ops(line))],
-    ];
-  }
-  const line = sumPitchingLines(history.map(regularPitching));
-  const common: [string, string][] = [
-    ["평균자책점", formatTwoDecimals(era(line))],
-    ["탈삼진", String(line.so)],
-  ];
-  if (player.position === "SP") {
-    return [["경기", String(line.games)], ["승", String(line.wins)], ...common, ["이닝", formatInnings(line.outs)], ["WHIP", formatTwoDecimals(whip(line))]];
-  }
-  return [["경기", String(line.games)], ["세이브", String(line.saves)], ["홀드", String(line.holds)], ...common, ["이닝", formatInnings(line.outs)]];
-}
+type SaveState = { status: "idle" | "working" | "saved" | "failed"; text: string };
 
-// 은퇴한 선수를 한 장의 카드로 정리한다. 처음 볼 때 카드가 돌며 들어오고 빛이 한 번 지나간다
+// 은퇴한 선수를 한 장의 카드로 정리한다. 처음 볼 때 카드가 돌며 들어오고 빛이 한 번 지나간다.
+// 카드 아래 버튼으로 같은 내용을 PNG 이미지로 저장하거나 공유할 수 있다 (FE.md 4.1 /career)
 export function CareerCard({ game }: { game: GameState }) {
-  const { history, player } = game;
-  if (history.length === 0) return null;
+  const [save, setSave] = useState<SaveState>({ status: "idle", text: "" });
+  const data = careerCardData(game);
+  if (!data) return null;
+  const { player } = game;
 
-  const summary = summarizeCareer(history);
-  const tier = cardTier(summary);
-  const earnings = history.reduce((sum, season) => sum + season.salary, 0);
-  const headline = topAwards(history);
+  async function run(action: (game: GameState) => Promise<void>, done: string) {
+    setSave({ status: "working", text: "이미지를 만들고 있어요…" });
+    try {
+      await action(game);
+      setSave({ status: "saved", text: done });
+    } catch (error) {
+      // 공유 창을 닫은 것은 실패가 아니다
+      if (error instanceof DOMException && error.name === "AbortError") setSave({ status: "idle", text: "" });
+      else setSave({ status: "failed", text: "이미지를 만들지 못했어요. 잠시 뒤에 다시 해 주세요." });
+    }
+  }
 
   return (
     <div className={css.stage}>
-      <article className={`${css.card} ${css[tier]}`} aria-label={`${player.name} 커리어 카드`}>
+      <article className={`${css.card} ${css[data.tier]}`} aria-label={`${data.name} 커리어 카드`}>
         <div className={css.inner}>
           <header className={css.top}>
-            <span className={css.tier}>{CARD_TIER_LABELS[tier]}</span>
-            <span>
-              {summary.firstYear}–{summary.lastYear}
-            </span>
+            <span className={css.tier}>{CARD_TIER_LABELS[data.tier]}</span>
+            <span>{data.years}</span>
           </header>
 
           <div className={css.portrait}>
@@ -61,14 +46,12 @@ export function CareerCard({ game }: { game: GameState }) {
           </div>
 
           <div className={css.identity}>
-            <h2 className={css.name}>{player.name}</h2>
-            <p className={css.role}>
-              {POSITION_LABELS[player.position]} · {ARCHETYPE_LABELS[player.archetype]} · 등번호 {player.look.number}
-            </p>
+            <h2 className={css.name}>{data.name}</h2>
+            <p className={css.role}>{data.role}</p>
           </div>
 
           <ul className={css.teams} aria-label="뛴 구단">
-            {[player.school, ...summary.teams].map((code) => (
+            {data.teams.map((code) => (
               <li key={code} title={findTeam(code)?.name}>
                 <Image src={`/teams/${code}.png`} alt={findTeam(code)?.name ?? code} width={24} height={24} unoptimized />
               </li>
@@ -76,7 +59,7 @@ export function CareerCard({ game }: { game: GameState }) {
           </ul>
 
           <dl className={css.stats}>
-            {statTiles(game).map(([label, value]) => (
+            {data.stats.map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
                 <dd>{value}</dd>
@@ -85,15 +68,28 @@ export function CareerCard({ game }: { game: GameState }) {
           </dl>
 
           <ul className={css.badges}>
-            <li>{summary.seasons}시즌</li>
-            <li>최고 OVR {summary.bestOvr}</li>
-            <li>우승 {summary.champions}회</li>
-            <li>수상 {summary.awards}회</li>
+            {data.badges.map((badge) => (
+              <li key={badge}>{badge}</li>
+            ))}
           </ul>
-          {headline.length > 0 && <p className={css.headline}>{headline.join(" · ")}</p>}
-          <p className={css.earnings}>통산 연봉 {formatSalary(earnings)}</p>
+          {data.headline && <p className={css.headline}>{data.headline}</p>}
+          <p className={css.earnings}>{data.earnings}</p>
         </div>
       </article>
+
+      <div className={css.saveRow}>
+        <button type="button" disabled={save.status === "working"} onClick={() => run(downloadCardImage, "카드 이미지를 저장했어요.")}>
+          카드 이미지 저장
+        </button>
+        {canShareCardImage() && (
+          <button type="button" disabled={save.status === "working"} onClick={() => run(shareCardImage, "")}>
+            공유
+          </button>
+        )}
+      </div>
+      <p className={css.saveNote} role="status" aria-live="polite">
+        {save.text}
+      </p>
     </div>
   );
 }

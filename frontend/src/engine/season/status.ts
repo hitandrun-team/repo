@@ -1,4 +1,4 @@
-import { INITIAL_STATUS, SIM } from "@/content/tuning";
+import { INITIAL_STATUS, SIM, STATUS_DRIFT, STATUS_EFFECT } from "@/content/tuning";
 import { clamp } from "../match/performance";
 import { matchRole, type MatchResult } from "../match/matchSimulator";
 import type { SeasonBoost, Status } from "../model/types";
@@ -35,7 +35,7 @@ function wasBadGame(result: MatchResult): boolean {
   return p.losses > 0 || p.runsAllowed >= 4;
 }
 
-// 경기 하나가 끝난 뒤 상태 변화. 수치는 임시 (GAME_RULES 3.6 TBD)
+// 경기 하나가 끝난 뒤 상태 변화 (FE.md 💬G26)
 export function statusAfterGame(
   rng: Rng,
   status: Status,
@@ -43,22 +43,28 @@ export function statusAfterGame(
   level: Level,
   boost: SeasonBoost,
 ): Status {
+  const drift = STATUS_DRIFT;
   const next = { ...status };
   if (result.appeared) {
     const role = matchRole(result);
     next.fatigue += SIM.fatiguePerGame[role];
     next.stamina -= role === "starter" ? 2 : 0.3;
     if (wasGoodGame(result)) {
-      next.morale += 1;
+      next.morale += drift.moraleGoodGame;
       next.popularity += level === "first_team" ? 0.4 : 0.1;
     } else if (wasBadGame(result)) {
-      next.morale -= 1;
+      next.morale -= drift.moraleBadGame;
     }
   }
+  // 팀이 이기면 더그아웃 분위기가 살고, 지면 가라앉는다
+  next.morale += result.teamWon ? drift.moraleTeamWin : -drift.moraleTeamLoss;
   next.fatigue -= SIM.recoveryPerGame + (boost.recovery ?? 0);
-  // 컨디션은 매일 조금씩 오르내리고, 사기는 천천히 평소 수준으로 돌아온다. 아이템은 그 평소 수준을 올린다
-  next.condition += intBetween(rng, -2, 2) + (70 + (boost.condition ?? 0) - next.condition) * 0.05;
-  next.morale += (60 + (boost.morale ?? 0) - next.morale) * 0.02;
+  // 컨디션은 매일 오르내리며 며칠씩 좋거나 나쁜 흐름을 탄다. 피로가 쌓이면 평소 수준이 내려가고, 아이템은 평소 수준을 올린다
+  const tired = Math.max(0, next.fatigue - STATUS_EFFECT.fatigue.from) * drift.conditionFatigueDrag;
+  const usual = STATUS_EFFECT.condition.base + (boost.condition ?? 0) - tired;
+  next.condition += intBetween(rng, -drift.conditionNoise, drift.conditionNoise) + (usual - next.condition) * drift.conditionPull;
+  // 사기는 천천히 평소 수준으로 돌아온다
+  next.morale += (STATUS_EFFECT.morale.base + (boost.morale ?? 0) - next.morale) * drift.moralePull;
   return tidy(next);
 }
 

@@ -1,6 +1,6 @@
 // 화면(store, features)은 이 파일을 통해서만 엔진을 쓴다. 엔진 안쪽 구조가 바뀌어도 화면 코드는 그대로다.
 
-export { createCareer, createGame, replay, step, stepWithLog } from "./game";
+export { canRetire, createCareer, createGame, replay, step, stepWithLog } from "./game";
 export { isHighSchool } from "./season/highSchool";
 export { suggestAction, suggestTraining } from "./autoPilot";
 export { EngineError } from "./errors";
@@ -10,12 +10,12 @@ export { currentContract } from "./season/seasonSimulator";
 export { nextTeam } from "./season/transfer";
 export { eventChance } from "./season/events";
 export { awardRaces, type AwardRace } from "./season/awards";
-export { canBuyItem, shopStock } from "./progression/shop";
+export { canBuyItem, itemPrice, priceMultiplier, shopStock } from "./progression/shop";
 export { trainingOutlook, type TrainingOutlook } from "./progression/growth";
 export { postseasonResult, seriesWinner } from "./season/postseason";
 export { focusAttribute, focusAttributes } from "./progression/effects";
 export { gamesBehind, postseasonCut, rankGroup, rankStatus, sortStandings, teamOvr, winPct } from "./season/standings";
-export { FATIGUE_PENALTY_FROM } from "./match/performance";
+export { FATIGUE_PENALTY_FROM, statusEffects, type StatusEffects } from "./match/performance";
 export { sumBattingLines, sumPitchingLines } from "./model/lines";
 export * from "./model/values";
 export * from "./model/rules";

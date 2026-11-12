@@ -4,7 +4,6 @@ import styles from "@/components/game.module.css";
 import {
   BATS,
   BODIES,
-  FACES,
   GLOVES,
   HAIR_COLORS,
   HAIR_STYLES,
@@ -12,7 +11,10 @@ import {
   UNIFORMS,
 } from "@/content/appearance";
 import { BATTING_HAND_LABELS, THROWING_HAND_LABELS } from "@/content/labels";
-import { BATTING_HANDS, THROWING_HANDS, type CreationInput, type Look } from "@/engine";
+import { THROWING_HANDS, type CreationInput, type Look } from "@/engine";
+
+// 타격 손은 오른손·왼손만 고른다 (스위치는 뺐다. 엔진과 예전 세이브는 그대로 읽는다)
+const BATTING_CHOICES = ["right", "left"] as const;
 import type { AvatarSpec } from "@/lib/character/avatar";
 import { DeliveryPicker } from "./DeliveryPicker";
 import create from "./create.module.css";
@@ -20,8 +22,6 @@ import create from "./create.module.css";
 type Props = {
   input: CreationInput;
   spec: AvatarSpec;
-  side: "right" | "left";
-  onSide: (side: "right" | "left") => void;
   onChange: (change: Partial<CreationInput>) => void;
   reducedMotion: boolean;
 };
@@ -79,7 +79,7 @@ function Chips<T extends string>({ values, labels, selected, onSelect }: ChipsPr
 }
 
 // 2단계: 외형과 장비. 경기 결과에는 영향이 없다
-export function CustomizeStep({ input, spec, side, onSide, onChange, reducedMotion }: Props) {
+export function CustomizeStep({ input, spec, onChange, reducedMotion }: Props) {
   const { look, gear, playerType } = input;
   const isBatter = playerType === "batter";
   const setLook = (change: Partial<Look>) => onChange({ look: { ...look, ...change } });
@@ -115,20 +115,6 @@ export function CustomizeStep({ input, spec, side, onSide, onChange, reducedMoti
       <Group title="머리색">
         {HAIR_COLORS.map((tone, hairColor) => (
           <Swatch key={tone.label} label={tone.label} selected={look.hairColor === hairColor} colors={[tone.ramp[1]]} onClick={() => setLook({ hairColor })} />
-        ))}
-      </Group>
-
-      <Group title="얼굴">
-        {FACES.map((item, faceIndex) => (
-          <button
-            key={item.label}
-            type="button"
-            className={look.face === faceIndex ? styles.segmentActive : undefined}
-            aria-pressed={look.face === faceIndex}
-            onClick={() => setLook({ face: faceIndex })}
-          >
-            {item.label}
-          </button>
         ))}
       </Group>
 
@@ -173,13 +159,8 @@ export function CustomizeStep({ input, spec, side, onSide, onChange, reducedMoti
       {isBatter ? (
         <>
           <Group title="타격 손">
-            <Chips values={BATTING_HANDS} labels={BATTING_HAND_LABELS} selected={input.bats} onSelect={(bats) => onChange({ bats })} />
+            <Chips values={BATTING_CHOICES} labels={BATTING_HAND_LABELS} selected={input.bats} onSelect={(bats) => onChange({ bats })} />
           </Group>
-          {input.bats === "switch" && (
-            <Group title="미리보기 타석">
-              <Chips values={["right", "left"] as const} labels={{ right: "우타석", left: "좌타석" }} selected={side} onSelect={onSide} />
-            </Group>
-          )}
           <Group title="송구 손">
             <Chips values={THROWING_HANDS} labels={THROWING_HAND_LABELS} selected={input.throws} onSelect={(throws) => onChange({ throws })} />
           </Group>
@@ -195,7 +176,7 @@ export function CustomizeStep({ input, spec, side, onSide, onChange, reducedMoti
             <Chips values={THROWING_HANDS} labels={THROWING_HAND_LABELS} selected={input.throws} onSelect={(throws) => onChange({ throws })} />
           </Group>
           <Group title="타격 손">
-            <Chips values={BATTING_HANDS} labels={BATTING_HAND_LABELS} selected={input.bats} onSelect={(bats) => onChange({ bats })} />
+            <Chips values={BATTING_CHOICES} labels={BATTING_HAND_LABELS} selected={input.bats} onSelect={(bats) => onChange({ bats })} />
           </Group>
           <Group title="투구폼">
             <DeliveryPicker spec={spec} reducedMotion={reducedMotion} selected={gear.pitcher.delivery} onSelect={(delivery) => setPitcher({ delivery })} />

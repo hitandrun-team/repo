@@ -1,4 +1,4 @@
-/* 색은 globals.css의 변수만 쓴다. 메인 청록은 행동과 핵심 수치에, 브론즈는 특별한 순간에만 쓴다. */
+/* 색은 globals.css의 변수만 쓴다. 남색 잉크는 행동과 핵심 수치에, 브론즈는 특별한 순간에만 쓴다. */
 
 /* 선수 생성은 미리보기를 옆에 두려고 넓게 쓴다 (create.module.css) */
 .page:has(> [data-wide]) {
@@ -17,7 +17,7 @@
 /* 버튼: 기본은 보조 버튼 (중성 배경 + 테두리) */
 .page button {
   min-height: 36px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
   border-radius: 8px;
@@ -27,7 +27,7 @@
 }
 
 .page button:hover:not(:disabled) {
-  border-color: var(--border-strong);
+  border-color: var(--text);
   background: var(--surface-muted);
 }
 
@@ -50,6 +50,19 @@
 .page button.primary:hover:not(:disabled) {
   background: var(--accent-strong);
   border-color: var(--accent-strong);
+}
+
+/* 조용한 버튼: 자진 은퇴처럼 자주 누르지 않는 행동. 오른쪽 끝으로 밀어 주 버튼과 떨어뜨린다 */
+.page button.quiet {
+  margin-left: auto;
+  border-color: var(--border);
+  background: none;
+  color: var(--text-muted);
+}
+
+.page button.quiet:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text);
 }
 
 /* 특별 훈련: 브론즈는 특별한 행동에만 */
@@ -95,7 +108,7 @@
   color: var(--text);
 }
 
-/* 섹션 제목: 글자는 본문색, 메인색은 작은 세로 표시선에만 */
+/* 섹션 제목: 글자는 본문색, 작은 세로 표시선은 중성색 (강조색은 행동과 핵심 수치에 아낀다) */
 .sectionTitle {
   display: flex;
   align-items: center;
@@ -108,7 +121,7 @@
   content: "";
   width: 3px;
   height: 14px;
-  background: var(--accent);
+  background: var(--border-strong);
 }
 
 /* 선수 생성 폼 */
@@ -307,14 +320,17 @@
 
 .trainButtons {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   justify-content: flex-end;
 }
 
-.page .trainButtons button {
-  min-height: 32px;
-  padding: 3px 12px;
-  font-size: 13px;
+/* 훈련을 담은 능력치 줄은 옅게 칠해서 무엇을 골랐는지 한눈에 보인다 */
+.barRowPlanned {
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--accent-soft);
 }
 
 /* 상태 카드: 모두 같은 중성색. 의미가 있을 때만 경고색 */
@@ -446,7 +462,7 @@
   margin-left: 2px;
   color: var(--up);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   opacity: 0;
   animation: stat-gain 0.7s ease-out;
 }
@@ -482,43 +498,143 @@
 }
 
 /* 훈련 횟수 고르기. 일반 훈련과 특별 훈련 사이에 옅은 세로선을 둔다 */
-.stepper {
+/* ── 훈련 키: 누르면 쑥 들어가는 게임 버튼 ──
+   아래쪽 그림자가 키의 두께다. 누르면 2px 내려가고 두께가 줄어 눌린 것처럼 보인다 (자리 크기는 그대로) */
+.trainKeyGroup {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+.page button.trainKey {
+  --key: var(--accent);
+  --key-edge: color-mix(in srgb, var(--accent) 55%, black);
+  --key-text: var(--on-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--key-edge);
+  border-radius: 8px;
+  background: var(--key);
+  color: var(--key-text);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 3px 0 var(--key-edge);
+  transition:
+    transform 80ms var(--ease),
+    box-shadow 80ms var(--ease),
+    background-color var(--fast) var(--ease);
+}
+
+.page button.trainKeySpecial {
+  --key: var(--sub);
+  --key-edge: color-mix(in srgb, var(--sub) 55%, black);
+  --key-text: var(--on-sub);
+}
+
+.page button.trainKey:hover:not(:disabled) {
+  border-color: var(--key-edge);
+  background: color-mix(in srgb, var(--key) 88%, white);
+}
+
+.page button.trainKey:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--key-edge);
+}
+
+/* 훈련권이 없어서 더 담을 수 없는 키 */
+.page button.trainKey:disabled {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  box-shadow: 0 3px 0 var(--border);
+}
+
+/* 훈련권을 다 썼지만 이 능력치에 담아 둔 키는 눌린 채로 남는다 */
+.page button.trainKeyPlanned:disabled {
+  border-color: var(--key-edge);
+  background: var(--key);
+  color: var(--key-text);
+  box-shadow: 0 1px 0 var(--key-edge);
+  transform: translateY(2px);
+  cursor: default;
+}
+
+/* 담은 횟수. 바뀔 때마다 한 번 튄다 */
+.trainCount {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--key-text) 22%, transparent);
+  font-variant-numeric: tabular-nums;
+  animation: stat-pop 0.3s var(--ease);
+}
+
+.page button.trainUndo {
+  width: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* ── 남은 훈련권: 동그란 칸. 담은 만큼 점선 빈 칸이 된다 ── */
+.tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.tokenRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
 }
 
-.stepper + .stepper {
-  margin-left: 2px;
-  border-left: 1px solid rgb(127 127 127 / 0.35);
-  padding-left: 8px;
-}
-
-.stepper small {
+.tokenLabel {
+  margin-right: 2px;
   color: var(--text-muted);
 }
 
-.stepper output {
-  min-width: 16px;
-  text-align: center;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.token {
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, var(--accent) 55%, black);
+  border-radius: 50%;
+  background: var(--accent);
+  transition:
+    background-color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease);
 }
 
-.page .stepper button {
-  min-width: 30px;
-  min-height: 30px;
-  padding: 0;
-  font-size: 15px;
-  line-height: 1;
+.tokenSpecial {
+  border-color: color-mix(in srgb, var(--sub) 55%, black);
+  background: var(--sub);
+}
+
+.tokenUsed {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: transparent;
+}
+
+.tokenCount {
+  min-width: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .slowTag {
   margin-left: 4px;
   color: var(--warn);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .trainWarn {
@@ -632,7 +748,7 @@
 .table .rowTotal th,
 .table .rowTotal td {
   background: var(--surface-muted);
-  font-weight: 700;
+  font-weight: 600;
   border-bottom: none;
 }
 
@@ -787,7 +903,7 @@
     gap: 6px;
   }
 
-  .page .trainButtons button {
+  .page button.trainKey {
     min-height: 40px;
     padding: 0 10px;
   }

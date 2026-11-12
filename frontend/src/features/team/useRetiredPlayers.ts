@@ -1,0 +1,49 @@
+"use client";
+
+// 서버에서 내 은퇴 선수를 불러온다. 목록을 받은 뒤 선수마다 세이브를 읽어서 그림과 최고 OVR을 채운다.
+// 세이브를 못 읽은 선수도 목록에는 남기고(이름·포지션만), 몇 명이 빠졌는지 알려 준다
+
+import { useCallback, useEffect, useState } from "react";
+import { retiredPlayer, sortRetired, type RetiredPlayer } from "@/lib/myTeam";
+import { retiredCareerSave, retiredCareers, serverErrorMessage, type ServerClient } from "@/storage/remote";
+
+export type RetiredLoad =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; players: RetiredPlayer[]; missingSaves: number };
+
+export function useRetiredPlayers(client: ServerClient): { load: RetiredLoad; reload: () => void } {
+  const [load, setLoad] = useState<RetiredLoad>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const { baseUrl, userId, accessToken, fetch } = client;
+
+  useEffect(() => {
+    let alive = true;
+    const target: ServerClient = { baseUrl, userId, accessToken, fetch };
+    (async () => {
+      const list = await retiredCareers(target);
+      if (!alive) return;
+      if (!list.ok) {
+        setLoad({ status: "error", message: serverErrorMessage(list.error) });
+        return;
+      }
+      const saves = await Promise.all(list.value.map((row) => retiredCareerSave(target, row.id)));
+      if (!alive) return;
+      const players = list.value.map((row, index) => {
+        const save = saves[index];
+        return retiredPlayer(row, save.ok ? save.value.state : null);
+      });
+      setLoad({ status: "ready", players: sortRetired(players), missingSaves: saves.filter((save) => !save.ok).length });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [baseUrl, userId, accessToken, fetch, attempt]);
+
+  const reload = useCallback(() => {
+    setLoad({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }, []);
+
+  return { load, reload };
+}

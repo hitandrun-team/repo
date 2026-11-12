@@ -11,7 +11,7 @@ import { avg, era, regularBatting, regularPitching } from "./stats";
 
 export type HighlightTone = "normal" | "special" | "danger";
 
-// 기록과 순위의 강조 단계. accent는 청록, special은 브론즈로 보인다
+// 기록과 순위의 강조 단계. accent는 남색, special은 브론즈로 보인다
 export type StatTone = "accent" | "special";
 
 export type Highlight = { gameNumber: number; text: string; tone: HighlightTone };
@@ -162,7 +162,7 @@ export function pitchingTones(line: PitchingLine): Record<string, StatTone | und
   };
 }
 
-// 1위는 브론즈, 가을야구권은 청록으로 보여 준다. 퓨처스에는 가을야구가 없다
+// 1위는 브론즈, 가을야구권은 남색으로 보여 준다. 퓨처스에는 가을야구가 없다
 export function rankTone(rank: number, level: Level, cut: number = POSTSEASON.teams): StatTone | undefined {
   if (rank === 1) return "special";
   return level === "first_team" && rank <= cut ? "accent" : undefined;

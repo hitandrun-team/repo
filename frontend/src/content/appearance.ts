@@ -15,7 +15,7 @@ export const SKIN_TONES: { label: string; ramp: Ramp }[] = [
   { label: "어두운 톤", ramp: ["#5f3d25", "#84593a", "#a27350"] },
 ];
 
-export const HAIR_STYLES = [{ label: "단정한 머리" }, { label: "투블럭" }, { label: "웨이브" }, { label: "장발" }];
+export const HAIR_STYLES = [{ label: "단정한 머리" }, { label: "빡빡이" }, { label: "웨이브" }, { label: "장발" }];
 
 export const HAIR_COLORS: { label: string; ramp: Ramp }[] = [
   { label: "검정", ramp: ["#17151b", "#2a262f", "#454049"] },
@@ -26,9 +26,15 @@ export const HAIR_COLORS: { label: string; ramp: Ramp }[] = [
   { label: "애쉬 브라운", ramp: ["#3f3a38", "#6a615c", "#948a82"] },
   { label: "회색", ramp: ["#55565c", "#85878f", "#b4b6bd"] },
   { label: "은발", ramp: ["#8e9098", "#c2c4cc", "#eceef2"] },
+  { label: "체리 핑크", ramp: ["#a8456b", "#e07a9c", "#f7b3c8"] },
+  { label: "민트", ramp: ["#2f7d72", "#5fbfae", "#a8e6d6"] },
+  { label: "오션 블루", ramp: ["#1f4f8a", "#3f82c9", "#8bbcec"] },
+  { label: "라벤더", ramp: ["#5a4590", "#8f76c9", "#c4b3ea"] },
 ];
 
-export const FACES = [{ label: "차분한 눈" }, { label: "집중하는 눈" }];
+// 얼굴은 차분한 눈 하나로 통일했다. 예전 세이브의 face 값(0·1)을 그대로 읽을 수 있도록 개수는 남기고,
+// 그림은 값과 상관없이 차분한 눈으로 그린다 (lib/character/avatar.ts)
+export const FACES = [{ label: "차분한 눈" }, { label: "차분한 눈" }];
 
 // 어깨와 팔다리 두께에 더하는 값
 export const BODIES: { label: string; width: number }[] = [
@@ -72,18 +78,72 @@ export const UNIFORMS: UniformContent[] = [
     cap: ["#141c33", "#26324f", "#3b4a72"],
     mark: "#d2a261",
   },
+  {
+    label: "스카이 블루",
+    jersey: ["#7fb0d6", "#b5d8f0", "#e3f2fb"],
+    pants: ["#c9cdd3", "#eceef1", "#ffffff"],
+    trim: ["#16365f", "#24528c", "#3f74b5"],
+    cap: ["#16365f", "#24528c", "#3f74b5"],
+    mark: "#ffffff",
+  },
+  {
+    label: "버건디 클래식",
+    jersey: ["#5c1626", "#8a2439", "#b34458"],
+    pants: ["#d3b98e", "#f1e0bf", "#fdf6e6"],
+    trim: ["#c9a24a", "#e6c877", "#f7e3ad"],
+    cap: ["#5c1626", "#8a2439", "#b34458"],
+    mark: "#f7e3ad",
+  },
+  {
+    label: "블랙 골드",
+    jersey: ["#141417", "#26262c", "#44444d"],
+    pants: ["#141417", "#26262c", "#44444d"],
+    trim: ["#9a6a12", "#e2a628", "#ffe07a"],
+    cap: ["#141417", "#26262c", "#44444d"],
+    mark: "#ffd45c",
+  },
+  {
+    label: "벚꽃 핑크",
+    jersey: ["#e59ab2", "#f7c6d4", "#fde8ee"],
+    pants: ["#c9cdd3", "#eceef1", "#ffffff"],
+    trim: ["#8a2f52", "#b84a74", "#dc7a9c"],
+    cap: ["#8a2f52", "#b84a74", "#dc7a9c"],
+    mark: "#fde8ee",
+  },
+  {
+    label: "민트 화이트",
+    jersey: ["#c9cdd3", "#eceef1", "#ffffff"],
+    pants: ["#c9cdd3", "#eceef1", "#ffffff"],
+    trim: ["#1d6b5f", "#2f9a88", "#62c7b3"],
+    cap: ["#1d6b5f", "#2f9a88", "#62c7b3"],
+    mark: "#ffffff",
+  },
+  {
+    label: "선셋 오렌지",
+    jersey: ["#c2541a", "#ea7b2f", "#f9a968"],
+    pants: ["#c9cdd3", "#eceef1", "#ffffff"],
+    trim: ["#2a1d17", "#473229", "#6b4d40"],
+    cap: ["#2a1d17", "#473229", "#6b4d40"],
+    mark: "#f9a968",
+  },
 ];
 
 export const GLOVES: { label: string; ramp: Ramp }[] = [
   { label: "내추럴 가죽", ramp: ["#6e3f18", "#ad7134", "#e0af72"] },
   { label: "브라운 가죽", ramp: ["#3f2413", "#6d3f20", "#935a32"] },
   { label: "블랙 가죽", ramp: ["#17171c", "#2c2c34", "#4a4a55"] },
+  { label: "레드 가죽", ramp: ["#7a1a1f", "#b8323a", "#e06a6f"] },
+  { label: "네이비 가죽", ramp: ["#14244a", "#243f78", "#4467ad"] },
+  { label: "화이트 가죽", ramp: ["#b9b2a4", "#e6e0d3", "#fbf8f1"] },
 ];
 
 export const BATS: { label: string; ramp: Ramp }[] = [
   { label: "내추럴 우드", ramp: ["#b57a42", "#e0b078", "#f7d9ae"] },
   { label: "다크 우드", ramp: ["#3f2413", "#6d3f20", "#935a32"] },
   { label: "블랙 배트", ramp: ["#17171c", "#2f2f38", "#55555f"] },
+  { label: "체리 레드", ramp: ["#6e1218", "#a8242c", "#d6565c"] },
+  { label: "화이트 애쉬", ramp: ["#c9c0ae", "#ece5d6", "#fffaf0"] },
+  { label: "투톤 네이비", ramp: ["#14244a", "#243f78", "#4467ad"] },
 ];
 
 export const DELIVERY_LABELS: Record<Delivery, string> = {

@@ -39,13 +39,11 @@ export function CreateScreen() {
   const session = useSession();
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [side, setSide] = useState<"right" | "left">("right");
-  const [effectsOn, setEffectsOn] = useState(true);
   // 시작을 누른 뒤 경기 화면으로 넘어가는 사이에 "이미 진행 중" 안내가 뜨지 않게 한다
   const [starting, setStarting] = useState(false);
   const reducedMotion = useReducedMotion();
   const { input } = store;
-  const spec = useMemo(() => specOfInput(input, side), [input, side]);
+  const spec = useMemo(() => specOfInput(input, "right"), [input]);
 
   if (!store.ready) return null;
 
@@ -64,7 +62,8 @@ export function CreateScreen() {
   }
 
   const edit = (change: Partial<CreationInput>) => dispatch({ type: "edit", input: change });
-  const effects = effectsOn && !reducedMotion;
+  // 타자가 스윙해 공을 맞히는 순간의 불꽃은 늘 보여 준다. 움직임을 줄이는 설정이면 보이지 않는다
+  const effects = !reducedMotion;
 
   function nameIsReady(): boolean {
     const errors = validateCreationInput(input);
@@ -123,7 +122,7 @@ export function CreateScreen() {
               disabled={step === 2}
               onClick={() => edit({ playerType: type })}
             >
-              {type === "pitcher" ? "⚾" : "🏏"} {PLAYER_TYPE_LABELS[type]}
+              {PLAYER_TYPE_LABELS[type]}
             </button>
           ))}
       </div>
@@ -138,7 +137,7 @@ export function CreateScreen() {
 
         <section className={create.controls}>
           {step === 0 && <BasicInfoStep input={input} onChange={edit} />}
-          {step === 1 && <CustomizeStep input={input} spec={spec} side={side} onSide={setSide} onChange={edit} reducedMotion={reducedMotion} />}
+          {step === 1 && <CustomizeStep input={input} spec={spec} onChange={edit} reducedMotion={reducedMotion} />}
           {step === 2 && <ConfirmStep input={input} />}
 
           {step === 1 && (
@@ -167,15 +166,6 @@ export function CreateScreen() {
         </div>
         <div className={create.tip}>
           <p>외형과 폼은 그림만 바뀌고 능력치나 경기 결과에는 영향을 주지 않아요.</p>
-          <label>
-            <input
-              type="checkbox"
-              checked={effects}
-              disabled={reducedMotion}
-              onChange={(event) => setEffectsOn(event.target.checked)}
-            />
-            특별 연출 미리보기
-          </label>
         </div>
         {step === 0 && (
           <div className={styles.actions}>

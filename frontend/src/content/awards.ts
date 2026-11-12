@@ -299,6 +299,10 @@ export const AWARD_LEAGUE_SCALE: Record<LeagueCode, Partial<Record<AwardStat, nu
   MLB: { avg: 0.88, ops: 0.87, hr: 0.77, rbi: 0.85, hits: 0.89, sb: 0.93, era: 1.23, wins: 0.93, so: 0.91 },
 };
 
+// 타이틀을 놓쳤을 때의 어림 순위 (FE.md 💬G29). 1위 경쟁자와의 차이가 그 타이틀 spread의 이 배수만큼 벌어질 때마다 한 계단 내려간다.
+// 리그의 다른 선수 기록은 만들지 않으므로 실제 순위가 아니라 차이로 어림한 값이다. 이 순위를 넘으면 "순위권 밖"으로 보여 준다
+export const AWARD_RANK = { step: 0.5, limit: 10 };
+
 export function findAward(code: string): AwardContent | undefined {
   return AWARDS.find((award) => award.code === code);
 }

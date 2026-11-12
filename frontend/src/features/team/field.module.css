@@ -1,0 +1,381 @@
+/* 내 구단 · 팀 관리: 야구장 그림과 자리, 더그아웃, 선수 고르기 팝업.
+   자리 테두리는 구단 색(--team, team.module.css의 색 이름 클래스)을 따른다 */
+
+.summary {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+
+/* ── 야구장 ── */
+.field {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: 12px auto 0;
+  aspect-ratio: 400 / 430;
+}
+
+.drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grass {
+  fill: var(--field-grass);
+}
+
+.dirt {
+  fill: var(--field-dirt);
+}
+
+/* 담장 앞 경고 트랙 */
+.track {
+  fill: none;
+  stroke: var(--field-dirt);
+  stroke-width: 10;
+}
+
+.line {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+}
+
+.fence {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.base {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1;
+}
+
+/* ── 자리 ── */
+.field .spot,
+.benchSlots .spot {
+  --face: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 76px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  text-align: center;
+}
+
+/* 경기장 위: 얼굴 가운데가 그림 좌표에 오도록 */
+.field .placed {
+  position: absolute;
+  transform: translate(-50%, calc(var(--face) / -2));
+}
+
+.field .spot:hover:not(:disabled),
+.benchSlots .spot:hover:not(:disabled) {
+  border: 0;
+  background: none;
+}
+
+.field .spot:focus-visible,
+.benchSlots .spot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--face);
+  height: var(--face);
+  border: 2px dashed var(--border-strong);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  transition:
+    border-color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+
+.filled .face {
+  border: 2px solid var(--team);
+  background: var(--surface-muted);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.spot:hover .face {
+  border-color: var(--text);
+  transform: translateY(-1px);
+}
+
+.filled:hover .face {
+  border-color: var(--team);
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+/* 흉상은 32픽셀 그림이라 정수 배로 키운다 (얼굴 칸 56 - 테두리 4 = 52 안에 48) */
+.bust {
+  width: 48px;
+  height: 48px;
+}
+
+.initial {
+  font-family: var(--font-title);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.plus {
+  color: var(--text-muted);
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* 최고 OVR: 얼굴 오른쪽 아래 */
+.ovr {
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  min-width: 26px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--team);
+  color: var(--on-team);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 원래 포지션이 아닌 자리: 얼굴 왼쪽 위 */
+.moved {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--sub-soft);
+  color: var(--sub-strong);
+  box-shadow: 0 0 0 1px var(--sub);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.name,
+.slotName {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.name {
+  margin-top: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.spot:not(.filled) .name {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.slotName {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* ── 더그아웃 ── */
+.dugout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.bench {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.benchTitle {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.benchSlots {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 8px;
+  padding: 14px 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+
+.benchSlots li {
+  display: flex;
+  justify-content: center;
+}
+
+/* ── 선수 고르기 팝업 ── */
+.picker {
+  width: min(480px, calc(100vw - 32px));
+}
+
+.options {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 2px 4px;
+}
+
+.options .option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.options .option:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--surface-muted);
+}
+
+.options .option[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.optionBust,
+.optionEmpty {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+
+.optionEmpty {
+  border: 1px dashed var(--border-strong);
+  background: none;
+}
+
+.optionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.optionText strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.optionTags {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.tagHere,
+.tagWhere,
+.tagMoved {
+  border-radius: 6px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tagHere {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.tagWhere {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.tagMoved {
+  background: var(--sub-soft);
+  color: var(--sub-strong);
+}
+
+/* 휴대폰: 경기장이 좁아지면 얼굴을 줄여 자리끼리 겹치지 않게 한다 */
+@media (max-width: 560px) {
+  .field .spot,
+  .benchSlots .spot {
+    --face: 44px;
+    width: 62px;
+  }
+
+  .bust {
+    width: 32px;
+    height: 32px;
+  }
+
+  .name {
+    font-size: 12px;
+  }
+
+  .slotName {
+    display: none;
+  }
+
+  .benchSlots {
+    gap: 12px 4px;
+    padding: 12px 4px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face {
+    transition: none;
+  }
+
+  .spot:hover .face {
+    transform: none;
+  }
+}

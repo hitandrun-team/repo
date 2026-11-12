@@ -84,6 +84,17 @@ function darker(c: number, k: number): number {
   return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
 }
 
+// 두 색을 섞는다. t가 0이면 a, 1이면 b
+function blend(a: number, b: number, t: number): number {
+  const mix = (shift: number) => Math.round(((a >> shift) & 0xff) * (1 - t) + ((b >> shift) & 0xff) * t);
+  return (0xff000000 | (mix(16) << 16) | (mix(8) << 8) | mix(0)) >>> 0;
+}
+
+// 빡빡이는 머리카락이 아주 짧아 살이 비친다. 머리색과 살색을 반쯤 섞는다
+function stubbleOf(hair: Colors, skin: Colors): Colors {
+  return [blend(hair[0], skin[0], 0.4), blend(hair[1], skin[1], 0.45), blend(hair[2], skin[2], 0.5)];
+}
+
 function paletteOf(look: Look): Palette {
   const uniform = UNIFORMS[look.uniform];
   const skin = colors(SKIN_TONES[look.skin].ramp);
@@ -163,28 +174,18 @@ function sprite(p: Pixels, rows: string[], x: number, y: number, tones: Record<s
 }
 
 // 눈 그림. K 외곽선, W 흰자, D 짙은 눈동자, T 눈동자, G 작은 빛.
-// 앞머리가 맨 윗줄을 덮을 수 있어서, 두 눈의 차이는 그 아래 줄에서 드러나게 그린다
-type EyeSprite = { near: string[]; far: string[]; brows?: { near: string[]; far: string[] } };
-
-const EYES: EyeSprite[] = [
-  // 차분한 눈: 눈꺼풀이 곧고 눈동자가 세로로 길다
-  {
-    near: ["....", "KKKK", "WKGK", "WDDK", ".TT."],
-    far: ["...", "KKK", "KGW", "DDW", "TT."],
-  },
-  // 집중하는 눈: 눈을 살짝 좁히고 앞을 똑바로 본다. 눈썹이 코 쪽으로 비스듬히 내려온다
-  {
-    near: ["....", "KKKK", "WWDK", "WWTK", "...."],
-    far: ["...", "KKK", "DKW", "TKW", "..."],
-    brows: { near: ["KK..", ".KKK"], far: ["..K", "KK."] },
-  },
-];
+// 앞머리가 맨 윗줄을 덮을 수 있어서, 눈 모양은 그 아래 줄에서 드러나게 그린다.
+// 얼굴은 차분한 눈 하나로 통일했다: 눈꺼풀이 곧고 눈동자가 세로로 길다
+const EYES = {
+  near: ["....", "KKKK", "WKGK", "WDDK", ".TT."],
+  far: ["...", "KKK", "KGW", "DDW", "TT."],
+};
 
 // 뒤통수와 뒷머리. 모자를 써도 귀 뒤로 보이는 부분이라 머리 모양의 차이가 여기서 드러난다
 function hairBack(q: Pixels, x: number, y: number, brim: number, style: number, c: number): void {
   if (style === 1) {
-    // 투블럭: 옆과 뒤를 짧게 친다
-    poly(q, [[x - 25, brim], [x - 9, brim], [x - 10, y + 1], [x - 17, y + 3], [x - 23, y - 1], [x - 26, y - 6]], c);
+    // 빡빡이: 아주 짧게 밀어서 뒤통수에 얇게 붙고 귀 위에서 끝난다
+    poly(q, [[x - 25, brim], [x - 11, brim], [x - 12, y - 6], [x - 18, y - 5], [x - 24, y - 7], [x - 26, y - 9]], c);
     return;
   }
   poly(q, [[x - 25, brim], [x - 8, brim], [x - 10, y + 9], [x - 15, y + 12], [x - 20, y + 9], [x - 25, y + 3], [x - 26, y - 3]], c);
@@ -198,6 +199,11 @@ function hairBack(q: Pixels, x: number, y: number, brim: number, style: number, 
 }
 
 function hairFront(q: Pixels, x: number, y: number, brim: number, style: number, c: number): void {
+  if (style === 1) {
+    // 빡빡이: 앞머리 없이 관자놀이에만 짧은 머리가 보인다
+    poly(q, [[x - 24, brim - 2], [x - 12, brim - 2], [x - 13, brim + 3], [x - 24, brim + 4]], c);
+    return;
+  }
   if (style === 2) {
     // 웨이브: 앞머리가 물결처럼 내려온다
     poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 4], [x + 18, y - 1], [x + 12, y - 6], [x + 5, y - 2], [x - 1, y - 7], [x - 8, y - 3], [x - 14, y - 7], [x - 20, y - 2], [x - 24, y - 4]], c);
@@ -208,21 +214,22 @@ function hairFront(q: Pixels, x: number, y: number, brim: number, style: number,
     poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 3], [x + 17, y - 8], [x + 6, y - 9], [x - 8, y - 6], [x - 18, y + 1], [x - 24, y + 1]], c);
     return;
   }
-  const tips: Point[] =
-    style === 1
-      ? [[x + 25, y - 7], [x + 18, y - 8], [x + 12, y - 7], [x + 5, y - 8], [x - 2, y - 7], [x - 9, y - 8], [x - 16, y - 7], [x - 24, y - 7]]
-      : [[x + 24, y - 3], [x + 23, y + 3], [x + 21, y - 3], [x + 18, y - 3], [x + 15, y - 8], [x + 11, y - 3], [x + 8, y - 7], [x + 4, y - 3], [x + 1, y - 8], [x - 3, y - 2], [x - 7, y - 7], [x - 11, y + 2], [x - 14, y - 6], [x - 20, y + 1]];
+  // 단정한 머리: 앞머리 끝이 들쭉날쭉하게 이마로 내려온다
+  const tips: Point[] = [[x + 24, y - 3], [x + 23, y + 3], [x + 21, y - 3], [x + 18, y - 3], [x + 15, y - 8], [x + 11, y - 3], [x + 8, y - 7], [x + 4, y - 3], [x + 1, y - 8], [x - 3, y - 2], [x - 7, y - 7], [x - 11, y + 2], [x - 14, y - 6], [x - 20, y + 1]];
   poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], ...tips], c);
 }
 
 // 모자를 벗었을 때 보이는 정수리. brim은 모자 챙이 오는 높이다
 function hairTop(q: Pixels, x: number, brim: number, style: number, c: number): void {
+  if (style === 1) {
+    // 빡빡이: 부피 없이 둥근 두상을 따라 얇게 덮는다
+    ellipse(q, x, brim + 2, 23, 14, c);
+    rect(q, 0, brim + 3, q.width * q.unit, 80, 0);
+    return;
+  }
   ellipse(q, x, brim, 26, 19, c);
   rect(q, 0, brim + 3, q.width * q.unit, 80, 0);
-  if (style === 1) {
-    // 투블럭: 윗머리를 세워 앞으로 올린다
-    poly(q, [[x - 22, brim + 2], [x - 24, brim - 12], [x - 15, brim - 22], [x + 6, brim - 27], [x + 23, brim - 24], [x + 29, brim - 13], [x + 24, brim + 2]], c);
-  } else if (style === 2) {
+  if (style === 2) {
     // 웨이브: 정수리가 부드럽게 물결친다
     poly(q, [[x - 27, brim + 2], [x - 29, brim - 9], [x - 23, brim - 14], [x - 20, brim - 21], [x - 11, brim - 20], [x - 5, brim - 25], [x + 5, brim - 21], [x + 13, brim - 24], [x + 20, brim - 17], [x + 27, brim - 13], [x + 28, brim + 2]], c);
   } else if (style === 3) {
@@ -233,7 +240,8 @@ function hairTop(q: Pixels, x: number, brim: number, style: number, c: number): 
 
 // 머리. (x, y)는 얼굴 가운데다. 투수와 타자가 같은 머리를 쓴다
 function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet: boolean, bare: boolean): void {
-  const { skin, skinLine, hair, cap } = p;
+  const { skin, skinLine, cap } = p;
+  const hair = look.hair === 1 ? stubbleOf(p.hair, skin) : p.hair;
   const brim = y - 12;
   const f = board.figure;
   const cx = Math.round(x / UNIT);
@@ -252,10 +260,9 @@ function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet
   board.part(skin, (q, c) => ellipse(q, x - 15, y + 3, 4.5, 6, c), 2, 1);
   rect(f, x - 16, y + 1, 1, 4, skinLine);
 
-  const eyes = EYES[look.face];
   const tones = { K: INK, W: BALL[2], D: EYE[0], T: EYE[1], G: BALL[0] };
-  sprite(f, eyes.near, cx - 1, cy - 2, tones);
-  sprite(f, eyes.far, cx + 6, cy - 2, tones);
+  sprite(f, EYES.near, cx - 1, cy - 2, tones);
+  sprite(f, EYES.far, cx + 6, cy - 2, tones);
 
   // 코와 입: 작고 단순하게
   plot(f, cx + 5, cy + 3, skinLine);
@@ -263,11 +270,6 @@ function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet
 
   // 앞머리: 모자 아래로 내려오고 사이로 이마가 보인다
   board.part(hair, (q, c) => hairFront(q, x, y - 2, brim, look.hair, c), 2, 1);
-  // 눈썹은 앞머리 위에 그려서 가려지지 않게 한다
-  if (eyes.brows) {
-    sprite(f, eyes.brows.near, cx - 1, cy - 4, { K: INK });
-    sprite(f, eyes.brows.far, cx + 6, cy - 4, { K: INK });
-  }
 
   if (bare) {
     board.part(hair, (q, c) => hairTop(q, x, brim, look.hair, c), 2, 1);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { SeasonRecord } from "@/engine";
-import { cardTier, summarizeCareer, topAwards } from "@/lib/careerCard";
+import { createCareer, createGame, type SeasonRecord } from "@/engine";
+import { CARD_TIER_LABELS, cardTier, careerCardData, summarizeCareer, topAwards } from "@/lib/careerCard";
+import { formatSalary } from "@/lib/stats";
+import { BATTER, RELIEVER, STARTER, playCareer } from "../engine/helpers";
 
 function season(change: Partial<SeasonRecord>): SeasonRecord {
   return {
@@ -53,5 +55,34 @@ describe("커리어 카드", () => {
       season({ awards: ["rbi_king", "home_run_king", "best_nine_batter"] }),
     ];
     expect(topAwards(history, 2)).toEqual(["홈런왕 3회", "베스트 나인 2회"]);
+  });
+});
+
+describe("카드에 들어가는 내용 (화면과 저장 이미지가 함께 쓴다)", () => {
+  it("프로 시즌이 없으면 카드가 없다", () => {
+    expect(careerCardData(createGame("card-empty", BATTER))).toBeNull();
+  });
+
+  it("이름, 등급, 해, 구단, 기록 6칸, 배지 4개, 통산 연봉이 들어간다", () => {
+    const retired = playCareer(createCareer("card-data", BATTER), 38);
+    const data = careerCardData(retired);
+    if (!data) throw new Error("카드가 없다");
+    const summary = summarizeCareer(retired.history);
+    expect(data.name).toBe(retired.player.name);
+    expect(CARD_TIER_LABELS[data.tier]).toBeTruthy();
+    expect(data.years).toBe(`${summary.firstYear}–${summary.lastYear}`);
+    expect(data.role).toContain(`등번호 ${retired.player.look.number}`);
+    // 출신 학교가 맨 앞이고, 뛴 구단이 겹치지 않게 이어진다
+    expect(data.teams).toEqual([retired.player.school, ...summary.teams]);
+    expect(data.stats).toHaveLength(6);
+    expect(data.stats[0][0]).toBe("경기");
+    expect(data.badges).toEqual([`${summary.seasons}시즌`, `최고 OVR ${summary.bestOvr}`, `우승 ${summary.champions}회`, `수상 ${summary.awards}회`]);
+    expect(data.earnings).toBe(`통산 연봉 ${formatSalary(retired.history.reduce((sum, season) => sum + season.salary, 0))}`);
+  });
+
+  it("투수는 보직에 맞는 기록 칸을 쓴다", () => {
+    const labels = (input: typeof STARTER) => careerCardData(playCareer(createGame("card-pitcher", input), 36))?.stats.map(([label]) => label);
+    expect(labels(STARTER)).toEqual(["경기", "승", "평균자책점", "탈삼진", "이닝", "WHIP"]);
+    expect(labels(RELIEVER)).toEqual(["경기", "세이브", "홀드", "평균자책점", "탈삼진", "이닝"]);
   });
 });

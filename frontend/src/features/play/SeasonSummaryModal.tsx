@@ -22,10 +22,13 @@ type Props = { game: GameState; onClose: () => void };
 // 시즌이 끝나면 뜨는 결산 팝업. 순위, 기록, 수상, 연봉을 한곳에서 보여 준다 (GAME_RULES 2.3)
 export function SeasonSummaryModal({ game, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const confirm = useRef<HTMLButtonElement>(null);
   const record = game.history[game.history.length - 1];
 
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
+    // 팝업은 처음 초점을 스크롤되는 기록 칸에 준다. 엔터로 바로 닫을 수 있게 확인 버튼으로 옮긴다
+    confirm.current?.focus();
   }, []);
 
   if (!record) return null;
@@ -40,7 +43,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
   return (
     <dialog
       ref={dialog}
-      className={`${modal.dialog} ${modal.summaryDialog}`}
+      className={`${modal.dialog} ${modal.summaryDialog} ${modal.seasonDialog}`}
       onClose={onClose}
       aria-labelledby="season-summary-title"
     >
@@ -102,8 +105,12 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
         <StandingsTable game={game} />
       </div>
 
-      <button type="button" className={`${styles.primary} ${modal.confirm}`} onClick={() => dialog.current?.close()} autoFocus>
+      <button ref={confirm} type="button" className={`${styles.primary} ${modal.confirm}`} onClick={() => dialog.current?.close()}>
         확인
+      </button>
+      {/* 화면에서는 오른쪽 위에 뜬다. 처음 초점이 확인 버튼에 가도록 확인 버튼 뒤에 둔다 */}
+      <button type="button" className={modal.close} onClick={() => dialog.current?.close()} aria-label="결산 닫기">
+        ✕
       </button>
     </dialog>
   );

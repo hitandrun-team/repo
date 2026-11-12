@@ -27,6 +27,7 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
   const league = leagueOf(game.teamCode);
   const returning = league !== "KBO" && offers.every((offer) => leagueOf(offer.teamCode) === "KBO");
   const higherLeague = !returning && offers.some((offer) => leagueOf(offer.teamCode) !== league);
+  const callUp = offers.some((offer) => offer.callUp);
 
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -52,7 +53,9 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
       <p>
         {returning
           ? "국내 구단이 돌아오라고 제안했어요. 고르지 않으면 지금 구단에 남아요."
-          : higherLeague
+          : callUp
+            ? "퓨처스에서의 활약을 보고 다른 구단이 1군 자리를 약속했어요. 입단하면 다음 시즌을 1군에서 시작해요."
+            : higherLeague
             ? "구단들이 입단을 제안했어요. 리그 수준이 높을수록 상대가 강하고 연봉이 커요."
             : "다른 구단이 입단을 제안했어요. 고르지 않으면 지금 구단에 남아요."}
       </p>
@@ -65,6 +68,7 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
             <div>
               <span className={modal.offerName}>
                 <TeamName code={offer.teamCode} />
+                {offer.callUp && <span className={modal.callUp}>1군 보장</span>}
               </span>
               <small>
                 {LEAGUE_LABELS[leagueOf(offer.teamCode)]} · {offer.years}년 · 연봉 {formatSalary(offer.salary)}

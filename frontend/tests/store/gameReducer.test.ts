@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@/engine";
+import { shownPhase } from "@/lib/timeline";
 import { INITIAL_STORE, gameReducer, type GameEvent, type GameStore } from "@/store/gameReducer";
 
 function run(events: GameEvent[], start: GameStore = INITIAL_STORE): GameStore {
@@ -112,15 +113,25 @@ describe("게임 화면 상태", () => {
   });
 
   it("버튼으로 진행한 커리어를 시드와 선택 기록만으로 똑같이 다시 계산한다", () => {
-    const state = run(
+    const firstSeason = run(
       [
         { type: "act", action: { type: "train", attribute: "contact" } },
         { type: "auto", stopAt: "wrap_up" },
+      ],
+      proStart("preview"),
+    );
+    // 시즌 결산에 이적 제안이 와 있으면 거절하고 넘어간다 (제안이 오는지는 시드와 엔진 버전에 따라 다르다)
+    const answered =
+      firstSeason.game?.pendingDecision === "transfer"
+        ? gameReducer(firstSeason, { type: "act", action: { type: "transfer_decision", offer: null } })
+        : firstSeason;
+    const state = run(
+      [
         { type: "act", action: { type: "advance" } },
         { type: "auto", stopAt: "wrap_up" },
         { type: "verify" },
       ],
-      proStart("preview"),
+      answered,
     );
     expect(state.game?.history).toHaveLength(2);
     expect(state.actions.length).toBeGreaterThan(5);
@@ -294,5 +305,36 @@ describe("게임 화면 상태", () => {
     const pending = { ...state.game, pendingDecision: "transfer" as const, transferOffers: [{ teamCode: "tokyo_giants", years: 2, salary: 30000 }] };
     state = gameReducer({ ...state, game: pending }, { type: "auto", stopAt: "decision" });
     expect(state.game).toBe(pending);
+  });
+});
+
+describe("경기 화면 위쪽 단계 표시", () => {
+  it("고3 봄 대회를 치르는 동안에는 이미 넘어간 여름 훈련이 아니라 봄 대회를 칠한다", () => {
+    const created = run([
+      { type: "edit", input: { name: "시험선수" } },
+      { type: "create", seed: "timeline-school" },
+    ]);
+    const playing = gameReducer(created, { type: "act", action: { type: "advance" } });
+    expect(playing.playback).not.toBeNull();
+    expect(playing.game?.phase).toBe("allstar");
+    expect(shownPhase(playing.game as GameState, playing.playback)).toBe("first_half");
+
+    const done = gameReducer(playing, { type: "playback_end" });
+    expect(shownPhase(done.game as GameState, done.playback)).toBe("allstar");
+  });
+
+  it("프로 후반기를 치르는 동안에는 결산이 아니라 후반기를 칠한다", () => {
+    // 이벤트가 나오면 첫 번째 선택지로 답하고, 진행 팝업을 닫는다
+    const settle = (state: GameStore): GameStore => {
+      let current = state;
+      while (current.game?.pendingEvent) current = gameReducer(current, { type: "act", action: { type: "event_choice", option: 0 } });
+      return gameReducer(current, { type: "playback_end" });
+    };
+    const allstar = settle(gameReducer(proStart("timeline-pro"), { type: "act", action: { type: "advance" } }));
+    expect(allstar.game?.phase).toBe("allstar");
+
+    const playing = gameReducer(allstar, { type: "act", action: { type: "advance" } });
+    expect(playing.playback).not.toBeNull();
+    expect(shownPhase(playing.game as GameState, playing.playback)).toBe("second_half");
   });
 });

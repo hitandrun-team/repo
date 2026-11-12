@@ -17,6 +17,8 @@ import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
 import { useGame } from "@/store/GameProvider";
 import { RetirePrompt } from "@/features/account/RetirePrompt";
 import { CareerCard } from "./CareerCard";
+import { CareerJourney } from "./CareerJourney";
+import { CareerMoney } from "./CareerMoney";
 import cardCss from "./careerCard.module.css";
 import { SeasonTable } from "./SeasonTable";
 
@@ -208,6 +210,8 @@ export function CareerScreen() {
         <RetirePrompt game={game} />
         <div className={cardCss.after}>
           <RetirementSummary game={game} />
+          <CareerJourney game={game} />
+          <CareerMoney game={game} />
           <CareerRecords game={game} />
         </div>
       </>
@@ -230,6 +234,8 @@ export function CareerScreen() {
         </div>
       </section>
 
+      <CareerJourney game={game} />
+      <CareerMoney game={game} />
       <CareerRecords game={game} />
     </>
   );

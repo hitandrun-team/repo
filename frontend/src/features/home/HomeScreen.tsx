@@ -28,8 +28,8 @@ export function HomeScreen() {
           <Link href="/guide#news">업데이트 소식</Link>
           <Link href="/settings">설정</Link>
         </nav>
-        <p>히트앤런 · 대학 동기 세 명이 만드는 야구 선수 커리어 시뮬레이션</p>
-        <p>등장하는 구단·학교·선수는 모두 가상이에요. 실제 단체나 인물과 관계없어요.</p>
+        <p>히트앤런 · 야구 선수 커리어 시뮬레이션</p>
+        <p>등장하는 구단은 한국·대만·일본·미국의 실제 프로야구 구단을 참고해 만들었어요.</p>
         <p>
           엔진 {ENGINE_VERSION} · 게임 규칙 {RULES_VERSION} · 세이브 형식 v{SAVE_VERSION}
         </p>

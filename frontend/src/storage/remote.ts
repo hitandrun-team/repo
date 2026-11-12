@@ -6,7 +6,7 @@
 // 서버 응답도 바깥에서 온 데이터라서, Zod 스키마를 통과한 것만 쓴다.
 
 import { z } from "zod";
-import type { SaveFile } from "./saveFile";
+import { parseSave, type SaveFile } from "./saveFile";
 
 export const API_PREFIX = "/api/v1";
 const TIMEOUT_MS = 8000;
@@ -221,6 +221,57 @@ export async function pushCareer(client: ServerClient, save: SaveFile): Promise<
     if (!done.ok) return fail(done.error, true);
   }
   return { ok: true, value: { careerId, created, retired: careerStatus === "retired" } };
+}
+
+// ── 은퇴 선수 (내 구단) ──
+
+// 은퇴 목록은 커리어 기본 칸만 준다. 내 구단은 타자·투수와 포지션까지 쓴다
+const retiredCareerSchema = careerSchema.extend({ role: z.string(), position: z.string() });
+export type ServerRetiredCareer = z.infer<typeof retiredCareerSchema>;
+
+export function retiredCareers(client: ServerClient): Promise<ServerResult<ServerRetiredCareer[]>> {
+  return serverRequest(client, `${API_PREFIX}/careers/me/retired`, { schema: z.array(retiredCareerSchema) });
+}
+
+// PUT /careers/me/save로 올린 것과 같은 모양 (saveUploadBody)
+const saveBodySchema = z.object({ save_version: z.int(), actions: z.array(z.unknown()), snapshot: z.record(z.string(), z.unknown()) });
+
+// 은퇴한 커리어 하나의 세이브. 팀원에게 요청한 엔드포인트다 (FE.md 💬E28). 서버에 아직 없으면 404로 실패한다.
+// 받은 세이브도 parseSave로 형식 검사를 거친 것만 쓴다
+export async function retiredCareerSave(client: ServerClient, careerId: number): Promise<ServerResult<SaveFile>> {
+  const body = await serverRequest(client, `${API_PREFIX}/careers/me/retired/${careerId}/save`, { schema: saveBodySchema });
+  if (!body.ok) return body;
+  const parsed = parseSave(JSON.stringify(saveFromServer(body.value as ReturnType<typeof saveUploadBody>)));
+  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "invalid" } };
+}
+
+// ── 전체 랭킹 ──
+
+// GET /rankings?category=…: 서버가 모든 계정의 은퇴 커리어로 30분마다 만드는 순위. 팀원에게 요청한 엔드포인트다 (FE.md 💬E30).
+// 서버에 아직 없으면 404로 실패하고, 화면은 "준비 중"으로 보여 준다. 로그인하지 않아도 볼 수 있다
+const rankingRowSchema = z.object({
+  rank: z.int().positive(),
+  career_id: z.int(),
+  player_name: z.string(),
+  // 계정 닉네임. 공개하지 않기로 하면 null
+  nickname: z.string().nullable(),
+  role: z.string(),
+  position: z.string(),
+  // 은퇴할 때 뛰던 구단 코드
+  last_team_code: z.string().nullable(),
+  value: z.number(),
+});
+const rankingBoardSchema = z.object({
+  category: z.string(),
+  // 순위를 만든 시각 (ISO 8601)
+  updated_at: z.string(),
+  entries: z.array(rankingRowSchema),
+});
+export type ServerRankingBoard = z.infer<typeof rankingBoardSchema>;
+
+export function rankingBoard(client: ServerClient, category: string, limit = 50): Promise<ServerResult<ServerRankingBoard>> {
+  const query = new URLSearchParams({ category, limit: String(limit) });
+  return serverRequest(client, `${API_PREFIX}/rankings?${query}`, { schema: rankingBoardSchema });
 }
 
 // 올리기 결과를 화면 문구로

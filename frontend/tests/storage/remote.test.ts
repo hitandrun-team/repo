@@ -5,6 +5,9 @@ import {
   careerCreateBody,
   checkServer,
   pushCareer,
+  rankingBoard,
+  retiredCareerSave,
+  retiredCareers,
   saveFromServer,
   saveUploadBody,
   serverClient,
@@ -191,5 +194,72 @@ describe("커리어 올리기", () => {
     });
     expect(await pushCareer(server.client, save)).toEqual({ ok: true, value: { careerId: 20, created: false, retired: true } });
     expect(server.writes()).toEqual([]);
+  });
+});
+
+describe("은퇴 선수 불러오기 (내 구단)", () => {
+  const row = (id: number, seed: string, role = "batter", position = "SS") => ({ ...career(id, seed, "retired"), role, position });
+
+  it("은퇴 목록은 타자·투수와 포지션까지 읽는다", async () => {
+    const server = fakeServer({ "GET /api/v1/careers/me/retired": { status: 200, body: [row(3, "a"), row(4, "b", "pitcher", "SP")] } });
+    const result = await retiredCareers(server.client);
+    expect(result).toEqual({ ok: true, value: [row(3, "a"), row(4, "b", "pitcher", "SP")] });
+  });
+
+  it("은퇴한 커리어의 세이브를 받아서 형식 검사를 거친 세이브로 돌려준다", async () => {
+    const retired = playCareer(createGame("remote-retired", BATTER), 40);
+    const save = saveOf(retired);
+    const server = fakeServer({ "GET /api/v1/careers/me/retired/20/save": { status: 200, body: saveUploadBody(save) } });
+    const result = await retiredCareerSave(server.client, 20);
+    expect(result.ok && result.value.state.player.name).toBe(retired.player.name);
+    expect(result.ok && result.value.state.careerStatus).toBe("retired");
+  });
+
+  it("서버에 아직 엔드포인트가 없으면 404로, 세이브가 망가졌으면 invalid로 실패한다", async () => {
+    const missing = fakeServer({});
+    missing.client.fetch = async () => new Response(JSON.stringify({ detail: "Not Found" }), { status: 404 });
+    const notThere = await retiredCareerSave(missing.client, 20);
+    expect(notThere.ok === false && notThere.error).toMatchObject({ kind: "http", status: 404 });
+
+    const broken = fakeServer({
+      "GET /api/v1/careers/me/retired/20/save": { status: 200, body: { save_version: 10, actions: [], snapshot: { state: {} } } },
+    });
+    expect(await retiredCareerSave(broken.client, 20)).toEqual({ ok: false, error: { kind: "invalid" } });
+  });
+});
+
+describe("전체 랭킹", () => {
+  const board = {
+    category: "best_ovr",
+    updated_at: "2026-11-10T12:30:00Z",
+    entries: [
+      { rank: 1, career_id: 9, player_name: "김한결", nickname: null, role: "batter", position: "CF", last_team_code: "queens_mets", value: 97 },
+      { rank: 2, career_id: 4, player_name: "이도윤", nickname: "도윤", role: "pitcher", position: "SP", last_team_code: null, value: 95 },
+    ],
+  };
+
+  it("부문과 개수를 물어서 순위표를 받는다", async () => {
+    const server = fakeServer({ "GET /api/v1/rankings": { status: 200, body: board } });
+    expect(await rankingBoard(server.client, "best_ovr", 20)).toEqual({ ok: true, value: board });
+  });
+
+  it("주소 뒤에 부문과 개수를 붙인다", async () => {
+    const urls: string[] = [];
+    const server = fakeServer({});
+    server.client.fetch = async (input) => {
+      urls.push(input);
+      return new Response(JSON.stringify(board), { status: 200 });
+    };
+    await rankingBoard(server.client, "mlb_mvp");
+    expect(urls).toEqual(["http://localhost:8000/api/v1/rankings?category=mlb_mvp&limit=50"]);
+  });
+
+  it("서버에 아직 없으면 404로, 순위가 0 이하이면 형식 오류로 실패한다", async () => {
+    const missing = fakeServer({ "GET /api/v1/rankings": { status: 404, body: { detail: "Not Found" } } });
+    const result = await rankingBoard(missing.client, "best_ovr");
+    expect(result.ok === false && result.error).toMatchObject({ kind: "http", status: 404 });
+
+    const broken = fakeServer({ "GET /api/v1/rankings": { status: 200, body: { ...board, entries: [{ ...board.entries[0], rank: 0 }] } } });
+    expect(await rankingBoard(broken.client, "best_ovr")).toEqual({ ok: false, error: { kind: "invalid" } });
   });
 });

@@ -164,6 +164,8 @@ export type Contract = {
   startSeason: number;
   endSeason: number;
   salary: number;
+  // 1군 보장 제안으로 맺은 계약. 계약 첫 시즌은 OVR과 상관없이 1군에서 시작한다
+  callUp?: boolean;
 };
 
 // 포스트시즌 시리즈 하나. high는 윗 순위 팀, low는 올라온 팀이다
@@ -225,6 +227,8 @@ export type GameLogEntry = SplitGame & {
   missed: boolean;
   // 이 경기에서 다쳤다면 그 부상
   injury: InjuryRecord | null;
+  // 이 경기가 끝난 뒤의 상태 (컨디션·사기·체력·피로). 진행 팝업의 몸 상태 줄이 쓴다
+  status: Status;
   // 이 경기가 끝난 뒤의 팀 순위. 고교 대회 경기에는 없다
   rank?: RankStatus;
   // 포스트시즌이면 이 경기가 끝난 뒤의 시리즈 상황
@@ -255,7 +259,8 @@ export type DraftPick = { round: number; pick: number; overall: number; teamCode
 export type HighSchoolRecord = { school: string; tournaments: TournamentRecord[]; draft: DraftPick | null };
 
 // 시즌 결산에 온 이적 제안. years는 계약 기간, rank는 그 구단의 지난 시즌 순위다 (옛 세이브에는 없다)
-export type TransferOffer = { teamCode: string; years: number; salary: number; rank?: number };
+// callUp: 퓨처스에서 활약한 선수에게 1군 자리를 보장하는 제안. 받아들이면 첫 시즌은 OVR과 상관없이 1군에서 뛴다
+export type TransferOffer = { teamCode: string; years: number; salary: number; rank?: number; callUp?: boolean };
 
 // 엔진의 현재 상태 전체. 로컬 세이브와 서버의 career_saves.snapshot에 그대로 들어간다.
 export type GameState = {
@@ -309,4 +314,6 @@ export type Action =
   | { type: "event_choice"; option: number }
   // offer는 고른 제안의 순서다. null이면 지금 구단에 남는다
   | { type: "transfer_decision"; offer: number | null }
-  | { type: "retirement_decision"; retire: boolean };
+  | { type: "retirement_decision"; retire: boolean }
+  // 자진 은퇴. 은퇴 권고가 없어도 프로 시즌 결산에서 스스로 그만둔다 (FE.md 💬G28)
+  | { type: "retire" };

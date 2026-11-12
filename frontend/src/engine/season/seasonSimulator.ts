@@ -115,6 +115,7 @@ export function playGame(draft: GameState, split: Split, gameNumber: number, rng
     teamWon: result.teamWon,
     missed,
     injury,
+    status: draft.status,
     rank: rankStatus(draft.season.standings, draft.teamCode, draft.level),
     batting: result.batting,
     pitching: result.pitching,
@@ -197,9 +198,11 @@ export function startNextSeason(draft: GameState, rng: Rng): void {
   draft.status = statusAtNewSeason(rng, draft.status);
 
   // 이적 계약을 맺었으면 이때 새 구단으로 옮긴다
-  draft.teamCode = currentContract(draft).teamCode;
+  const contract = currentContract(draft);
+  draft.teamCode = contract.teamCode;
   const league = leagueOf(draft.teamCode);
-  draft.level = levelFor(draft.ovr, league);
+  // 1군 보장 계약의 첫 시즌은 OVR이 모자라도 1군이다
+  draft.level = contract.callUp && contract.startSeason === draft.seasonNo ? "first_team" : levelFor(draft.ovr, league);
 
   if (currentContract(draft).endSeason < draft.seasonNo) {
     draft.contracts.push({

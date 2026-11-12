@@ -17,7 +17,8 @@ export function randomAppearance(): Pick<CreationInput, "look" | "gear"> {
       skin: randomIndex(LOOK_OPTION_COUNTS.skin),
       hair: randomIndex(LOOK_OPTION_COUNTS.hair),
       hairColor: randomIndex(LOOK_OPTION_COUNTS.hairColor),
-      face: randomIndex(LOOK_OPTION_COUNTS.face),
+      // 얼굴은 차분한 눈 하나뿐이다
+      face: 0,
       body: randomIndex(LOOK_OPTION_COUNTS.body),
       uniform: randomIndex(LOOK_OPTION_COUNTS.uniform),
       number: randomIndex(100),

@@ -9,6 +9,7 @@ import { avg, ops } from "@/lib/stats";
 import { createGame, type GameState, type SeasonRecord } from "@/engine";
 import { emptyBattingLine, emptyPitchingLine } from "@/engine/model/lines";
 import { awardRaces, computeAwards } from "@/engine/season/awards";
+import { AWARD_RANK } from "@/content/awards";
 import { BATTER, RELIEVER, STARTER, playCareer, playToWrapUp } from "./helpers";
 
 function record(change: Partial<SeasonRecord>): SeasonRecord {
@@ -65,6 +66,29 @@ describe("수상", () => {
       expect(race?.won).toBe(45 >= (race?.rival ?? Infinity));
       expect(awardCodes(season).includes("home_run_king")).toBe(race?.won);
     }
+  });
+
+  it("놓친 타이틀은 1위와의 차이가 클수록 순위가 내려가고, 받으면 1위, 출전 기준에 못 미치면 순위가 없다", () => {
+    const hitter = (hr: number) => record({ batting: { first_half: { ...greatBatter, hr } } });
+    const rival = raceOf(hitter(45), "home_run_king")?.rival ?? 0;
+    expect(raceOf(hitter(rival + 5), "home_run_king")?.rank).toBe(1);
+    // 한 개 차이면 2위, 차이가 벌어지면 순위가 내려간다 (한 번도 올라가지 않는다)
+    expect(raceOf(hitter(rival - 1), "home_run_king")?.rank).toBe(2);
+    const ranks = [1, 4, 8, 12, 20, 30].map((gap) => raceOf(hitter(Math.max(1, rival - gap)), "home_run_king")?.rank ?? 0);
+    for (let i = 1; i < ranks.length; i++) expect(ranks[i]).toBeGreaterThanOrEqual(ranks[i - 1]);
+    expect(ranks[ranks.length - 1]).toBeGreaterThan(AWARD_RANK.limit);
+    expect(new Set(ranks).size).toBeGreaterThan(3);
+
+    // 평균자책점은 낮을수록 좋다: 1위보다 높을수록 순위가 내려간다
+    const ace = (runs: number) => record({ pitching: { first_half: { ...emptyPitchingLine(), games: 30, gs: 30, outs: 540, er: runs, runsAllowed: runs, so: 150 } } });
+    const close = raceOf(ace(50), "era_title", veteran(STARTER));
+    const far = raceOf(ace(90), "era_title", veteran(STARTER));
+    expect(close?.rank).not.toBeNull();
+    expect(far?.rank ?? 0).toBeGreaterThan(close?.rank ?? 99);
+
+    // 타석이 모자라면 기록이 좋아도 순위가 없다
+    const short = record({ batting: { first_half: { ...greatBatter, pa: 100, ab: 90 } } });
+    expect(raceOf(short, "batting_title")?.rank).toBeNull();
   });
 
   it("경쟁자 기록은 시드와 시즌으로 정해지고 해마다 달라진다", () => {
@@ -193,7 +217,8 @@ describe("수상", () => {
     throw new Error("상을 받은 시즌을 찾지 못했습니다.");
   });
 
-  it("커리어 내내 상이 너무 많거나 적지 않다", () => {
+  // 커리어 60개를 끝까지 돌리는 검사라서, 다른 테스트와 함께 돌면 기본 제한 5초를 넘길 수 있다. 시간만 넉넉히 준다
+  it("커리어 내내 상이 너무 많거나 적지 않다", { timeout: 20_000 }, () => {
     for (const input of [BATTER, STARTER, RELIEVER]) {
       let awards = 0;
       let seasons = 0;
