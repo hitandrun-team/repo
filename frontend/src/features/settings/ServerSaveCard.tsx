@@ -5,9 +5,9 @@ import styles from "@/components/game.module.css";
 import { beginGoogleLogin } from "@/features/account/login";
 import { googleClientId, logoutOnServer } from "@/storage/auth";
 import { createSave } from "@/storage/saveFile";
-import { asUser, checkServer, describePush, pushCareer, serverClient, serverErrorMessage, type ServerClient } from "@/storage/remote";
+import { checkServer, describePush, pushCareer, serverClient, serverErrorMessage, withSession, type ServerClient } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
-import { forgetSession, useSession } from "@/store/session";
+import { forgetSession, saveSession, useSession } from "@/store/session";
 
 type Health = "checking" | "online" | { error: string };
 type Outcome = { ok: boolean; text: string } | null;
@@ -27,7 +27,7 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
   const [clientId] = useState(() => googleClientId());
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
-  const target = session ? asUser(client, session) : client;
+  const target = session ? withSession(client, session, saveSession) : client;
   const canUpload = target.userId !== null;
 
   useEffect(() => {
@@ -48,7 +48,7 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
   async function handleLogout() {
     if (!session) return;
     setBusy(true);
-    const result = await logoutOnServer(client, session);
+    const result = await logoutOnServer(client, session, saveSession);
     // 서버에서 실패해도 이 기기의 로그인 정보는 지운다
     forgetSession();
     setBusy(false);

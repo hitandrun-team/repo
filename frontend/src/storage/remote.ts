@@ -25,6 +25,8 @@ export type ServerClient = {
   // 로그인 토큰 (Authorization: Bearer)
   accessToken: string | null;
   fetch: Fetcher;
+  // 401 시 새 access token을 받아 오는 콜백. 없으면 재시도하지 않는다
+  refresh?: () => Promise<string | null>;
 };
 
 export type ServerError =
@@ -54,9 +56,26 @@ export function serverClient(
   return { baseUrl, userId: Number.isInteger(id) && id > 0 ? id : null, accessToken: null, fetch: fetcher };
 }
 
-// 로그인한 계정으로 보내는 클라이언트
+// 로그인한 계정으로 보내는 클라이언트 (갱신 없음)
 export function asUser(client: ServerClient, user: { userId: number; accessToken: string }): ServerClient {
   return { ...client, userId: user.userId, accessToken: user.accessToken };
+}
+
+// 로그인한 계정으로 보내되, 401 시 refresh token으로 자동 갱신한다
+export function withSession(
+  client: ServerClient,
+  session: Session,
+  onRefresh: (session: Session) => void,
+): ServerClient {
+  return {
+    ...asUser(client, session),
+    refresh: async () => {
+      const renewed = await reissueSession(client, session);
+      if (!renewed.ok) return null;
+      onRefresh(renewed.value);
+      return renewed.value.accessToken;
+    },
+  };
 }
 
 // 서버 오류 응답: 팀원 코드의 AppException은 {success, error: {code, message}}, FastAPI 기본 오류는 {detail}
@@ -81,7 +100,7 @@ type RequestOptions<T> = {
   schema?: z.ZodType<T>;
 };
 
-export async function serverRequest<T = undefined>(
+async function _request<T = undefined>(
   client: ServerClient,
   path: string,
   options: RequestOptions<T> = {},
@@ -111,6 +130,21 @@ export async function serverRequest<T = undefined>(
   if (!options.schema) return { ok: true, value: undefined as T };
   const parsed = options.schema.safeParse(await response.json().catch(() => null));
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: { kind: "invalid" } };
+}
+
+// 401이 나고 client.refresh가 있으면 토큰을 갱신한 뒤 한 번 재시도한다
+export async function serverRequest<T = undefined>(
+  client: ServerClient,
+  path: string,
+  options: RequestOptions<T> = {},
+): Promise<ServerResult<T>> {
+  const result = await _request(client, path, options);
+  if (result.ok || result.error.kind !== "http" || result.error.status !== 401 || !client.refresh) {
+    return result;
+  }
+  const newToken = await client.refresh();
+  if (!newToken) return result;
+  return _request({ ...client, accessToken: newToken, refresh: undefined }, path, options);
 }
 
 // ── 서버가 돌려주는 형식 (backend/app/schemas) ──
@@ -176,14 +210,8 @@ export async function deleteCareerOnServer(
   session?: Session,
   onRefresh?: (session: Session) => void,
 ): Promise<void> {
-  const authedClient = session ? asUser(client, session) : client;
-  const result = await serverRequest(authedClient, `${API_PREFIX}/careers/me`, { method: "DELETE" });
-  if (result.ok) return;
-  if (!session || result.error.kind !== "http" || result.error.status !== 401) return;
-  const renewed = await reissueSession(client, session);
-  if (!renewed.ok) return;
-  onRefresh?.(renewed.value);
-  await serverRequest(asUser(client, renewed.value), `${API_PREFIX}/careers/me`, { method: "DELETE" });
+  const authedClient = session ? withSession(client, session, onRefresh ?? (() => {})) : client;
+  await serverRequest(authedClient, `${API_PREFIX}/careers/me`, { method: "DELETE" });
 }
 
 export type PushResult = {
