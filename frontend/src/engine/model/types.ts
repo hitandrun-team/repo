@@ -1,3 +1,4 @@
+import type { JapanGroup } from "@/content/teams";
 import type {
   Attribute,
   BatterArchetype,
@@ -104,6 +105,10 @@ export type BattingLine = {
 // ERD season_pitching_stats와 같은 칸 + er(자책점).
 // ERA 계산에 er이 필요한데 ERD에는 아직 없다 (FE.md 💬E1). 실책을 다루지 않으므로 지금은 실점과 같다.
 export type PitchingLine = {
+  // v17부터 집계. 예전 기록은 알 수 없으므로 null이며 통산 합계에도 추정해서 더하지 않는다.
+  qs?: number | null;
+  cg?: number | null;
+  bf?: number | null;
   games: number;
   gs: number;
   wins: number;
@@ -138,7 +143,7 @@ export type AllStarRecord = {
 };
 
 // 리그 순위표 한 줄. strength는 이번 시즌 구단 전력이고, 다른 구단끼리의 승부에만 쓴다 (GAME_RULES 5.3)
-export type Standing = TeamRecord & { teamCode: string; strength: number };
+export type Standing = TeamRecord & { teamCode: string; strength: number; group?: JapanGroup };
 
 // 지금 순위. gap은 비교 대상(target위) 구단과의 경기 차다
 export type RankStatus = { rank: number; target: number; gap: number };
@@ -210,6 +215,8 @@ export type SeasonRecord = SplitLines & {
   bracket: BracketSeries[];
   // 정규시즌 최종 순위. 세이브 형식 v1에서 넘어온 시즌은 모른다
   rank: number | null;
+  // 일본은 당시의 조를 남겨 이후 시즌에도 통합 표/양대 리그의 순위 기준을 구분한다.
+  group?: JapanGroup;
   salary: number;
   injuries: InjuryRecord[];
   gamesMissed: number;

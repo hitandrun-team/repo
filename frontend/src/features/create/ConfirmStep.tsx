@@ -15,7 +15,7 @@ import {
 } from "@/content/labels";
 import type { CreationInput } from "@/engine";
 import styles from "@/components/game.module.css";
-import { findTeam } from "@/content/teams";
+import { COUNTRIES, findTeam, schoolCountry } from "@/content/teams";
 import create from "./create.module.css";
 
 // 3단계: 시작하기 전에 고른 내용을 한 번 더 보여 준다
@@ -24,6 +24,7 @@ export function ConfirmStep({ input }: { input: CreationInput }) {
   const isBatter = playerType === "batter";
   const rows: [string, string][] = [
     ["이름", input.name.trim()],
+    ["국가", COUNTRIES.find((country) => country.code === schoolCountry(input.school))!.name],
     ["구분", `${PLAYER_TYPE_LABELS[playerType]} · ${POSITION_LABELS[input.position]}`],
     ["선수 유형", ARCHETYPE_LABELS[input.archetype]],
     ["투타", `${THROWING_HAND_LABELS[input.throws]}${BATTING_HAND_LABELS[input.bats]}`],

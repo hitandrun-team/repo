@@ -22,6 +22,9 @@ export function emptyBattingLine(): BattingLine {
 
 export function emptyPitchingLine(): PitchingLine {
   return {
+    qs: 0,
+    cg: 0,
+    bf: 0,
     games: 0,
     gs: 0,
     wins: 0,
@@ -50,7 +53,10 @@ export function addBattingLines(a: BattingLine, b: BattingLine): BattingLine {
 export function addPitchingLines(a: PitchingLine, b: PitchingLine): PitchingLine {
   const sum = emptyPitchingLine();
   for (const key of Object.keys(sum) as (keyof PitchingLine)[]) {
-    sum[key] = a[key] + b[key];
+    if (key === "qs" || key === "cg" || key === "bf") {
+      const left = a[key], right = b[key];
+      sum[key] = left == null || right == null ? null : left + right;
+    } else sum[key] = a[key] + b[key];
   }
   return sum;
 }

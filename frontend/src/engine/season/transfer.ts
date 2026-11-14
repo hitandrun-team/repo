@@ -1,5 +1,5 @@
 import { AWARD_LEAGUE_SCALE } from "@/content/awards";
-import { LEAGUE_CODES, LEAGUE_TEAMS, findTeam, leagueOf, type LeagueCode } from "@/content/teams";
+import { LEAGUE_CODES, LEAGUE_TEAMS, findTeam, leagueOf, schoolLeague, type LeagueCode } from "@/content/teams";
 import { FIRST_TEAM_OVR, LEAGUE_RULES, TRADE, TRANSFER, leagueOvr } from "@/content/tuning";
 import { FORCED_RETIREMENT_AGE } from "../model/rules";
 import { EngineError } from "../errors";
@@ -12,7 +12,7 @@ import { postseasonCut, rankOf, simulatedStandings } from "./standings";
 
 // 이적 제안. 시즌 결산에 해외 구단이나 같은 리그 구단의 제안이 오고, 고르면 다음 시즌부터 그 구단 소속이 된다.
 // 계약 만료 시즌에만 FA 제안을 받는다. 계약 중에는 같은 리그의 트레이드 요청만 가능하다.
-// 해외에서 나이가 들거나 퓨처스로 내려가면 국내 복귀 제안이 온다. 한국에서 자리를 잃은 베테랑에게는 대만 구단이 제안한다.
+// 해외에서 나이가 들거나 2군으로 내려가면 출신 리그의 제안이 온다. 한국에서 자리를 잃은 베테랑에게는 대만 구단이 제안한다.
 
 // callUp이면 첫 시즌 1군을 보장하므로 연봉도 1군 기준이다
 function makeOffer(draft: GameState, rng: Rng, teamCode: string, minYears: number, maxYears: number, callUp = false): TransferOffer {
@@ -79,7 +79,7 @@ function starOffer(draft: GameState, rng: Rng, teamCode: string): TransferOffer 
 }
 
 function wantsReturn(draft: GameState, league: LeagueCode): boolean {
-  return league !== "KBO" && (draft.level === "futures" || draft.age >= TRANSFER.returnAge);
+  return league !== schoolLeague(draft.player.school) && (draft.level === "futures" || draft.age >= TRANSFER.returnAge);
 }
 
 function awardCount(draft: GameState): number {
@@ -113,7 +113,7 @@ export function nearTitles(draft: GameState): number {
 // 가을야구에 못 나간 팀. 다른 구단들이 이 팀의 주축을 노린다
 function onWeakTeam(draft: GameState): boolean {
   const rank = draft.history[draft.history.length - 1].rank ?? 0;
-  return rank > postseasonCut(draft.teamCode);
+  return rank > postseasonCut(draft.teamCode, draft.season.standings);
 }
 
 // 국내 구단은 정해진 시즌을 채우거나, 상을 받을 만큼 잘해야 움직인다. 약팀 선수는 더 일찍 움직인다
@@ -207,7 +207,7 @@ function taiwanOffers(draft: GameState, league: LeagueCode, rng: Rng, room: numb
 // 해외에서 맺은 계약이 이번 시즌으로 끝났는지. 해마다 1년씩 맺는 재계약은 빼서 매년 뜨지 않게 한다
 function overseasDealEnds(draft: GameState, league: LeagueCode): boolean {
   const contract = currentContract(draft);
-  return league !== "KBO" && contract.type !== "re_sign" && contract.endSeason <= draft.seasonNo;
+  return league !== schoolLeague(draft.player.school) && contract.type !== "re_sign" && contract.endSeason <= draft.seasonNo;
 }
 
 // 해외 계약이 끝났는데 제안이 없으면 OVR이 맞는 한국·일본 구단이 제안한다. 지금 리그는 뺀다
@@ -263,7 +263,7 @@ export function offerTransfers(draft: GameState, rng: Rng): void {
   const candidates: TransferOffer[] = [];
 
   if (wantsReturn(draft, league) && chance(rng, TRANSFER.returnChance)) {
-    const teams = drawTeams(rng, ["KBO"], TRANSFER.returnOffers, [draft.teamCode]);
+    const teams = drawTeams(rng, [schoolLeague(draft.player.school)], TRANSFER.returnOffers, [draft.teamCode]);
     candidates.push(...teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears)));
   }
   if (draft.level === "futures") {
@@ -296,14 +296,15 @@ export function offerReason(state: GameState, offer: TransferOffer): string {
   if (offer.trade) return "트레이드 요청을 받은 구단이 남은 계약을 그대로 인수하려 해요";
   const from = leagueOf(state.teamCode);
   const to = leagueOf(offer.teamCode);
-  if (offer.callUp) return to === from ? "퓨처스에서의 활약을 보고 1군 자리를 약속했어요" : "주전 기회를 주려고 데려가려 해요";
+  if (offer.callUp) return to === from ? `${from === "NPB" ? "2군" : "퓨처스"}에서의 활약을 보고 1군 자리를 약속했어요` : "주전 기회를 주려고 데려가려 해요";
   if (offer.star) {
     if (isRichTeam(offer.teamCode)) return "자금력이 넉넉한 구단이 간판선수로 데려가려 해요";
     if (isWeakTeam(offer.teamCode)) return "전력 보강이 급한 구단이 중심 선수로 노려요";
     return "리그에서 손꼽히는 전력으로 보고 큰돈을 걸었어요";
   }
   if (higher(to, from)) return "더 큰 무대에서도 통할 기록으로 봐요";
-  if (to === "KBO" && from !== "KBO" && (state.level === "futures" || state.age >= TRANSFER.returnAge)) return "국내로 돌아오라고 불러요";
+  const home = schoolLeague(state.player.school);
+  if (to === home && from !== home && (state.level === "futures" || state.age >= TRANSFER.returnAge)) return "출신 국가의 리그에서 뛰어 달라고 제안했어요";
   if (to === from) return state.level === "futures" ? "출전 기회를 주려는 구단이에요" : "팀 전력에 보탬이 될 선수로 봐요";
   return "1군 전력으로 쓰려고 데려가려 해요";
 }

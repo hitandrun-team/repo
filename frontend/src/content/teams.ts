@@ -1,5 +1,9 @@
 // 구단과 출신 학교. 구단은 친숙하도록 실제 구단의 별명을 쓰고 앞의 이름만 지명으로 바꾼다. 로고는 쓰지 않는다.
 // ERD에서는 학교도 teams 테이블에 들어간다. code는 바뀌지 않는 식별자다 (FE.md 💬E6).
+import { JAPAN_SCHOOLS } from "./japanSchools.ts";
+
+export type CountryCode = "KR" | "JP";
+export const COUNTRIES: { code: CountryCode; name: string }[] = [{code:"KR",name:"대한민국"},{code:"JP",name:"일본"}];
 
 // 리그 코드는 ERD의 teams.league 값과 같다. 화면에는 LEAGUE_LABELS만 보여 준다
 export const LEAGUE_CODES = ["KBO", "CPBL", "NPB", "MLB"] as const;
@@ -42,6 +46,28 @@ export const PRO_TEAMS: TeamContent[] = [
   { code: "jamsil_bears", name: "잠실 베어스", league: "KBO", rating: 0.01 },
 ];
 
+export type FuturesGroup = "north" | "south";
+export const FUTURES_GROUP_LABELS: Record<FuturesGroup, string> = { north: "북부리그", south: "남부리그" };
+// 제공된 편성표 기준. 모구단 코드는 유지하고 상무·울산은 퓨처스 전용으로 분리한다.
+export const FUTURES_ONLY_TEAMS: TeamContent[] = [
+  { code: "sangmu_phoenix", name: "상무 피닉스 야구단", league: "KBO", rating: 0 },
+  { code: "ulsan_whales", name: "울산 웨일즈", league: "KBO", rating: 0 },
+];
+export const FUTURES_GROUPS: Record<FuturesGroup, string[]> = {
+  north: ["daejeon_eagles", "jamsil_bears", "seoul_twins", "incheon_landers", "gocheok_heroes", "sangmu_phoenix"],
+  south: ["daegu_lions", "busan_giants", "suwon_wiz", "gwangju_tigers", "changwon_dinos", "ulsan_whales"],
+};
+export const KBO_FUTURES_TEAMS = [...PRO_TEAMS, ...FUTURES_ONLY_TEAMS];
+export function futuresGroupOf(code: string): FuturesGroup | undefined {
+  return (["north", "south"] as const).find((group) => FUTURES_GROUPS[group].includes(code));
+}
+export function futuresTeamName(code: string): string {
+  if (code === "gocheok_heroes") return "고양 히어로즈 퓨처스";
+  if (code === "changwon_dinos") return "창원 다이노스 C팀";
+  const only = [...FUTURES_ONLY_TEAMS, ...JAPAN_FARM_ONLY_TEAMS].find((team) => team.code === code);
+  return only?.name ?? `${findTeam(code)?.name ?? code} ${leagueOf(code) === "NPB" ? "2군" : "퓨처스"}`;
+}
+
 // 해외 구단도 같은 방식이다
 export const JAPAN_TEAMS: TeamContent[] = [
   { code: "tokyo_giants", name: "도쿄 자이언츠", league: "NPB", rating: 0.04 },
@@ -57,6 +83,33 @@ export const JAPAN_TEAMS: TeamContent[] = [
   { code: "chiba_marines", name: "지바 마린스", league: "NPB", rating: 0.01 },
   { code: "saitama_lions", name: "사이타마 라이온즈", league: "NPB", rating: -0.01 },
 ];
+
+export const JAPAN_GROUP_LABELS = {
+  CL: "센트럴 리그", PL: "퍼시픽 리그",
+  farm_east: "동부지구", farm_central: "중부지구", farm_west: "서부지구",
+} as const;
+export type JapanGroup = keyof typeof JAPAN_GROUP_LABELS;
+export const JAPAN_CONFERENCES = {
+  CL: ["tokyo_giants", "osaka_tigers", "nagoya_dragons", "yokohama_baystars", "hiroshima_carp", "jingu_swallows"],
+  PL: ["fukuoka_hawks", "sapporo_fighters", "sendai_eagles", "kobe_buffaloes", "chiba_marines", "saitama_lions"],
+};
+// NPB 공식 2026년 편성: https://npb.jp/campaign/2026/farm/
+export const JAPAN_FARM_ONLY_TEAMS: TeamContent[] = [
+  { code: "niigata_albirex", name: "니가타 알비렉스", league: "NPB", rating: 0 },
+  { code: "shizuoka_hayate", name: "시즈오카 하야테", league: "NPB", rating: 0 },
+];
+export const JAPAN_FARM_TEAMS = [...JAPAN_TEAMS, ...JAPAN_FARM_ONLY_TEAMS];
+export const JAPAN_FARM_GROUPS = {
+  farm_east: ["sendai_eagles", "niigata_albirex", "chiba_marines", "jingu_swallows", "sapporo_fighters"],
+  farm_central: ["yokohama_baystars", "tokyo_giants", "saitama_lions", "shizuoka_hayate", "nagoya_dragons"],
+  farm_west: ["osaka_tigers", "kobe_buffaloes", "hiroshima_carp", "fukuoka_hawks"],
+};
+export function japanConferenceOf(code: string): "CL" | "PL" | undefined {
+  return (["CL", "PL"] as const).find((group) => JAPAN_CONFERENCES[group].includes(code));
+}
+export function japanFarmGroupOf(code: string): keyof typeof JAPAN_FARM_GROUPS | undefined {
+  return (["farm_east", "farm_central", "farm_west"] as const).find((group) => JAPAN_FARM_GROUPS[group].includes(code));
+}
 
 // 미국 리그는 아메리칸과 내셔널로 나뉘어 순위를 따로 매긴다
 export const USA_TEAMS: TeamContent[] = [
@@ -113,8 +166,17 @@ export const SCHOOLS: TeamContent[] = [
   { code: "gangneung_hs", name: "강릉고", league: "HIGH_SCHOOL" },
 ];
 
+export const SCHOOLS_BY_COUNTRY = { KR:SCHOOLS, JP:JAPAN_SCHOOLS };
+export const ALL_SCHOOLS = [...SCHOOLS, ...JAPAN_SCHOOLS];
+export function schoolCountry(code: string): CountryCode {
+  return JAPAN_SCHOOLS.some((school) => school.code === code) ? "JP" : "KR";
+}
+export function schoolLeague(code: string): "KBO" | "NPB" {
+  return schoolCountry(code) === "JP" ? "NPB" : "KBO";
+}
+
 export function findTeam(code: string): TeamContent | undefined {
-  return [...ALL_PRO_TEAMS, ...SCHOOLS].find((team) => team.code === code);
+  return [...ALL_PRO_TEAMS, ...FUTURES_ONLY_TEAMS, ...JAPAN_FARM_ONLY_TEAMS, ...ALL_SCHOOLS].find((team) => team.code === code);
 }
 
 export function ratingOf(teamCode: string): number {
@@ -126,6 +188,7 @@ export function conferenceOf(teamCode: string): Conference | undefined {
 }
 
 export function leagueOf(teamCode: string): LeagueCode {
+  if (JAPAN_FARM_ONLY_TEAMS.some((team) => team.code === teamCode)) return "NPB";
   return LEAGUE_CODES.find((league) => LEAGUE_TEAMS[league].some((team) => team.code === teamCode)) ?? "KBO";
 }
 

@@ -1,4 +1,4 @@
-import { PRO_TEAMS } from "@/content/teams";
+import { JAPAN_TEAMS, PRO_TEAMS, schoolLeague } from "@/content/teams";
 import { AGING, ECONOMY, INITIAL_STATUS, TRAINING } from "@/content/tuning";
 import { EngineError } from "./errors";
 import { ENGINE_VERSION, FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RULES_VERSION, START_AGE } from "./model/rules";
@@ -38,10 +38,11 @@ export function createGame(seed: string, input: CreationInput): GameState {
 
   const rng = createRng(seedToState(seed));
   const player = createPlayer(input, rng);
-  const teamCode = pick(rng, PRO_TEAMS).code;
+  const league = schoolLeague(input.school);
+  const teamCode = pick(rng, league === "NPB" ? JAPAN_TEAMS : PRO_TEAMS).code;
   const ovr = calculateOvr(player);
-  const level = levelFor(ovr, "KBO");
-  const season = newSeasonProgress(rng, "KBO");
+  const level = levelFor(ovr, league);
+  const season = newSeasonProgress(rng, league, level);
 
   return {
     formatVersion: 1,
@@ -62,7 +63,7 @@ export function createGame(seed: string, input: CreationInput): GameState {
     teamCode,
     level,
     money: ECONOMY.startMoney,
-    contracts: [{ type: "rookie", teamCode, startSeason: 1, endSeason: 1, salary: salaryFor(ovr, level, "KBO") }],
+    contracts: [{ type: "rookie", teamCode, startSeason: 1, endSeason: 1, salary: salaryFor(ovr, level, league) }],
     trainingsLeft: TRAINING.perHub,
     specialTrainingsLeft: 0,
     retirementRefusals: 0,
@@ -90,7 +91,7 @@ export function createCareer(seed: string, input: CreationInput): GameState {
   const player = createPlayer(input, rng);
   const ovr = calculateOvr(player);
   // 고교 시절에는 순위표를 쓰지 않지만 형식을 맞추려고 그해 프로 순위표를 둔다
-  const season = newSeasonProgress(rng, "KBO");
+  const season = newSeasonProgress(rng, schoolLeague(input.school));
 
   return {
     formatVersion: 1,

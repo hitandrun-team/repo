@@ -1,14 +1,14 @@
 import styles from "@/components/game.module.css";
-import { SCHOOL_PHASE_LABELS } from "@/content/highSchool";
+import { schoolPhaseLabel } from "@/content/highSchool";
 import { PHASE_LABELS } from "@/content/labels";
 import { PHASES, isHighSchool, type GameState, type Phase } from "@/engine";
 
 // 후반기와 포스트시즌은 이어서 치르므로 한 칸으로 보여 준다
 const STEPS = PHASES.filter((phase) => phase !== "postseason");
 
-function labelOf(phase: Phase, school: boolean): string {
+function labelOf(phase: Phase, school: boolean, schoolCode: string): string {
   // 고3 시즌은 겨울 훈련 → 봄 대회 → 여름 훈련 → 가을 대회 → 신인 드래프트
-  if (school) return SCHOOL_PHASE_LABELS[phase];
+  if (school) return schoolPhaseLabel(phase, schoolCode);
   return phase === "second_half" ? `${PHASE_LABELS.second_half}·${PHASE_LABELS.postseason}` : PHASE_LABELS[phase];
 }
 
@@ -30,7 +30,7 @@ export function PhaseTimeline({ game, phase = game.phase }: { game: GameState; p
             className={isCurrent ? styles.stepCurrent : isDone ? styles.stepDone : styles.step}
             aria-current={isCurrent ? "step" : undefined}
           >
-            {labelOf(phase, school)}
+            {labelOf(phase, school, game.player.school)}
           </li>
         );
       })}

@@ -1,6 +1,6 @@
 import { TeamName } from "@/components/TeamName";
 import { POSTSEASON_STAGE_LABELS } from "@/content/labels";
-import { CONFERENCE_LABELS, conferenceOf } from "@/content/teams";
+import { CONFERENCE_LABELS, JAPAN_GROUP_LABELS, conferenceOf, japanConferenceOf } from "@/content/teams";
 import { seriesWinner, type BracketSeries } from "@/engine";
 import modal from "./modal.module.css";
 
@@ -8,6 +8,8 @@ type Props = { bracket: BracketSeries[]; teamCode: string };
 
 // 미국 리그는 두 리그가 같은 단계를 따로 치러서 어느 리그인지 함께 적는다
 function stageLabel({ stage, high, low }: BracketSeries): string {
+  const japan = japanConferenceOf(high);
+  if (stage.startsWith("npb_") && japan) return `${JAPAN_GROUP_LABELS[japan]} ${POSTSEASON_STAGE_LABELS[stage]}`;
   const conference = conferenceOf(high);
   const sameConference = conference && conference === conferenceOf(low);
   return sameConference ? `${CONFERENCE_LABELS[conference].replace(" 리그", "")} ${POSTSEASON_STAGE_LABELS[stage]}` : POSTSEASON_STAGE_LABELS[stage];

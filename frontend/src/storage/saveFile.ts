@@ -5,8 +5,8 @@
 import { z } from "zod";
 import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
 import { findEvent } from "@/content/events";
-import { TOURNAMENTS, TOURNAMENT_ROUNDS, findSchoolAward, findTournament } from "@/content/highSchool";
-import { LEAGUE_TEAMS, PRO_TEAMS, findTeam, leagueOf } from "@/content/teams";
+import { ALL_TOURNAMENTS, TOURNAMENT_ROUNDS, findSchoolAward, findTournament, tournamentsForSchool } from "@/content/highSchool";
+import { ALL_SCHOOLS, JAPAN_FARM_TEAMS, JAPAN_TEAMS, KBO_FUTURES_TEAMS, LEAGUE_TEAMS, PRO_TEAMS, findTeam, japanConferenceOf, japanFarmGroupOf, leagueOf, schoolCountry, schoolLeague } from "@/content/teams";
 import { ATTRIBUTE, DRAFT, TRANSFER } from "@/content/tuning";
 import {
   BATTER_ARCHETYPES,
@@ -90,6 +90,9 @@ const battingLine: z.ZodType<BattingLine> = z
 
 const pitchingLine: z.ZodType<PitchingLine> = z
   .object({
+    qs: count.nullable(),
+    cg: count.nullable(),
+    bf: count.nullable(),
     games: count,
     gs: count,
     wins: count,
@@ -144,6 +147,7 @@ const standing = z.object({
   wins: count,
   losses: count,
   strength: z.number().min(-1).max(1),
+  group: z.enum(["CL", "PL", "farm_east", "farm_central", "farm_west"]).optional(),
 });
 
 // 순위표: 한 리그의 구단이 한 번씩, 그 리그의 구단 수만큼. 구단을 늘리기 전 해외 리그 세이브는 10줄이라 그것도 받는다
@@ -151,8 +155,16 @@ const standingsTable = z.array(standing).superRefine((rows, context) => {
   const leagues = new Set(rows.map((row) => leagueOf(row.teamCode)));
   const [league] = leagues;
   const unique = new Set(rows.map((row) => row.teamCode)).size === rows.length;
-  const sized = league !== undefined && (rows.length === LEAGUE_TEAMS[league].length || rows.length === 10);
-  if (leagues.size !== 1 || !unique || !sized) context.addIssue({ code: "custom", message: "순위표가 리그의 구단과 맞지 않습니다." });
+  const sized = league !== undefined && (rows.length === LEAGUE_TEAMS[league].length || rows.length === 10 || (league === "KBO" && rows.length === KBO_FUTURES_TEAMS.length) || (league === "NPB" && rows.length === JAPAN_FARM_TEAMS.length));
+  const futuresMembers = league !== "KBO" || rows.length !== 12 || rows.every((row) => KBO_FUTURES_TEAMS.some((team) => team.code === row.teamCode));
+  if (leagues.size !== 1 || !unique || !sized || !futuresMembers) context.addIssue({ code: "custom", message: "순위표가 리그의 구단과 맞지 않습니다." });
+  if (rows.some((row) => row.group !== undefined) || (league === "NPB" && rows.length === JAPAN_FARM_TEAMS.length)) {
+    const farm = rows.some((row) => row.group?.startsWith("farm_"));
+    const teams = farm ? JAPAN_FARM_TEAMS : JAPAN_TEAMS;
+    if (league !== "NPB" || rows.length !== teams.length || rows.some((row) => !teams.some((team) => team.code === row.teamCode) || row.group !== (farm ? japanFarmGroupOf(row.teamCode) : japanConferenceOf(row.teamCode)))) {
+      context.addIssue({ code:"custom", message:"일본 리그의 소속 조가 맞지 않습니다." });
+    }
+  }
 });
 
 const eventRecord = z.object({ code, gameNumber: count, option: count, success: z.boolean() });
@@ -190,6 +202,7 @@ const seasonRecord = z.object({
   level: z.enum(LEVELS),
   ovrEnd: count,
   rank: count.nullable(),
+  group: z.enum(["CL", "PL", "farm_east", "farm_central", "farm_west"]).optional(),
   salary: amount,
   awards: z.array(code).max(50),
 });
@@ -198,7 +211,7 @@ const seasonProgress = z.object({
   tradeRequested: z.boolean().optional(),
   ...seasonCommon,
   rotationSlot: count,
-  // 리그마다 구단 수가 다르다 (대만 6, 한국 10, 일본 12, 미국 14)
+  // 리그마다 구단 수가 다르다 (대만 6, 한국 1군 10·퓨처스 12, 일본 1군 12·팜 14, 미국 14)
   standings: standingsTable,
   events: z.array(eventRecord).max(50),
 });
@@ -274,19 +287,28 @@ const tournamentRecord = z.object({
 
 const draftPick = z.object({
   round: z.int().min(1).max(DRAFT.rounds),
-  pick: z.int().min(1).max(PRO_TEAMS.length),
-  overall: z.int().min(1).max(DRAFT.rounds * PRO_TEAMS.length),
-  teamCode: code.refine((value) => PRO_TEAMS.some((team) => team.code === value)),
-  rank: z.int().min(1).max(PRO_TEAMS.length),
+  pick: z.int().min(1).max(JAPAN_TEAMS.length),
+  overall: z.int().min(1).max(DRAFT.rounds * JAPAN_TEAMS.length),
+  teamCode: code.refine((value) => [...PRO_TEAMS,...JAPAN_TEAMS].some((team) => team.code === value)),
+  rank: z.int().min(1).max(JAPAN_TEAMS.length),
   bonus: amount,
-});
+}).refine((pick) => {
+  const teams=LEAGUE_TEAMS[leagueOf(pick.teamCode)].length;
+  return pick.pick<=teams && pick.rank<=teams && pick.overall<=DRAFT.rounds*teams;
+}, "드래프트 순위가 리그의 구단 수와 맞지 않습니다.");
 
 const highSchool = z
   .object({
     school: code.refine((value) => findTeam(value)?.league === "HIGH_SCHOOL"),
-    tournaments: z.array(tournamentRecord).max(TOURNAMENTS.length),
+    tournaments: z.array(tournamentRecord).max(ALL_TOURNAMENTS.length),
     draft: draftPick.nullable(),
   })
+  .refine((record) => {
+    const allowed=tournamentsForSchool(record.school);
+    return (!record.draft || leagueOf(record.draft.teamCode)===schoolLeague(record.school)) &&
+      record.tournaments.length<=allowed.length &&
+      record.tournaments.every(t=>allowed.some(content=>content.code===t.code) && t.opponents.every(code=>schoolCountry(code)===schoolCountry(record.school)));
+  }, "학교 국가와 대회·드래프트 리그가 맞지 않습니다.")
   .nullable();
 
 const gameState: z.ZodType<GameState> = z.object({
@@ -379,7 +401,7 @@ const creationInput: z.ZodType<CreationInput> = z.object({
   archetype: z.enum([...BATTER_ARCHETYPES, ...PITCHER_ARCHETYPES]),
   throws: z.enum(THROWING_HANDS),
   bats: z.enum(BATTING_HANDS),
-  school: code.refine((value) => findTeam(value)?.league === "HIGH_SCHOOL"),
+  school: code.refine((value) => ALL_SCHOOLS.some((school) => school.code === value)),
   look,
   gear: z.object({ batter: batterGear, pitcher: pitcherGear }),
 });

@@ -30,6 +30,28 @@ export function ops(line: BattingLine): number | null {
   return onBase === null || slugging === null ? null : onBase + slugging;
 }
 
+export const batterWalkRate = (line: BattingLine): number | null => ratio(line.bb, line.pa);
+export const batterStrikeoutRate = (line: BattingLine): number | null => ratio(line.so, line.pa);
+export const pitcherWalkRate = (line: PitchingLine): number | null => line.bf == null ? null : ratio(line.bbAllowed, line.bf);
+export const pitcherStrikeoutRate = (line: PitchingLine): number | null => line.bf == null ? null : ratio(line.so, line.bf);
+
+export function iso(line: BattingLine): number | null {
+  const a = avg(line), s = slg(line);
+  return a === null || s === null ? null : s - a;
+}
+
+// 현재 엔진은 희생플라이를 따로 만들지 않아 SF=0이다.
+export function babip(line: BattingLine): number | null {
+  return ratio(line.hits - line.hr, line.ab - line.so - line.hr);
+}
+
+// 실제 리그/구장 자료가 없는 게임 모형: 중립 구장, 모형 리그 평균을 100으로 정규화한다.
+export function modelWrcPlus(line: BattingLine): number | null {
+  if (line.pa === 0) return null;
+  const weighted = weightedBattingRuns(line) / line.pa;
+  return 100 * (1 + (weighted - LEAGUE_WOBA) / WAR.wobaScale / WAR.leagueRunsPerPa);
+}
+
 export function era(line: PitchingLine): number | null {
   return ratio(line.er * 27, line.outs);
 }
@@ -58,10 +80,18 @@ const w = WAR.wobaWeights;
 const r = SIM.rates;
 const LEAGUE_WOBA = r.bb * w.bb + r.single * w.single + r.double * w.double + r.triple * w.triple + r.hr * w.hr;
 
+function weightedBattingRuns(line: BattingLine): number {
+  const singles = line.hits - line.doubles - line.triples - line.hr;
+  return line.bb * w.bb + singles * w.single + line.doubles * w.double + line.triples * w.triple + line.hr * w.hr;
+}
+
+export function defenseWar(line: BattingLine, position: BatterPosition): number {
+  return (defenseRuns(line) + WAR.positionRuns[position] * line.games / 144) / WAR.runsPerWin;
+}
+
 // 타자 WAR = (타격 + 수비 + 포지션 + 대체 선수 보정) 점수 ÷ runsPerWin
 export function batterWar(line: BattingLine, position: BatterPosition): number {
-  const singles = line.hits - line.doubles - line.triples - line.hr;
-  const weighted = line.bb * w.bb + singles * w.single + line.doubles * w.double + line.triples * w.triple + line.hr * w.hr;
+  const weighted = weightedBattingRuns(line);
   const batting = (weighted - line.pa * LEAGUE_WOBA) / WAR.wobaScale;
   const positional = (WAR.positionRuns[position] * line.games) / 144;
   const replacement = line.pa * WAR.replacementRunsPerPa;
@@ -78,6 +108,10 @@ export function pitcherWar(line: PitchingLine, position: PitcherPosition): numbe
 // WAR: 소수 첫째 자리 (5.3, -0.4)
 export function formatWar(value: number): string {
   return value.toFixed(1);
+}
+
+export function formatPercent(value: number | null): string {
+  return value === null ? "-" : `${(value * 100).toFixed(1)}%`;
 }
 
 // 정규시즌 = 전반기 + 후반기. 포스트시즌은 따로 누적한다 (GAME_RULES 7.4)

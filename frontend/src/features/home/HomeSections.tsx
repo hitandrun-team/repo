@@ -6,8 +6,8 @@ import { useState, useSyncExternalStore } from "react";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
 import { TeamName } from "@/components/TeamName";
 import { findAward } from "@/content/awards";
-import { SCHOOL_PHASE_LABELS, findTournament } from "@/content/highSchool";
-import { LEVEL_LABELS, PHASE_LABELS, POSITION_LABELS } from "@/content/labels";
+import { schoolPhaseLabel, findTournament } from "@/content/highSchool";
+import { levelLabel, PHASE_LABELS, POSITION_LABELS } from "@/content/labels";
 import { ALL_PRO_TEAMS, LEAGUE_CODES, LEAGUE_LABELS } from "@/content/teams";
 import { NEWS, NEWS_KIND_LABELS } from "@/content/news";
 import { isHighSchool, type GameState } from "@/engine";
@@ -33,7 +33,7 @@ function useInBrowser(): boolean {
 
 function seasonProgress(game: GameState): { label: string; current: string; percent: number } {
   const percent = Math.round(progressOf(game.phase) * 100);
-  if (isHighSchool(game)) return { label: "고3 시즌", current: SCHOOL_PHASE_LABELS[game.phase], percent };
+  if (isHighSchool(game)) return { label: "고3 시즌", current: schoolPhaseLabel(game.phase, game.player.school), percent };
   return { label: `${game.year}년 시즌`, current: PHASE_LABELS[game.phase], percent };
 }
 
@@ -66,7 +66,7 @@ export function CareerPanel({ game }: { game: GameState }) {
           </h2>
           <p className={home.careerMeta}>
             {POSITION_LABELS[game.player.position]} · <TeamName code={game.teamCode} withLeague />
-            {!isHighSchool(game) && ` · ${LEVEL_LABELS[game.level]}`} · 만 {game.age}세
+            {!isHighSchool(game) && ` · ${levelLabel(game.level, game.teamCode)}`} · 만 {game.age}세
           </p>
         </div>
         <div className={home.ovr}>
@@ -130,9 +130,6 @@ export function AccountPanel() {
           <strong>{session.nickname} 계정에 연결돼 있어요</strong>
           <p>은퇴한 뒤에도 커리어 기록이 계정에 남아요.</p>
         </div>
-        <Link href="/settings" className={home.accountLink}>
-          계정과 서버 저장
-        </Link>
       </section>
     );
   }

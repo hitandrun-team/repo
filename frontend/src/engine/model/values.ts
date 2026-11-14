@@ -29,13 +29,13 @@ export const DELIVERIES = ["overhand", "three_quarter", "sidearm", "underhand"] 
 export type Delivery = (typeof DELIVERIES)[number];
 
 
-// 포스트시즌 단계. 앞의 넷은 한국·일본 리그, 뒤의 셋은 미국 리그다
-export const POSTSEASON_STAGES = ["wild_card", "semi_playoff", "playoff", "final", "division_series", "league_series", "world_series"] as const;
+// 포스트시즌 단계. 한국·대만·이전 일본 시즌, 미국, 새 일본 양대 리그 순서다
+export const POSTSEASON_STAGES = ["wild_card", "semi_playoff", "playoff", "final", "division_series", "league_series", "world_series", "npb_first", "npb_final", "japan_series"] as const;
 export type PostseasonStage = (typeof POSTSEASON_STAGES)[number];
 
 // 우승을 가리는 마지막 단계인지
 export function isFinalStage(stage: PostseasonStage): boolean {
-  return stage === "final" || stage === "world_series";
+  return stage === "final" || stage === "world_series" || stage === "japan_series";
 }
 
 export const POTENTIAL_GRADES = ["S", "A", "B", "C", "D"] as const;

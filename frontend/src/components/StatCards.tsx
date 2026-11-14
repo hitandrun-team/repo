@@ -7,16 +7,25 @@ import {
 import type { StatTone } from "@/lib/highlights";
 import {
   avg,
+  babip,
+  batterStrikeoutRate,
+  batterWalkRate,
   batterWar,
+  defenseWar,
   era,
   fieldingPct,
   formatInnings,
   formatRate,
   formatTwoDecimals,
   formatWar,
+  formatPercent,
+  iso,
+  modelWrcPlus,
   obp,
   ops,
   pitcherWar,
+  pitcherStrikeoutRate,
+  pitcherWalkRate,
   slg,
   whip,
 } from "@/lib/stats";
@@ -36,6 +45,13 @@ function battingItems(line: BattingLine): Item[] {
     { label: "타점", value: line.rbi },
     { label: "득점", value: line.runs },
     { label: "도루", value: line.sb },
+    { label: "볼넷", value: line.bb },
+    { label: "삼진", value: line.so },
+    { label: "BB%", value: formatPercent(batterWalkRate(line)) },
+    { label: "K%", value: formatPercent(batterStrikeoutRate(line)) },
+    { label: "ISO", value: formatRate(iso(line)) },
+    { label: "BABIP", value: formatRate(babip(line)) },
+    { label: "wRC+", value: modelWrcPlus(line) === null ? "-" : Math.round(modelWrcPlus(line)!) },
   ];
 }
 
@@ -51,6 +67,13 @@ function pitchingItems(line: PitchingLine): Item[] {
     { label: "WHIP", value: formatTwoDecimals(whip(line)) },
     { label: "탈삼진", value: line.so },
     { label: "피홈런", value: line.hrAllowed },
+    { label: "퀄리티 스타트", value: line.qs ?? "-" },
+    { label: "완투", value: line.cg ?? "-" },
+    { label: "볼넷", value: line.bbAllowed },
+    { label: "피안타", value: line.hitsAllowed },
+    { label: "상대한 타자", value: line.bf ?? "-" },
+    { label: "K%", value: formatPercent(pitcherStrikeoutRate(line)) },
+    { label: "BB%", value: formatPercent(pitcherWalkRate(line)) },
   ];
 }
 
@@ -63,6 +86,7 @@ function positionItems(
   if (batting && isBatterPosition(position)) {
     return [
       { label: "WAR", value: formatWar(batterWar(batting, position)) },
+      { label: "dWAR", value: formatWar(defenseWar(batting, position)) },
       { label: "수비율", value: formatRate(fieldingPct(batting)) },
       { label: "실책", value: batting.errors },
       { label: "호수비", value: batting.greatPlays },
@@ -141,7 +165,7 @@ export function StatCards({
         const tone = tones?.[label];
         return (
           <li key={label} className={tone && TONE_CLASSES[tone]}>
-            <span>{label}</span>
+            <span>{label}{(label === "wRC+" || label === "dWAR") && " (모형)"}</span>
             <strong>
               {pop?.includes(label) && typeof value === "number" ? (
                 <PopValue value={value} />

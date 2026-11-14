@@ -1,0 +1,60 @@
+import type { TeamContent } from "./teams";
+
+export type JapanSchool = TeamContent & { originalName: string; region: string; koshienYear: number };
+export const JAPAN_SCHOOLS_SOURCE = "https://www.jhbf.or.jp/sensyuken/2026/team/";
+// 제108회 여름 고시엔 본선 대표 49교. 국가별 학교 선택과 대진에서 한국 목록과 분리해 쓴다.
+export const JAPAN_SCHOOLS: JapanSchool[] = [
+  { code:"jp_shirakaba_gakuen_hs",name:"시라카바가쿠엔고",originalName:"白樺学園",region:"북홋카이도",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_sapporo_nichidai_hs",name:"삿포로니치다이고",originalName:"札幌日大",region:"남홋카이도",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_aomori_yamada_hs",name:"아오모리야마다고",originalName:"青森山田",region:"아오모리",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_hanamaki_higashi_hs",name:"하나마키히가시고",originalName:"花巻東",region:"이와테",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_yokote_hs",name:"요코테고",originalName:"横手",region:"아키타",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_tsuruoka_higashi_hs",name:"쓰루오카히가시고",originalName:"鶴岡東",region:"야마가타",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_sendai_ikuei_hs",name:"센다이이쿠에이고",originalName:"仙台育英",region:"미야기",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_higashinippon_shohei_hs",name:"히가시니혼다이쇼헤이고",originalName:"東日大昌平",region:"후쿠시마",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_kasumigaura_hs",name:"가스미가우라고",originalName:"霞ケ浦",region:"이바라키",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_sano_nichidai_hs",name:"사노니치다이고",originalName:"佐野日大",region:"도치기",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_kendai_takasaki_hs",name:"겐다이타카사키고",originalName:"健大高崎",region:"군마",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_hanasaki_tokuharu_hs",name:"하나사키토쿠하루고",originalName:"花咲徳栄",region:"사이타마",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_tokai_kofu_hs",name:"도카이다이코후고",originalName:"東海大甲府",region:"야마나시",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_takudai_koryo_hs",name:"다쿠다이코료고",originalName:"拓大紅陵",region:"지바",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_kanto_daiichi_hs",name:"간토다이이치고",originalName:"関東第一",region:"동도쿄",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_hachioji_jissen_hs",name:"하치오지짓센고",originalName:"八王子実践",region:"서도쿄",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_yokohama_hs",name:"요코하마고",originalName:"横浜",region:"가나가와",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_matsusho_gakuen_hs",name:"마쓰쇼가쿠엔고",originalName:"松商学園",region:"나가노",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_nihon_bunri_hs",name:"니혼분리고",originalName:"日本文理",region:"니가타",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_takaoka_shogyo_hs",name:"다카오카상고",originalName:"高岡商",region:"도야마",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_yugakukan_hs",name:"유가쿠칸고",originalName:"遊学館",region:"이시카와",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_tsuruga_kehi_hs",name:"쓰루가케히고",originalName:"敦賀気比",region:"후쿠이",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_seirei_christopher_hs",name:"세이레이크리스토퍼고",originalName:"聖隷クリストファー",region:"시즈오카",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_kyoei_hs",name:"교에이고",originalName:"享栄",region:"아이치",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_chukyo_hs",name:"주쿄고",originalName:"中京",region:"기후",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_mie_hs",name:"미에고",originalName:"三重",region:"미에",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_hachiman_shogyo_hs",name:"하치만상고",originalName:"八幡商",region:"시가",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_ritsumeikan_uji_hs",name:"리쓰메이칸우지고",originalName:"立命館宇治",region:"교토",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_tenri_hs",name:"덴리고",originalName:"天理",region:"나라",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_chiben_wakayama_hs",name:"지벤와카야마고",originalName:"智辯和歌山",region:"와카야마",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_riseisha_hs",name:"리세이샤고",originalName:"履正社",region:"오사카",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_yashiro_hs",name:"야시로고",originalName:"社",region:"효고",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_okayama_gakugeikan_hs",name:"오카야마가쿠게이칸고",originalName:"岡山学芸館",region:"오카야마",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_tottori_johoku_hs",name:"돗토리조호쿠고",originalName:"鳥取城北",region:"돗토리",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_fukuyama_hs",name:"후쿠야마고",originalName:"福山",region:"히로시마",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_rissho_shonan_hs",name:"릿쇼다이쇼난고",originalName:"立正大淞南",region:"시마네",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_takagawa_gakuen_hs",name:"다카가와가쿠엔고",originalName:"高川学園",region:"야마구치",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_eimei_hs",name:"에이메이고",originalName:"英明",region:"가가와",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_nitta_hs",name:"닛타고",originalName:"新田",region:"에히메",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_naruto_uzushio_hs",name:"나루토우즈시오고",originalName:"鳴門渦潮",region:"도쿠시마",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_meitoku_gijuku_hs",name:"메이토쿠기주쿠고",originalName:"明徳義塾",region:"고치",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_tochiku_hs",name:"도치쿠고",originalName:"東筑",region:"후쿠오카",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_saga_shogyo_hs",name:"사가상고",originalName:"佐賀商",region:"사가",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_nagasaki_nichidai_hs",name:"나가사키니치다이고",originalName:"長崎日大",region:"나가사키",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_ariake_hs",name:"아리아케고",originalName:"有明",region:"구마모토",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_oita_shogyo_hs",name:"오이타상고",originalName:"大分商",region:"오이타",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_nichinan_gakuen_hs",name:"니치난가쿠엔고",originalName:"日南学園",region:"미야자키",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_kamimura_gakuen_hs",name:"가미무라가쿠엔고",originalName:"神村学園",region:"가고시마",league:"HIGH_SCHOOL",koshienYear:2026 },
+  { code:"jp_okinawa_shogaku_hs",name:"오키나와쇼가쿠고",originalName:"沖縄尚学",region:"오키나와",league:"HIGH_SCHOOL",koshienYear:2026 },
+];
+
+export function findJapanSchool(code: string): JapanSchool | undefined {
+  return JAPAN_SCHOOLS.find((school) => school.code === code);
+}

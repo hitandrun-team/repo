@@ -3,7 +3,7 @@
 
 import { findAward } from "@/content/awards";
 import { TOURNAMENT_ROUNDS, findSchoolAward, findTournament } from "@/content/highSchool";
-import { LEAGUE_LABELS, findTeam, leagueOf, type LeagueCode } from "@/content/teams";
+import { LEAGUE_LABELS, findTeam, leagueOf, schoolLeague, type LeagueCode } from "@/content/teams";
 import { LEAGUE_RULES } from "@/content/tuning";
 import { START_AGE, sumBattingLines, sumPitchingLines, type GameState, type SeasonRecord } from "@/engine";
 import { avg, era, formatRate, formatSalary, formatTwoDecimals, regularBatting, regularPitching } from "./stats";
@@ -84,7 +84,7 @@ function careerMarks(game: GameState): Map<number, string[]> {
   const batter = game.player.playerType === "batter";
   const totals: Record<string, number> = {};
   for (const season of game.history) {
-    const line: Record<string, number> = batter ? regularBatting(season) : regularPitching(season);
+    const line: Record<string, number | null | undefined> = batter ? regularBatting(season) : regularPitching(season);
     for (const mark of batter ? BATTER_MARKS : PITCHER_MARKS) {
       const before = totals[mark.key] ?? 0;
       const after = before + (line[mark.key] ?? 0);
@@ -104,8 +104,9 @@ function arrival(game: GameState, previous: SeasonRecord | null, first: SeasonRe
   const from = leagueOf(previous.teamCode);
   const to = leagueOf(first.teamCode);
   const contract = game.contracts.find((deal) => deal.startSeason === first.seasonNo && deal.teamCode === first.teamCode);
+  const returned = to === schoolLeague(game.player.school) && to !== from && game.history.some((season) => season.seasonNo < first.seasonNo && leagueOf(season.teamCode) === to);
+  if (returned) return `${leagueName(to)} 복귀`;
   if (to !== from && LEAGUE_RULES[from].next.includes(to)) return `해외 진출 (${leagueName(to)})`;
-  if (to === "KBO" && from !== "KBO") return "국내 복귀";
   if (to !== from) return `${leagueName(to)} 이적`;
   if (contract?.callUp) return "1군 보장 이적";
   return "FA 이적";

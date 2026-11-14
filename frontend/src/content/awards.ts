@@ -393,3 +393,14 @@ export const MLB_CELEBRATION_AWARDS = new Set([
   "mvp_batter", "mvp_pitcher", "cy_young", "gold_glove", "silver_slugger",
   "rookie_batter", "rookie_pitcher",
 ]);
+
+// 카드의 대표 수상 표시 순서. 실측 확률 대신 주요 개인상·일회성 수상·부문상·기록 타이틀 순으로 둔다.
+// 수상 판정·상금·카드 등급에는 쓰지 않는다.
+export const CAREER_AWARD_GROUPS: readonly (readonly string[])[] = [
+  ["mvp_batter", "mvp_pitcher", "cy_young", "sawamura"],
+  ["rookie_batter", "rookie_pitcher", "postseason_mvp_batter", "postseason_mvp_pitcher"],
+  ["hank_aaron", "reliever_of_year", "silver_slugger", "gold_glove", "golden_glove_kbo_batter", "golden_glove_kbo_pitcher", "best_nine_batter", "best_nine_pitcher", "defense_award_kbo", "golden_glove"],
+  ["batting_title", "most_hits", "home_run_king", "rbi_king", "stolen_base_king", "era_title", "most_wins", "strikeout_king", "save_king", "hold_king"],
+  ["futures_batting_title", "futures_era_title"],
+];
+export const CAREER_AWARD_LEAGUES: readonly LeagueCode[] = ["MLB", "NPB", "KBO", "CPBL"];

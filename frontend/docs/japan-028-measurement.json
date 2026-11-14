@@ -1,0 +1,218 @@
+{
+  "date": "2026-11-15",
+  "method": "NPB, fixed attributes 90 first team / 55 farm, 32 seeds per role, no training, first event option, all-star declined; contracts expire in season 1",
+  "before": {
+    "version": "0.27.0",
+    "first_team_batter": {
+      "seasons": 32,
+      "war": 9.614,
+      "warMin": 6.881,
+      "warMax": 11.263,
+      "awards": 5.875,
+      "postseason": 32,
+      "champions": 18,
+      "salary": 67500,
+      "goalAchieved": 10,
+      "offered": 32
+    },
+    "first_team_starter": {
+      "seasons": 32,
+      "war": 6.512,
+      "warMin": 3.669,
+      "warMax": 9.275,
+      "awards": 4.875,
+      "postseason": 30,
+      "champions": 12,
+      "salary": 67500,
+      "goalAchieved": 14,
+      "offered": 32
+    },
+    "first_team_reliever": {
+      "seasons": 32,
+      "war": 1.571,
+      "warMin": 0.363,
+      "warMax": 2.762,
+      "awards": 1.813,
+      "postseason": 29,
+      "champions": 12,
+      "salary": 67500,
+      "goalAchieved": 2,
+      "offered": 32
+    },
+    "futures_batter": {
+      "seasons": 32,
+      "war": 2.367,
+      "warMin": 0.012,
+      "warMax": 5.029,
+      "awards": 0.125,
+      "postseason": 0,
+      "champions": 0,
+      "salary": 7500,
+      "goalAchieved": 17,
+      "offered": 32
+    },
+    "futures_starter": {
+      "seasons": 32,
+      "war": 1.841,
+      "warMin": -0.354,
+      "warMax": 3.099,
+      "awards": 0,
+      "postseason": 0,
+      "champions": 0,
+      "salary": 7500,
+      "goalAchieved": 24,
+      "offered": 32
+    },
+    "futures_reliever": {
+      "seasons": 32,
+      "war": 0.496,
+      "warMin": -0.972,
+      "warMax": 1.762,
+      "awards": 0.25,
+      "postseason": 0,
+      "champions": 0,
+      "salary": 7500,
+      "goalAchieved": 26,
+      "offered": 32
+    }
+  },
+  "after": {
+    "version": "0.28.0",
+    "first_team_batter": {
+      "seasons": 32,
+      "war": 9.614,
+      "warMin": 6.881,
+      "warMax": 11.263,
+      "awards": 5.906,
+      "postseason": 32,
+      "champions": 11,
+      "salary": 67500,
+      "goalAchieved": 10,
+      "offered": 32
+    },
+    "first_team_starter": {
+      "seasons": 32,
+      "war": 6.512,
+      "warMin": 3.669,
+      "warMax": 9.275,
+      "awards": 4.813,
+      "postseason": 31,
+      "champions": 8,
+      "salary": 67500,
+      "goalAchieved": 14,
+      "offered": 32
+    },
+    "first_team_reliever": {
+      "seasons": 32,
+      "war": 1.571,
+      "warMin": 0.363,
+      "warMax": 2.762,
+      "awards": 2.031,
+      "postseason": 30,
+      "champions": 9,
+      "salary": 67500,
+      "goalAchieved": 2,
+      "offered": 32
+    },
+    "futures_batter": {
+      "seasons": 32,
+      "war": 2.562,
+      "warMin": 0.298,
+      "warMax": 4.849,
+      "awards": 0.219,
+      "postseason": 0,
+      "champions": 0,
+      "salary": 7500,
+      "goalAchieved": 18,
+      "offered": 32
+    },
+    "futures_starter": {
+      "seasons": 32,
+      "war": 1.63,
+      "warMin": -0.225,
+      "warMax": 3.266,
+      "awards": 0,
+      "postseason": 0,
+      "champions": 0,
+      "salary": 7500,
+      "goalAchieved": 24,
+      "offered": 32
+    },
+    "futures_reliever": {
+      "seasons": 32,
+      "war": 0.594,
+      "warMin": -0.679,
+      "warMax": 1.931,
+      "awards": 0.25,
+      "postseason": 0,
+      "champions": 0,
+      "salary": 7500,
+      "goalAchieved": 29,
+      "offered": 32
+    }
+  },
+  "regularIdentical": {
+    "first_team_batter": 32,
+    "first_team_starter": 32,
+    "first_team_reliever": 32,
+    "futures_batter": 0,
+    "futures_starter": 0,
+    "futures_reliever": 0
+  },
+  "schoolOrigins": {
+    "KR_batter": {
+      "careers": 32,
+      "ovr": 50,
+      "overallPick": 29.938,
+      "pickMin": 3,
+      "pickMax": 61,
+      "bonus": 8187.5,
+      "firstTeam": 3
+    },
+    "KR_starter": {
+      "careers": 32,
+      "ovr": 50.25,
+      "overallPick": 21.938,
+      "pickMin": 1,
+      "pickMax": 60,
+      "bonus": 14500,
+      "firstTeam": 10
+    },
+    "KR_reliever": {
+      "careers": 32,
+      "ovr": 50.313,
+      "overallPick": 22.813,
+      "pickMin": 1,
+      "pickMax": 64,
+      "bonus": 12031.25,
+      "firstTeam": 6
+    },
+    "JP_batter": {
+      "careers": 32,
+      "ovr": 50,
+      "overallPick": 27.75,
+      "pickMin": 2,
+      "pickMax": 57,
+      "bonus": 8687.5,
+      "firstTeam": 3
+    },
+    "JP_starter": {
+      "careers": 32,
+      "ovr": 50.188,
+      "overallPick": 26.469,
+      "pickMin": 1,
+      "pickMax": 70,
+      "bonus": 13437.5,
+      "firstTeam": 9
+    },
+    "JP_reliever": {
+      "careers": 32,
+      "ovr": 50.219,
+      "overallPick": 24.063,
+      "pickMin": 1,
+      "pickMax": 63,
+      "bonus": 15625,
+      "firstTeam": 10
+    }
+  }
+}

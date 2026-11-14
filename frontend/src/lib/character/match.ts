@@ -23,6 +23,11 @@ export function matchPose(role: "batter" | Delivery, frame: number): Pose {
   return tracks[role][Math.min(MATCH_FRAMES - 1, Math.max(0, Math.floor(frame)))];
 }
 
+// 내 선수가 투수일 때 상대는 공이 지난 뒤 스윙한다. 타자 장면의 접촉 포즈·타구와 구분한다.
+export function matchBatterPose(player: Player, frame: number): Pose {
+  return matchPose("batter", player.playerType === "pitcher" ? frame - 3 : frame);
+}
+
 function deliveryOf(player: Player): Delivery {
   return player.playerType === "pitcher" ? player.gear.delivery : "overhand";
 }
@@ -33,7 +38,7 @@ function pointOnActor(point: Point, role: "batter" | "pitcher"): Point {
   return [x + (role === "pitcher" ? 63 - px : px) * size / 64, y + (point[1] - 8) / 2.25 * size / 64];
 }
 
-// 타석별 결과가 없는 경기 기록에 판정을 덧붙이지 않는, 반복되는 투구·스윙 삽화다.
+// 실제 타석 결과와 무관한 반복 삽화다. 내 타자는 타격, 내 투수의 상대는 헛스윙을 보여 준다.
 export function matchBall(player: Player, frame: number): Point | null {
   const release = pointOnActor(matchPose(deliveryOf(player), motion.release).farHand, "pitcher");
   const bat = matchPose("batter", MATCH_CONTACT);
@@ -42,6 +47,11 @@ export function matchBall(player: Player, frame: number): Point | null {
   if (frame <= MATCH_CONTACT) {
     const t = (frame - motion.release) / (MATCH_CONTACT - motion.release);
     return [release[0] + (contact[0] - release[0]) * t, release[1] + (contact[1] - release[1]) * t];
+  }
+  if (player.playerType === "pitcher") {
+    const t = (frame - MATCH_CONTACT) / (MATCH_CONTACT - motion.release);
+    const position: Point = [contact[0] + (contact[0] - release[0]) * t, contact[1] + (contact[1] - release[1]) * t];
+    return position[0] >= -8 ? position : null;
   }
   if (frame < MATCH_CONTACT + 12) {
     const t = frame - MATCH_CONTACT;
@@ -71,6 +81,6 @@ export function drawMatchActors(buffers: ReturnType<typeof createMatchBuffers>, 
   // 측면 카메라에서는 타자가 마운드 쪽, 투수가 홈플레이트 쪽을 본다.
   const options = { background: false, number: false, ball: false };
   paste(buffers.stage, drawAvatar(buffers.pitcher, { ...pitcher, left: true }, matchPose(deliveryOf(player), frame), options), PITCHER);
-  paste(buffers.stage, drawAvatar(buffers.batter, { ...batter, left: false }, matchPose("batter", frame), options), BATTER);
+  paste(buffers.stage, drawAvatar(buffers.batter, { ...batter, left: false }, matchBatterPose(player, frame), options), BATTER);
   return buffers.stage;
 }

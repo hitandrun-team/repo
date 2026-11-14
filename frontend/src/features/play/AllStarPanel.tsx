@@ -6,6 +6,7 @@ import styles from "@/components/game.module.css";
 import { ALL_STAR } from "@/content/tuning";
 import { type Action, type GameState } from "@/engine";
 import { useReducedMotion } from "@/lib/motion";
+import { allStarFanReactions } from "@/lib/allStarFans";
 import { MatchScene } from "./MatchScene";
 import modal from "./modal.module.css";
 
@@ -15,6 +16,7 @@ function AllStarResult({ game, onClose }: { game: GameState; onClose: () => void
   const reduced = useReducedMotion();
   const [finished, setFinished] = useState(false);
   const done = finished || reduced;
+  const reactions = allStarFanReactions(game);
   useEffect(() => {
     dialog.current?.showModal();
     const timer = setTimeout(() => setFinished(true), 2400);
@@ -26,6 +28,11 @@ function AllStarResult({ game, onClose }: { game: GameState; onClose: () => void
     <h2 id="allstar-result-title" className={modal.title}>{done ? "올스타전 출전 기록" : "올스타 무대에 올랐어요"}</h2>
     <MatchScene player={game.player} playing={!done} fast={false} />
     {done && <AllStarRecord record={game.season.allStar} />}
+    {done && reactions.length > 0 && <section className={modal.fanReactions} aria-label="가상 팬 반응">
+      <header className={modal.fanHeading}><h3>올스타전 게시판</h3><span>댓글 {reactions.length}</span></header>
+      <p className={modal.note}>출전 기록으로 구성한 가상 커뮤니티</p>
+      <ul>{reactions.map((reaction) => <li key={reaction.author}><span className={modal.fanAuthor}>{reaction.author}</span><p>{reaction.text}</p></li>)}</ul>
+    </section>}
     <p className={modal.note}>참가 보상 · 인기 +{ALL_STAR.participationPopularity} · 사기 +{ALL_STAR.participationMorale} (최대 100)</p>
     <button type="button" autoFocus onClick={() => done ? dialog.current?.close() : setFinished(true)}>{done ? "닫기" : "건너뛰고 기록 보기"}</button>
   </dialog>;

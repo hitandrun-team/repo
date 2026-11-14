@@ -39,7 +39,7 @@ export function MatchScene({ player, playing, fast }: Props) {
       const position = matchBall(player, frame);
       if (position && ball.complete && ball.naturalWidth) {
         context.drawImage(ball, 0, 0, 16, 16, Math.round(position[0]) - 8, Math.round(position[1]) - 8, 16, 16);
-        if (frame >= MATCH_CONTACT && frame < MATCH_CONTACT + 3) {
+        if (player.playerType === "batter" && frame >= MATCH_CONTACT && frame < MATCH_CONTACT + 3) {
           const contact = matchBall(player, MATCH_CONTACT)!;
           context.drawImage(ball, (frame - MATCH_CONTACT + 1) * 16, 0, 16, 16, Math.round(contact[0]) - 8, Math.round(contact[1]) - 8, 16, 16);
         }
@@ -78,11 +78,10 @@ export function MatchScene({ player, playing, fast }: Props) {
   return (
     <figure className={styles.scene}>
       <div className={styles.field}>
-        <canvas ref={canvas} width={MATCH_WIDTH} height={MATCH_HEIGHT} role="img" aria-label={`${player.name} 선수${batter ? "가 상대 투수의 공을 치는" : "가 상대 타자에게 공을 던지는"} 픽셀 경기장 연출`} />
+        <canvas ref={canvas} width={MATCH_WIDTH} height={MATCH_HEIGHT} role="img" aria-label={`${player.name} 선수${batter ? "가 상대 투수의 공을 치는" : "의 공에 상대 타자가 헛스윙하는"} 모습`} />
       </div>
       <figcaption>
         <span><strong>{player.name}</strong> · {batter ? "타석" : "마운드"}</span>
-        <span>경기장 연출</span>
       </figcaption>
     </figure>
   );

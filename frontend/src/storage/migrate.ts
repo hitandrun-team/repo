@@ -5,7 +5,7 @@ import { PRO_TEAMS } from "@/content/teams";
 import { POTENTIAL_SHOP } from "@/content/tuning";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 18;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -296,7 +296,21 @@ export function migrateSave(raw: unknown): MigrateResult {
     const state = saved.state;
     const deal = Array.isArray(state?.contracts) ? state.contracts.at(-1) : undefined;
     const invalidOffers = state?.pendingDecision === "transfer" && typeof deal?.endSeason === "number" && typeof state.seasonNo === "number" && deal.endSeason > state.seasonNo;
-    return { ok: true, value: { ...(v15 as object), saveVersion: 16, ...(invalidOffers ? { state: { ...state, pendingDecision: null, transferOffers: [] } } : {}) } };
+    const v16 = { ...(v15 as object), saveVersion: 16, ...(invalidOffers ? { state: { ...state, pendingDecision: null, transferOffers: [] } } : {}) };
+    return { ok: true, value: { ...(withPitchingMetrics(v16) as object), saveVersion: 18 } };
   }
-  return { ok: true, value: v15 };
+  const v17 = version === 16 ? withPitchingMetrics(v15) : v15;
+  // 이전 일본 시즌에는 조를 추정해서 넣지 않는다. 승패·순위 규칙을 보존하고 다음 시즌부터 새 편성이다.
+  return { ok: true, value: version <= 17 ? { ...(v17 as object), saveVersion: 18 } : v17 };
+}
+
+function withPitchingMetrics(raw: unknown): unknown {
+  function visit(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(visit);
+    if (!value || typeof value !== "object") return value;
+    const fields = Object.fromEntries(Object.entries(value).map(([key, item]) => [key, visit(item)]));
+    if ("outs" in value && "hitsAllowed" in value) return { qs: null, cg: null, bf: null, ...fields };
+    return fields;
+  }
+  return { ...(visit(raw) as object), saveVersion: 17 };
 }

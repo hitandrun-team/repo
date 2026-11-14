@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEAGUE_TEAMS, PRO_TEAMS } from "@/content/teams";
+import { KBO_FUTURES_TEAMS, LEAGUE_TEAMS } from "@/content/teams";
 import { POSTSEASON } from "@/content/tuning";
 import {
   GAMES_PER_HALF,
@@ -31,7 +31,7 @@ describe("리그 순위표", () => {
     const wins = season.standings.reduce((sum, team) => sum + team.wins, 0);
     const losses = season.standings.reduce((sum, team) => sum + team.losses, 0);
     expect(wins).toBe(losses);
-    expect(season.standings).toHaveLength(PRO_TEAMS.length);
+    expect(season.standings).toHaveLength(KBO_FUTURES_TEAMS.length);
   });
 
   it("내 구단 줄은 시뮬레이션한 팀 성적과 같다", () => {

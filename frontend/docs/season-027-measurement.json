@@ -1,0 +1,268 @@
+{
+  "date": "2026-11-14",
+  "method": "MLB 24 fixed seeds × 80/90 × batter/SP/RP, no training, all-star participation declined; defense 32 seeds × 144 games, all other attributes and league OVR 70; KBO futures 32 seeds per role, fixed 55, no training",
+  "before": {
+    "version": "0.26.0",
+    "mlb": {
+      "batter_80": {
+        "seasons": 24,
+        "awards": 1.375,
+        "mvp": 1,
+        "cyYoung": 0,
+        "hankAaron": 0,
+        "relieverOfYear": 0,
+        "war": 4.286,
+        "salary": 126000,
+        "goalAchieved": 0,
+        "offered": 24,
+        "allstar": 0
+      },
+      "batter_90": {
+        "seasons": 24,
+        "awards": 5.083,
+        "mvp": 14,
+        "cyYoung": 0,
+        "hankAaron": 9,
+        "relieverOfYear": 0,
+        "war": 7.705,
+        "salary": 162000,
+        "goalAchieved": 9,
+        "offered": 24,
+        "allstar": 24
+      },
+      "starter_80": {
+        "seasons": 24,
+        "awards": 1.542,
+        "mvp": 0,
+        "cyYoung": 7,
+        "hankAaron": 0,
+        "relieverOfYear": 0,
+        "war": 3.561,
+        "salary": 126000,
+        "goalAchieved": 0,
+        "offered": 24,
+        "allstar": 0
+      },
+      "starter_90": {
+        "seasons": 24,
+        "awards": 3.667,
+        "mvp": 0,
+        "cyYoung": 20,
+        "hankAaron": 0,
+        "relieverOfYear": 0,
+        "war": 5.901,
+        "salary": 162000,
+        "goalAchieved": 6,
+        "offered": 24,
+        "allstar": 8
+      },
+      "reliever_80": {
+        "seasons": 24,
+        "awards": 1.333,
+        "mvp": 0,
+        "cyYoung": 0,
+        "hankAaron": 0,
+        "relieverOfYear": 3,
+        "war": 0.968,
+        "salary": 126000,
+        "goalAchieved": 2,
+        "offered": 24,
+        "allstar": 0
+      },
+      "reliever_90": {
+        "seasons": 24,
+        "awards": 1.625,
+        "mvp": 0,
+        "cyYoung": 0,
+        "hankAaron": 0,
+        "relieverOfYear": 3,
+        "war": 1.504,
+        "salary": 162000,
+        "goalAchieved": 2,
+        "offered": 24,
+        "allstar": 9
+      }
+    },
+    "defense": {
+      "40": {
+        "errorsPerSeason": 27.84375,
+        "greatPlaysPerSeason": 12.09375,
+        "fieldingPct": 0.9566,
+        "hitsPerSeason": 142.53125
+      },
+      "70": {
+        "errorsPerSeason": 19.0625,
+        "greatPlaysPerSeason": 18.6875,
+        "fieldingPct": 0.9703,
+        "hitsPerSeason": 142.53125
+      },
+      "99": {
+        "errorsPerSeason": 12.90625,
+        "greatPlaysPerSeason": 27.71875,
+        "fieldingPct": 0.9799,
+        "hitsPerSeason": 142.53125
+      }
+    },
+    "remainingContracts": 144,
+    "remainingContractOffers": 0,
+    "trades": 120,
+    "futures": {
+      "batter": {
+        "seasons": 32,
+        "war": 3.383,
+        "awards": 0.031,
+        "salary": 3000,
+        "goalAchieved": 27,
+        "offered": 0
+      },
+      "starter": {
+        "seasons": 32,
+        "war": 3.044,
+        "awards": 0.063,
+        "salary": 3000,
+        "goalAchieved": 27,
+        "offered": 2
+      },
+      "reliever": {
+        "seasons": 32,
+        "war": 0.904,
+        "awards": 0.313,
+        "salary": 3000,
+        "goalAchieved": 30,
+        "offered": 6
+      }
+    }
+  },
+  "after": {
+    "version": "0.27.0",
+    "mlb": {
+      "batter_80": {
+        "seasons": 24,
+        "awards": 1.375,
+        "mvp": 1,
+        "cyYoung": 0,
+        "hankAaron": 0,
+        "relieverOfYear": 0,
+        "war": 4.286,
+        "salary": 126000,
+        "goalAchieved": 0,
+        "offered": 24,
+        "allstar": 0
+      },
+      "batter_90": {
+        "seasons": 24,
+        "awards": 5.083,
+        "mvp": 14,
+        "cyYoung": 0,
+        "hankAaron": 9,
+        "relieverOfYear": 0,
+        "war": 7.705,
+        "salary": 162000,
+        "goalAchieved": 9,
+        "offered": 24,
+        "allstar": 24
+      },
+      "starter_80": {
+        "seasons": 24,
+        "awards": 1.542,
+        "mvp": 0,
+        "cyYoung": 7,
+        "hankAaron": 0,
+        "relieverOfYear": 0,
+        "war": 3.561,
+        "salary": 126000,
+        "goalAchieved": 0,
+        "offered": 24,
+        "allstar": 0
+      },
+      "starter_90": {
+        "seasons": 24,
+        "awards": 3.667,
+        "mvp": 0,
+        "cyYoung": 20,
+        "hankAaron": 0,
+        "relieverOfYear": 0,
+        "war": 5.901,
+        "salary": 162000,
+        "goalAchieved": 6,
+        "offered": 24,
+        "allstar": 8
+      },
+      "reliever_80": {
+        "seasons": 24,
+        "awards": 1.333,
+        "mvp": 0,
+        "cyYoung": 0,
+        "hankAaron": 0,
+        "relieverOfYear": 3,
+        "war": 0.968,
+        "salary": 126000,
+        "goalAchieved": 2,
+        "offered": 24,
+        "allstar": 0
+      },
+      "reliever_90": {
+        "seasons": 24,
+        "awards": 1.625,
+        "mvp": 0,
+        "cyYoung": 0,
+        "hankAaron": 0,
+        "relieverOfYear": 3,
+        "war": 1.504,
+        "salary": 162000,
+        "goalAchieved": 2,
+        "offered": 24,
+        "allstar": 9
+      }
+    },
+    "defense": {
+      "40": {
+        "errorsPerSeason": 27.84375,
+        "greatPlaysPerSeason": 12.09375,
+        "fieldingPct": 0.9566,
+        "hitsPerSeason": 142.53125
+      },
+      "70": {
+        "errorsPerSeason": 19.0625,
+        "greatPlaysPerSeason": 18.6875,
+        "fieldingPct": 0.9703,
+        "hitsPerSeason": 142.53125
+      },
+      "99": {
+        "errorsPerSeason": 12.90625,
+        "greatPlaysPerSeason": 27.71875,
+        "fieldingPct": 0.9799,
+        "hitsPerSeason": 142.53125
+      }
+    },
+    "remainingContracts": 144,
+    "remainingContractOffers": 0,
+    "trades": 120,
+    "futures": {
+      "batter": {
+        "seasons": 32,
+        "war": 3.277,
+        "awards": 0.031,
+        "salary": 3000,
+        "goalAchieved": 29,
+        "offered": 1
+      },
+      "starter": {
+        "seasons": 32,
+        "war": 2.952,
+        "awards": 0.063,
+        "salary": 3000,
+        "goalAchieved": 27,
+        "offered": 2
+      },
+      "reliever": {
+        "seasons": 32,
+        "war": 0.897,
+        "awards": 0.188,
+        "salary": 3000,
+        "goalAchieved": 24,
+        "offered": 5
+      }
+    }
+  }
+}

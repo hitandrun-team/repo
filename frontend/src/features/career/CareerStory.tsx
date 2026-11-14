@@ -4,7 +4,7 @@ import { useState } from "react";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
-import { LEVEL_LABELS } from "@/content/labels";
+import { levelLabel } from "@/content/labels";
 import type { GameState } from "@/engine";
 import { careerVerdict, featuredSeasons, keyStats, nextMilestones, trajectory, type TrajectoryMark, type TrajectoryPoint } from "@/lib/story";
 import css from "./story.module.css";
@@ -108,7 +108,7 @@ function SeasonDetail({ game, point }: { game: GameState; point: TrajectoryPoint
   return (
     <div className={css.detail} aria-live="polite">
       <strong>
-        {point.year}년 {point.current ? "(진행 중)" : ""} · OVR {point.ovr} · {LEVEL_LABELS[record?.level ?? game.level]}
+        {point.year}년 {point.current ? "(진행 중)" : ""} · OVR {point.ovr} · {levelLabel(record?.level ?? game.level, record?.teamCode ?? game.teamCode)}
       </strong>
       <span>
         <TeamName code={record?.teamCode ?? game.teamCode} withLeague />

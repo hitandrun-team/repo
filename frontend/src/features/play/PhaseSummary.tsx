@@ -5,6 +5,7 @@ import { findAward } from "@/content/awards";
 import { isHighSchool, rankStatus, type GameState } from "@/engine";
 import { postseasonLabel } from "@/lib/postseason";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
+import { schoolCountry } from "@/content/teams";
 
 type Props = { game: GameState; onOpenSummary: () => void };
 
@@ -16,7 +17,7 @@ function SchoolSummary({ game, onOpenSummary }: Props) {
 
   return (
     <section className={styles.card}>
-      <h2 className={styles.sectionTitle}>{draft ? "고3 시즌 결산" : "봄 대회 결과"}</h2>
+      <h2 className={styles.sectionTitle}>{draft ? "고3 시즌 결산" : schoolCountry(game.player.school)==="JP" ? "봄 고시엔 결과" : "봄 대회 결과"}</h2>
       <TournamentResults records={record.tournaments} playerType={game.player.playerType} />
       {draft && (
         <>
@@ -35,6 +36,7 @@ function SchoolSummary({ game, onOpenSummary }: Props) {
 // 방금 끝난 구간의 결과. 올스타 브레이크에는 전반기, 결산에는 시즌 전체를 보여 준다
 export function PhaseSummary({ game, onOpenSummary }: Props) {
   const isBatter = game.player.playerType === "batter";
+  const overview = isBatter ? ["경기", "타율", "안타", "홈런", "타점", "WAR"] : ["경기", "승", "패", "이닝", "평균자책점", "탈삼진", "WAR"];
   if (isHighSchool(game)) return <SchoolSummary game={game} onOpenSummary={onOpenSummary} />;
 
   if (game.phase === "allstar") {
@@ -46,7 +48,7 @@ export function PhaseSummary({ game, onOpenSummary }: Props) {
         <p className={styles.meta}>
           팀 성적 {team.wins}승 {team.losses}패 · {rank}위{gamesMissed > 0 && ` · 부상으로 ${gamesMissed}경기 결장`}
         </p>
-        <StatCards batting={batting?.first_half} pitching={pitching?.first_half} />
+        <StatCards batting={batting?.first_half} pitching={pitching?.first_half} position={game.player.position} only={overview} />
       </section>
     );
   }
@@ -63,6 +65,8 @@ export function PhaseSummary({ game, onOpenSummary }: Props) {
         {record.gamesMissed > 0 && ` · 부상으로 ${record.gamesMissed}경기 결장`}
       </p>
       <StatCards
+        position={game.player.position}
+        only={overview}
         batting={isBatter ? regularBatting(record) : undefined}
         pitching={isBatter ? undefined : regularPitching(record)}
       />

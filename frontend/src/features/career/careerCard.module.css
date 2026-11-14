@@ -179,10 +179,18 @@
 }
 
 .headline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
   text-align: center;
   font-size: 13px;
   font-weight: 600;
   color: var(--sub-strong);
+}
+
+.headline span {
+  word-break: keep-all;
 }
 
 .earnings {

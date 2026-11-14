@@ -3,7 +3,9 @@
 import { Fragment, useState } from "react";
 import { TeamName } from "@/components/TeamName";
 import { AllStarRecord } from "@/components/AllStarRecord";
-import { LEVEL_LABELS, SPLIT_LABELS } from "@/content/labels";
+import { StatCards } from "@/components/StatCards";
+import { StatNotes } from "@/components/StatNotes";
+import { levelLabel, SPLIT_LABELS } from "@/content/labels";
 import {
   SPLITS,
   sumBattingLines,
@@ -243,7 +245,7 @@ export function SeasonTable({ game }: { game: GameState }) {
                     </th>
                     <td>{row.age ?? ""}</td>
                     <td className={styles.cellTeam}>{row.teamCode && <TeamName code={row.teamCode} />}</td>
-                    <td>{row.level ? LEVEL_LABELS[row.level] : ""}</td>
+                    <td>{row.level ? levelLabel(row.level, row.teamCode ?? game.teamCode) : ""}</td>
                     <td>{row.ovr ?? ""}</td>
                     <td>
                       {row.team ? `${row.team.wins}-${row.team.losses}` : ""}
@@ -257,6 +259,10 @@ export function SeasonTable({ game }: { game: GameState }) {
                   </tr>
                   {isOpen && <SplitRows row={row} isBatter={isBatter} position={position} />}
                   {isOpen && isBatter && <DefenseRow line={b} columns={16} />}
+                  {isOpen && <tr><td colSpan={isBatter ? 17 : 19}>
+                    <StatCards batting={isBatter ? b : undefined} pitching={isBatter ? undefined : p} position={position} only={isBatter ? ["볼넷", "삼진", "BB%", "K%", "ISO", "BABIP", "wRC+", "dWAR"] : ["퀄리티 스타트", "완투", "볼넷", "피안타", "상대한 타자", "K%", "BB%"]} />
+                    <StatNotes batter={isBatter} />
+                  </td></tr>}
                   {isOpen && row.allStar && <tr><td colSpan={isBatter ? 17 : 19}><AllStarRecord record={row.allStar} /></td></tr>}
                 </Fragment>
               );

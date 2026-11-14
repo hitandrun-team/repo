@@ -169,7 +169,7 @@ describe("계약 만료 FA와 요청형 트레이드", () => {
     const result = parseSave(JSON.stringify(raw));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.save.saveVersion).toBe(16);
+    expect(result.save.saveVersion).toBe(18);
     expect(result.save.state.pendingDecision).toBeNull();
     expect(result.save.state.transferOffers).toEqual([]);
     expect(result.save.state.contracts).toEqual(state.contracts);

@@ -195,8 +195,18 @@ function draw(ctx: CanvasRenderingContext2D, data: CareerCardData, fonts: Fonts,
   if (data.headline) {
     ctx.fillStyle = INK.subStrong;
     ctx.font = `600 36px ${fonts.ui}`;
-    ctx.fillText(data.headline, center, y + 22, inner);
-    y += 44 + 18;
+    // 리그명이 붙은 긴 수상명을 눌러 줄이지 않고, 화면과 같은 수상 단위로 줄을 바꾼다.
+    let line = "";
+    for (const award of data.headline.split(" · ")) {
+      const next = line ? `${line} · ${award}` : award;
+      if (line && ctx.measureText(next).width > inner) {
+        ctx.fillText(line, center, y + 22, inner);
+        y += 44;
+        line = award;
+      } else line = next;
+    }
+    if (line) { ctx.fillText(line, center, y + 22, inner); y += 44; }
+    y += 18;
   }
   ctx.fillStyle = INK.textMuted;
   ctx.font = `400 34px ${fonts.ui}`;

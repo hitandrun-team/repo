@@ -2,10 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { StatCards } from "@/components/StatCards";
+import { StatNotes } from "@/components/StatNotes";
 import { AllStarRecord } from "@/components/AllStarRecord";
 import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
-import { LEVEL_LABELS } from "@/content/labels";
+import { levelLabel } from "@/content/labels";
 import { TeamName } from "@/components/TeamName";
 import { postseasonCut, type GameState } from "@/engine";
 import { battingTones, pitchingTones, rankTone } from "@/lib/highlights";
@@ -21,8 +22,8 @@ import { keyStats, seasonVerdict } from "@/lib/story";
 const RANK_CLASSES = { accent: modal.rankAccent, special: modal.rankSpecial };
 
 // 수비 능력치의 시즌 결과도 결산에서 확인한다.
-const BATTER_CARDS = ["경기", "타율", "출루율", "장타율", "OPS", "안타", "홈런", "타점", "득점", "도루", "WAR", "수비율", "실책", "호수비"];
-const PITCHER_CARDS = ["경기", "승", "패", "세이브", "홀드", "이닝", "평균자책점", "WHIP", "탈삼진", "피홈런", "WAR"];
+const BATTER_CARDS = ["경기", "타율", "출루율", "장타율", "OPS", "안타", "홈런", "타점", "득점", "도루", "WAR", "수비율", "실책", "호수비", "볼넷", "삼진", "BB%", "K%", "ISO", "BABIP", "wRC+", "dWAR"];
+const PITCHER_CARDS = ["경기", "승", "패", "세이브", "홀드", "이닝", "평균자책점", "WHIP", "탈삼진", "피홈런", "WAR", "퀄리티 스타트", "완투", "볼넷", "피안타", "상대한 타자", "K%", "BB%"];
 
 type Props = { game: GameState; onClose: () => void };
 
@@ -60,7 +61,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
   // 타이틀과 수상은 정규시즌 기록으로 정하므로 결산도 정규시즌 기록을 먼저 보여 준다. 포스트시즌은 대진 아래에 따로
   const batting = regularBatting(record);
   const pitching = regularPitching(record);
-  const tone = record.rank ? rankTone(record.rank, record.level, postseasonCut(record.teamCode)) : undefined;
+  const tone = record.rank ? rankTone(record.rank, record.level, postseasonCut(record.teamCode, game.season.standings)) : undefined;
   const awards = record.awards.flatMap((code) => findAward(code) ?? []);
   const prize = awards.reduce((sum, award) => sum + (award.effect.money ?? 0), 0);
 
@@ -73,7 +74,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
     >
       <div className={modal.summaryBody}>
         <p className={modal.overline}>
-          <TeamName code={record.teamCode} withLeague /> · {LEVEL_LABELS[record.level]} · 만 {record.age}세 · OVR {record.ovrEnd}
+          <TeamName code={record.teamCode} withLeague /> · {levelLabel(record.level, record.teamCode)} · 만 {record.age}세 · OVR {record.ovrEnd}
         </p>
         <h2 id="season-summary-title" className={modal.title}>
           {record.year}년 시즌 결산
@@ -120,6 +121,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
           </>
         )}
 
+        <StatNotes batter={isBatter} />
         <TitleRaces game={game} record={record} />
 
         {record.postseason && record.bracket.length > 0 && (
@@ -135,7 +137,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
           </>
         )}
 
-        <h3 className={modal.subtitle}>{LEVEL_LABELS[record.level]} 순위표</h3>
+        <h3 className={modal.subtitle}>{levelLabel(record.level, record.teamCode)} 순위표</h3>
         <StandingsTable game={game} />
 
         <p className={modal.money}>

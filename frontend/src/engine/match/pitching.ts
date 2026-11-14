@@ -24,7 +24,7 @@ export function battersFacedRates(attrs: Attrs, league: number) {
   });
 }
 
-type Outing = Omit<PitchingLine, "games" | "gs" | "wins" | "losses" | "saves" | "holds">;
+type Outing = Omit<PitchingLine, "games" | "gs" | "wins" | "losses" | "saves" | "holds" | "qs" | "cg" | "bf"> & { bf: number };
 
 // 투구 내용. 이닝마다 누상 주자를 따라가며 실점을 센다.
 // targetOuts만큼 아웃을 잡았거나 maxRuns만큼 실점하면 마운드를 내려간다.
@@ -34,11 +34,12 @@ export function pitchOuting(
   targetOuts: number,
   maxRuns: number,
 ): Outing {
-  const outing: Outing = { outs: 0, hitsAllowed: 0, hrAllowed: 0, bbAllowed: 0, so: 0, runsAllowed: 0, er: 0 };
+  const outing: Outing = { bf: 0, outs: 0, hitsAllowed: 0, hrAllowed: 0, bbAllowed: 0, so: 0, runsAllowed: 0, er: 0 };
   let inningOuts = 0;
   let [first, second, third] = [false, false, false];
 
   while (outing.outs < targetOuts && outing.runsAllowed < maxRuns) {
+    outing.bf++;
     let runs = 0;
     switch (weightedPick(rng, rates)) {
       case "k":
@@ -123,6 +124,9 @@ export function simulateStart(rng: Rng, attrs: Attrs, league: number, stamina: n
   );
   const outing = pitchOuting(rng, battersFacedRates(attrs, league), targetOuts, SIM.starterMaxRuns);
   const line: PitchingLine = { ...emptyPitchingLine(), ...outing, games: 1, gs: 1 };
+  line.qs = outing.outs >= 18 && outing.er <= 3 ? 1 : 0;
+  // 엔진은 우천 단축·8회말 종료를 만들지 않으므로 9이닝을 모두 던진 경우가 완투다.
+  line.cg = outing.outs === 27 ? 1 : 0;
 
   // 남은 이닝은 불펜이 던진다
   const bullpenRuns = poisson(rng, ((SIM.runsPerGame * (27 - outing.outs)) / 27) * (1 - tilt));
