@@ -2,12 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import type { Look } from "@/engine";
-import { drawCeremonyHead } from "@/lib/character/avatar";
+import { drawCeremonyFlash } from "@/lib/character/ceremony";
+import { drawCeremonyActor } from "@/lib/character/avatar";
 import styles from "./CeremonyScene.module.css";
 
 type Props = { look: Look; scene: string; playing: boolean; label: string };
 
-// pixelfx로 내보낸 프레임 위에 실제 선수 얼굴을 합성한다. 화면의 시간은 게임 난수를 건드리지 않는다.
+// 무대 위에 얼굴부터 옷까지 같은 격자로 그린 인물을 올린다. 게임 난수는 건드리지 않는다.
 export function CeremonyScene({ look, scene, playing, label }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -15,27 +16,41 @@ export function CeremonyScene({ look, scene, playing, label }: Props) {
     if (!ctx) return;
     let handle = 0, start: number | null = null, cancelled = false;
     const sheet = new Image();
-    const head = (appearance: Look) => {
-      const pixels = drawCeremonyHead(appearance);
-      const c = document.createElement("canvas"); c.width = 64; c.height = 64;
-      c.getContext("2d")?.putImageData(new ImageData(new Uint8ClampedArray(pixels.data.buffer as ArrayBuffer), 64, 64), 0, 0);
-      return c;
+    const actor = document.createElement("canvas"); actor.width = 160; actor.height = 96;
+    const actorContext = actor.getContext("2d");
+    if (!actorContext) return;
+    let previousIndex = -1;
+    const drawActor = (appearance: Look, time: number, x: number, flip = false) => {
+      const pixels = drawCeremonyActor(appearance, time, scene === "handshake");
+      actorContext.clearRect(0, 0, 160, 96);
+      actorContext.putImageData(new ImageData(new Uint8ClampedArray(pixels.data.buffer as ArrayBuffer), 96, 96), 0, 0);
+      ctx.save(); ctx.translate(x, 0);
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(actor, 0, 0, 96, 96, -48, 0, 96, 96); ctx.restore();
     };
-    const player = head(look);
-    const manager = head({ ...look, hair: 0, hairColor: 0 });
     const render = (now: number) => {
       if (cancelled) return;
       start ??= now;
       const index = playing ? Math.min(37, Math.floor((now - start) / 1000 * 12)) : 25;
-      const t = index / 12;
-      ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, 160, 96);
-      ctx.drawImage(sheet, (index % 8) * 160, Math.floor(index / 8) * 96, 160, 96, 0, 0, 160, 96);
-      const walk = scene === "handshake" ? Math.round(12 * (1 - Math.min(1, t / .55))) : 0;
-      ctx.drawImage(player, 0, 0, 64, 32, (scene === "handshake" ? 44 - walk : 50) - 32, 6, 64, 32);
-      if (scene === "handshake") {
-        ctx.save(); ctx.translate(116 + walk, 0); ctx.scale(-1, 1);
-        ctx.drawImage(manager, 0, 0, 64, 32, -32, 6, 64, 32); ctx.restore();
+      if (index !== previousIndex) {
+        previousIndex = index;
+        const t = index / 12;
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, 160, 96);
+        ctx.drawImage(sheet, (index % 8) * 160, Math.floor(index / 8) * 96, 160, 96, 0, 0, 160, 96);
+        const walk = scene === "handshake" ? Math.round(24 * (1 - Math.min(1, t / .55))) : 0;
+        drawActor(look, t, scene === "handshake" ? 56 - walk : 50);
+        if (scene === "handshake") {
+          drawActor({ ...look, hair: 0, hairColor: 0 }, t, 104 + walk, true);
+          // 인물 위에만 촬영 효과를 합성한다. 건너뛰기·동작 줄이기에는 그리지 않는다.
+          if (playing) {
+            const flash = drawCeremonyFlash(t);
+            if (flash) {
+              actorContext.putImageData(new ImageData(new Uint8ClampedArray(flash.data.buffer as ArrayBuffer), 160, 96), 0, 0);
+              ctx.drawImage(actor, 0, 0);
+            }
+          }
+        }
       }
       if (playing && index < 37) handle = requestAnimationFrame(render);
     };

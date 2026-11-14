@@ -7,6 +7,7 @@ import styles from "@/components/game.module.css";
 import { LEAGUE_LABELS, findTeam, leagueOf } from "@/content/teams";
 import { ECONOMY } from "@/content/tuning";
 import { currentContract, type GameState } from "@/engine";
+import { CEREMONY_DURATION_MS } from "@/lib/character/ceremony";
 import { useReducedMotion } from "@/lib/motion";
 import { formatSalary } from "@/lib/stats";
 import modal from "./modal.module.css";
@@ -31,7 +32,7 @@ export function HandshakeModal({ game, onClose }: Props) {
 
   useEffect(() => {
     if (reduced) return;
-    const timer = window.setTimeout(() => setDone(true), 1800);
+    const timer = window.setTimeout(() => setDone(true), CEREMONY_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [reduced]);
 

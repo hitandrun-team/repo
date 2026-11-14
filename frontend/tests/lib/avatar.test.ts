@@ -8,6 +8,7 @@ import {
   AVATAR_WIDTH,
   createAvatarBuffers,
   drawAvatar,
+  drawCeremonyActor,
   specOfInput,
   specOfPlayer,
   type AvatarSpec,
@@ -196,5 +197,27 @@ describe("무작위 외형과 효과 그림", () => {
 
   it("효과 그림 파일이 있다", () => {
     for (const sheet of EFFECT_SHEETS) expect(existsSync(join("public", sheet.src))).toBe(true);
+  });
+});
+
+describe("입단식 인물", () => {
+  it("모든 외형과 동작에서 머리·목·몸이 끊김 없는 한 인물이다", () => {
+    for (let hair = 0; hair < HAIR_STYLES.length; hair++) {
+      for (let skin = 0; skin < SKIN_TONES.length; skin++) {
+        for (const [time, handshake] of [[0, true], [.5, true], [1.25, true], [25 / 12, true], [37 / 12, true], [0, false], [25 / 12, false]] as const) {
+          const { data, width, height } = drawCeremonyActor({ ...DEFAULT_LOOK, hair, skin }, time, handshake);
+          const first = data.findIndex(Boolean), seen = new Set<number>([first]), pending = [first];
+          while (pending.length) {
+            const index = pending.pop()!;
+            const x = index % width, y = Math.floor(index / width);
+            const neighbors = [x > 0 ? index - 1 : -1, x + 1 < width ? index + 1 : -1, y > 0 ? index - width : -1, y + 1 < height ? index + width : -1];
+            for (const neighbor of neighbors) {
+              if (neighbor >= 0 && data[neighbor] && !seen.has(neighbor)) { seen.add(neighbor); pending.push(neighbor); }
+            }
+          }
+          expect(seen.size, `hair=${hair}, skin=${skin}, time=${time}, handshake=${handshake}`).toBe(data.filter(Boolean).length);
+        }
+      }
+    }
   });
 });
