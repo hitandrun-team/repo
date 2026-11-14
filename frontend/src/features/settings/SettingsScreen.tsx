@@ -1,22 +1,28 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImportSaveButton } from "@/components/ImportSaveButton";
 import styles from "@/components/game.module.css";
 import { ENGINE_VERSION, RULES_VERSION } from "@/engine";
+import { deleteCareerOnServer, serverClient } from "@/storage/remote";
 import { SAVE_VERSION } from "@/storage/migrate";
 import { useGame } from "@/store/GameProvider";
+import { saveSession, useSession } from "@/store/session";
 import { ServerSaveCard } from "./ServerSaveCard";
 
 export function SettingsScreen() {
   const { store, dispatch, exportCurrentSave, deleteCareer } = useGame();
   const router = useRouter();
   const { game } = store;
+  const session = useSession();
+  const [client] = useState(() => serverClient());
 
   if (!store.ready) return null;
 
-  function handleDelete() {
+  async function handleDelete() {
     if (!window.confirm("지금 커리어를 지울까요? 되돌릴 수 없어요.")) return;
+    if (client) await deleteCareerOnServer(client, session ?? undefined, saveSession);
     deleteCareer();
     router.push("/");
   }

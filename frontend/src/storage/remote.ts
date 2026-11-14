@@ -6,7 +6,12 @@
 // 서버 응답도 바깥에서 온 데이터라서, Zod 스키마를 통과한 것만 쓴다.
 
 import { z } from "zod";
+import { SPLITS } from "@/engine/model/values";
+import type { PitchingLine, SeasonRecord } from "@/engine/model/types";
+import { reissueSession, type Session } from "./auth";
 import { parseSave, type SaveFile } from "./saveFile";
+import { parseMyTeam } from "./myTeam";
+import type { MyTeam } from "@/lib/myTeam";
 
 export const API_PREFIX = "/api/v1";
 const TIMEOUT_MS = 8000;
@@ -20,6 +25,8 @@ export type ServerClient = {
   // 로그인 토큰 (Authorization: Bearer)
   accessToken: string | null;
   fetch: Fetcher;
+  // 401 시 새 access token을 받아 오는 콜백. 없으면 재시도하지 않는다
+  refresh?: () => Promise<string | null>;
 };
 
 export type ServerError =
@@ -49,9 +56,44 @@ export function serverClient(
   return { baseUrl, userId: Number.isInteger(id) && id > 0 ? id : null, accessToken: null, fetch: fetcher };
 }
 
-// 로그인한 계정으로 보내는 클라이언트
+// 로그인한 계정으로 보내는 클라이언트 (갱신 없음)
 export function asUser(client: ServerClient, user: { userId: number; accessToken: string }): ServerClient {
   return { ...client, userId: user.userId, accessToken: user.accessToken };
+}
+
+// 로그인한 계정으로 보내되, 401 시 refresh token으로 자동 갱신한다.
+// refreshableClient를 mutable 변수로 선언해서 갱신 후 accessToken을 직접 업데이트한다.
+// _pushCareer처럼 serverRequest를 여러 번 호출하는 함수에서 첫 번째 갱신 이후의 요청도
+// 새 토큰으로 보낼 수 있도록 하기 위함이다. currentSession도 갱신해 refresh token rotate에 대응한다.
+// pendingRefresh: 동시에 여러 요청이 401을 받으면 갱신을 한 번만 실행하고 나머지는 같은 Promise를 기다린다.
+// (Strict Mode 이중 effect, pushCareer 내 병렬 요청 등에서 rotating token 경쟁 조건 방지)
+export function withSession(
+  client: ServerClient,
+  session: Session,
+  onRefresh: (session: Session) => void,
+): ServerClient {
+  let currentSession = session;
+  let pendingRefresh: Promise<string | null> | null = null;
+  const refreshableClient: ServerClient = {
+    ...asUser(client, session),
+    refresh: async () => {
+      if (pendingRefresh !== null) return pendingRefresh;
+      pendingRefresh = (async () => {
+        try {
+          const renewed = await reissueSession(client, currentSession);
+          if (!renewed.ok) return null;
+          currentSession = renewed.value;
+          refreshableClient.accessToken = renewed.value.accessToken;
+          onRefresh(renewed.value);
+          return renewed.value.accessToken;
+        } finally {
+          pendingRefresh = null;
+        }
+      })();
+      return pendingRefresh;
+    },
+  };
+  return refreshableClient;
 }
 
 // 서버 오류 응답: 팀원 코드의 AppException은 {success, error: {code, message}}, FastAPI 기본 오류는 {detail}
@@ -70,13 +112,13 @@ async function errorFrom(response: Response): Promise<ServerError> {
 }
 
 type RequestOptions<T> = {
-  method?: "GET" | "POST" | "PUT";
+  method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   // 없으면 응답 본문을 읽지 않는다 (204 No Content)
   schema?: z.ZodType<T>;
 };
 
-export async function serverRequest<T = undefined>(
+async function _request<T = undefined>(
   client: ServerClient,
   path: string,
   options: RequestOptions<T> = {},
@@ -106,6 +148,21 @@ export async function serverRequest<T = undefined>(
   if (!options.schema) return { ok: true, value: undefined as T };
   const parsed = options.schema.safeParse(await response.json().catch(() => null));
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: { kind: "invalid" } };
+}
+
+// 401이 나고 client.refresh가 있으면 토큰을 갱신한 뒤 한 번 재시도한다
+export async function serverRequest<T = undefined>(
+  client: ServerClient,
+  path: string,
+  options: RequestOptions<T> = {},
+): Promise<ServerResult<T>> {
+  const result = await _request(client, path, options);
+  if (result.ok || result.error.kind !== "http" || result.error.status !== 401 || !client.refresh) {
+    return result;
+  }
+  const newToken = await client.refresh();
+  if (!newToken) return result;
+  return _request({ ...client, accessToken: newToken, refresh: undefined }, path, options);
 }
 
 // ── 서버가 돌려주는 형식 (backend/app/schemas) ──
@@ -165,6 +222,16 @@ function myRetiredCareers(client: ServerClient) {
   return serverRequest(client, `${API_PREFIX}/careers/me/retired`, { schema: z.array(careerSchema) });
 }
 
+// 로컬에서 커리어를 지울 때 서버의 활성 커리어도 함께 삭제한다. 없어도 에러가 아니다
+export async function deleteCareerOnServer(
+  client: ServerClient,
+  session?: Session,
+  onRefresh?: (session: Session) => void,
+): Promise<void> {
+  const authedClient = session ? withSession(client, session, onRefresh ?? (() => {})) : client;
+  await serverRequest(authedClient, `${API_PREFIX}/careers/me`, { method: "DELETE" });
+}
+
 export type PushResult = {
   careerId: number;
   // 이번에 서버 커리어를 새로 만들었는지
@@ -173,28 +240,83 @@ export type PushResult = {
   retired: boolean;
 };
 
-// 실패했을 때 uploaded는 세이브까지는 서버에 들어갔는지. 은퇴 처리에서만 실패하면 true다
-export type PushOutcome = { ok: true; value: PushResult } | { ok: false; error: ServerError; uploaded: boolean };
+export type PushOutcome = { ok: true; value: PushResult } | { ok: false; error: ServerError; failedAt: "save" | "seasons" | "retirement" };
 
-const fail = (error: ServerError, uploaded = false): PushOutcome => ({ ok: false, error, uploaded });
+const fail = (error: ServerError, failedAt: "save" | "seasons" | "retirement" = "save"): PushOutcome => ({ ok: false, error, failedAt });
 
 const notFound = (error: ServerError) => error.kind === "http" && error.status === 404;
 
-// 지금 커리어를 서버에 올린다. 서버에 같은 커리어(같은 시드)가 있으면 세이브만 덮어쓰고, 없으면 새로 만든다.
-// 은퇴한 커리어는 세이브를 올린 뒤 은퇴 처리까지 한다. 서버는 진행 중인 커리어에만 세이브를 받기 때문이다.
-// 은퇴 처리에서 실패해도 다시 누르면 같은 커리어로 찾아서 세이브를 덮어쓰고 은퇴 처리를 다시 한다
-export async function pushCareer(client: ServerClient, save: SaveFile): Promise<PushOutcome> {
+function pitchingBody(p: PitchingLine) {
+  return {
+    games: p.games, gs: p.gs, wins: p.wins, losses: p.losses,
+    saves: p.saves, holds: p.holds, outs: p.outs,
+    hits_allowed: p.hitsAllowed, hr_allowed: p.hrAllowed, bb_allowed: p.bbAllowed,
+    so: p.so, runs_allowed: p.runsAllowed, er: p.er,
+  };
+}
+
+function seasonRecordBody(record: SeasonRecord) {
+  const splits = SPLITS.flatMap((split) => {
+    const batting = record.batting?.[split];
+    const pitching = record.pitching?.[split];
+    if (!batting && !pitching) return [];
+    return [{ split, batting: batting ?? null, pitching: pitching ? pitchingBody(pitching) : null }];
+  });
+  return {
+    season_no: record.seasonNo,
+    year: record.year,
+    age: record.age,
+    team_code: record.teamCode,
+    level: record.level,
+    ovr_end: record.ovrEnd,
+    is_champion: record.champion,
+    postseason: record.postseason,
+    salary: record.salary,
+    rank: record.rank,
+    injury_count: record.injuries.length,
+    games_missed: record.gamesMissed,
+    splits,
+    awards: record.awards.map((code) => ({ award_code: code, detail: null })),
+  };
+}
+
+async function pushSeasonRecords(client: ServerClient, history: SeasonRecord[]): Promise<ServerError | null> {
+  for (const record of history) {
+    const result = await serverRequest(client, `${API_PREFIX}/seasons/records`, {
+      method: "POST",
+      body: seasonRecordBody(record),
+    });
+    if (!result.ok && !(result.error.kind === "http" && result.error.status === 409)) {
+      return result.error;
+    }
+  }
+  return null;
+}
+
+async function _pushCareer(client: ServerClient, save: SaveFile): Promise<PushOutcome> {
   const { seed, careerStatus, retireReason } = save.state;
 
   const current = await myCareer(client);
+  let replacedOld = false;
   if (current.ok && current.value.seed !== seed) {
-    return fail({ kind: "other_career", careerId: current.value.id });
+    // 서버에 다른 커리어가 활성 상태. 로컬에서 은퇴 후 새 커리어를 시작한 경우이므로
+    // 서버 커리어를 먼저 은퇴 처리하고 이어서 새 커리어를 올린다.
+    const retireOld = await serverRequest(client, `${API_PREFIX}/careers/me/retirement`, {
+      method: "POST",
+      body: { retire_reason: "replaced" },
+      schema: careerSchema,
+    });
+    // 404는 이미 은퇴·삭제된 경우 → 활성 커리어 없음으로 처리해서 새 커리어 생성으로 이어 간다
+    if (!retireOld.ok && !(retireOld.error.kind === "http" && retireOld.error.status === 404)) {
+      return fail(retireOld.error);
+    }
+    replacedOld = true;
   }
   if (!current.ok && !notFound(current.error)) return fail(current.error);
 
   let careerId: number;
   let created = false;
-  if (current.ok) {
+  if (current.ok && !replacedOld) {
     careerId = current.value.id;
   } else {
     if (careerStatus === "retired") {
@@ -212,16 +334,23 @@ export async function pushCareer(client: ServerClient, save: SaveFile): Promise<
   const uploaded = await serverRequest(client, `${API_PREFIX}/careers/me/save`, { method: "PUT", body: saveUploadBody(save) });
   if (!uploaded.ok) return fail(uploaded.error);
 
+  if (save.state.history.length > 0) {
+    const seasonError = await pushSeasonRecords(client, save.state.history);
+    if (seasonError) return fail(seasonError, "seasons");
+  }
+
   if (careerStatus === "retired") {
     const done = await serverRequest(client, `${API_PREFIX}/careers/me/retirement`, {
       method: "POST",
       body: { retire_reason: retireReason ?? "voluntary" },
       schema: careerSchema,
     });
-    if (!done.ok) return fail(done.error, true);
+    if (!done.ok) return fail(done.error, "retirement");
   }
   return { ok: true, value: { careerId, created, retired: careerStatus === "retired" } };
 }
+
+export const pushCareer = _pushCareer;
 
 // ── 은퇴 선수 (내 구단) ──
 
@@ -278,11 +407,38 @@ export function rankingBoard(client: ServerClient, category: string, limit = 50)
 export function describePush(outcome: PushOutcome): { ok: boolean; text: string } {
   if (!outcome.ok) {
     const message = serverErrorMessage(outcome.error);
-    return { ok: false, text: outcome.uploaded ? `커리어와 세이브는 서버에 올렸는데, 은퇴 처리에서 막혔어요. ${message}` : message };
+    if (outcome.failedAt === "seasons") return { ok: false, text: `커리어와 세이브는 올렸는데, 시즌 기록 저장에서 막혔어요. ${message}` };
+    if (outcome.failedAt === "retirement") return { ok: false, text: `커리어와 세이브는 올렸는데, 은퇴 처리에서 막혔어요. ${message}` };
+    return { ok: false, text: message };
   }
   const { careerId, created, retired } = outcome.value;
   const what = created ? `서버에 ${careerId}번 커리어를 새로 만들고 세이브를 올렸어요.` : `서버 ${careerId}번 커리어에 세이브를 올렸어요.`;
   return { ok: true, text: retired ? `${what} 은퇴 기록도 서버에 남아 있어요.` : what };
+}
+
+// ── 내 구단 ──
+
+const serverMyTeamSchema = z.object({
+  name: z.string(),
+  color: z.string(),
+  slots: z.record(z.string(), z.number().int().positive()),
+});
+export type ServerMyTeam = z.infer<typeof serverMyTeamSchema>;
+
+export function fetchMyTeam(client: ServerClient): Promise<ServerResult<ServerMyTeam>> {
+  return serverRequest(client, `${API_PREFIX}/users/me/team`, { schema: serverMyTeamSchema });
+}
+
+export function saveMyTeam(client: ServerClient, team: MyTeam): Promise<ServerResult<ServerMyTeam>> {
+  return serverRequest(client, `${API_PREFIX}/users/me/team`, {
+    method: "PUT",
+    body: { name: team.name, color: team.color, slots: team.slots },
+    schema: serverMyTeamSchema,
+  });
+}
+
+export function myTeamFromServer(raw: ServerMyTeam): MyTeam {
+  return parseMyTeam(JSON.stringify(raw));
 }
 
 // 화면에 보여 줄 문구
@@ -296,7 +452,7 @@ export function serverErrorMessage(error: ServerError): string {
     case "invalid":
       return "서버 응답 형식이 예상과 달라요. 프론트와 백엔드 버전이 맞는지 확인해 주세요.";
     case "other_career":
-      return `서버 계정에 다른 커리어(${error.careerId}번)가 이미 있어요. 계정당 커리어는 하나라서 덮어쓰지 않았어요.`;
+      return `서버의 이전 커리어(${error.careerId}번)를 은퇴 처리하지 못했어요. 잠시 뒤에 다시 올려 주세요.`;
     case "http":
       if (error.status === 401) return "로그인이 필요해요.";
       if (error.status === 422) return "서버가 보낸 값의 형식을 받아들이지 않았어요.";

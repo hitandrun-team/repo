@@ -3,7 +3,7 @@
 // 서버에서 내 은퇴 선수를 불러온다. 목록을 받은 뒤 선수마다 세이브를 읽어서 그림과 최고 OVR을 채운다.
 // 세이브를 못 읽은 선수도 목록에는 남기고(이름·포지션만), 몇 명이 빠졌는지 알려 준다
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { retiredPlayer, sortRetired, type RetiredPlayer } from "@/lib/myTeam";
 import { retiredCareerSave, retiredCareers, serverErrorMessage, type ServerClient } from "@/storage/remote";
 
@@ -15,11 +15,17 @@ export type RetiredLoad =
 export function useRetiredPlayers(client: ServerClient): { load: RetiredLoad; reload: () => void } {
   const [load, setLoad] = useState<RetiredLoad>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const { baseUrl, userId, accessToken, fetch } = client;
+  // 항상 최신 client를 가리키도록 ref로 추적한다
+  const clientRef = useRef(client);
+  clientRef.current = client;
+  const { baseUrl, userId } = client;
 
   useEffect(() => {
     let alive = true;
-    const target: ServerClient = { baseUrl, userId, accessToken, fetch };
+    // effect 실행 시점의 최신 client에서 snapshot — accessToken과 refresh는 deps에서 제외:
+    // refresh 함수 참조 변경이 effect 재실행을 유발하면 token rotation 직후 중복 요청 발생
+    const { accessToken, fetch, refresh } = clientRef.current;
+    const target: ServerClient = { baseUrl, userId, accessToken, fetch, refresh };
     (async () => {
       const list = await retiredCareers(target);
       if (!alive) return;
@@ -38,7 +44,8 @@ export function useRetiredPlayers(client: ServerClient): { load: RetiredLoad; re
     return () => {
       alive = false;
     };
-  }, [baseUrl, userId, accessToken, fetch, attempt]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseUrl, userId, attempt]);
 
   const reload = useCallback(() => {
     setLoad({ status: "loading" });

@@ -1,16 +1,8 @@
-// 내 구단 구성을 브라우저에 저장한다. 선수는 서버의 은퇴 커리어에서 오지만, 구단 이름·색·자리 배치를
-// 받아 줄 서버 칸이 아직 없어서(FE.md 💬E29) 계정 번호별로 이 브라우저에만 둔다.
-// 다른 사람이 같은 브라우저에서 로그인해도 섞이지 않게 키에 계정 번호를 붙인다.
+// 내 구단 구성의 파싱 로직. 구단 이름·색·자리 배치는 서버(GET/PUT /api/v1/users/me/team)에 저장된다.
+// remote.ts의 myTeamFromServer에서 이 함수를 재사용한다.
 
 import { z } from "zod";
 import { ALL_SLOTS, EMPTY_TEAM, TEAM_COLORS, TEAM_NAME_MAX, cleanTeamName, type MyTeam, type SlotCode } from "@/lib/myTeam";
-import type { SaveStorage } from "./local";
-
-const KEY_PREFIX = "hitandrun-my-team-v1:";
-
-export function myTeamKey(userId: number): string {
-  return `${KEY_PREFIX}${userId}`;
-}
 
 const careerId = z.int().positive();
 
@@ -41,21 +33,4 @@ export function parseMyTeam(text: string | null): MyTeam {
     slots[slot] = id;
   }
   return { name: cleanTeamName(parsed.data.name), color: parsed.data.color, slots };
-}
-
-export function loadMyTeam(storage: SaveStorage, userId: number): MyTeam {
-  try {
-    return parseMyTeam(storage.getItem(myTeamKey(userId)));
-  } catch {
-    return EMPTY_TEAM;
-  }
-}
-
-export function writeMyTeam(storage: SaveStorage, userId: number, team: MyTeam): boolean {
-  try {
-    storage.setItem(myTeamKey(userId), JSON.stringify(team));
-    return true;
-  } catch {
-    return false;
-  }
 }

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import BigInteger, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -27,6 +27,12 @@ class CareerSeason(Base):
     team_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("teams.id"), nullable=False)
     level: Mapped[str] = mapped_column(String(20), nullable=False)
     ovr_end: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_champion: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    postseason: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    salary: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rank: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    injury_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    games_missed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     career: Mapped["Career"] = relationship(back_populates="seasons")
     team: Mapped["Team"] = relationship(back_populates="career_seasons")

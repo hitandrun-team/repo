@@ -5,9 +5,9 @@ import styles from "@/components/game.module.css";
 import { beginGoogleLogin } from "@/features/account/login";
 import { googleClientId, logoutOnServer } from "@/storage/auth";
 import { createSave } from "@/storage/saveFile";
-import { asUser, checkServer, describePush, pushCareer, serverClient, serverErrorMessage, type ServerClient } from "@/storage/remote";
+import { checkServer, describePush, pushCareer, serverClient, serverErrorMessage, withSession, type ServerClient } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
-import { forgetSession, useSession } from "@/store/session";
+import { forgetSession, saveSession, useSession } from "@/store/session";
 
 type Health = "checking" | "online" | { error: string };
 type Outcome = { ok: boolean; text: string } | null;
@@ -27,8 +27,8 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
   const [clientId] = useState(() => googleClientId());
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
-  // 로그인했으면 그 계정으로, 아니면 개발용 사용자 번호로 보낸다
-  const target = session ? asUser(client, session) : client;
+  const target = session ? withSession(client, session, saveSession) : client;
+  const canUpload = target.userId !== null;
 
   useEffect(() => {
     let alive = true;
@@ -48,7 +48,7 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
   async function handleLogout() {
     if (!session) return;
     setBusy(true);
-    const result = await logoutOnServer(client, session);
+    const result = await logoutOnServer(client, session, saveSession);
     // 서버에서 실패해도 이 기기의 로그인 정보는 지운다
     forgetSession();
     setBusy(false);
@@ -82,10 +82,10 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
           {clientId
             ? "구글로 로그인하면 지금 커리어를 그 계정에 올려요."
             : "구글 클라이언트 ID(NEXT_PUBLIC_GOOGLE_CLIENT_ID)가 없어서 로그인 버튼을 쓸 수 없어요."}
-          {target.userId !== null && ` 지금은 개발용 사용자 ${target.userId}번으로 보내요.`}
+          {client.userId !== null && ` 지금은 개발용 사용자 ${client.userId}번으로 보내요.`}
         </p>
       )}
-      <p className={styles.hint}>시즌 기록은 아직 보내지 않고 커리어 정보와 세이브만 올려요.</p>
+      <p className={styles.hint}>커리어 정보, 세이브, 시즌 기록을 함께 올려요.</p>
 
       <div className={styles.actions}>
         {session ? (
@@ -97,7 +97,7 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
             구글로 로그인
           </button>
         )}
-        <button type="button" onClick={handlePush} disabled={!game || target.userId === null || busy}>
+        <button type="button" onClick={handlePush} disabled={!game || !canUpload || busy}>
           {busy ? "처리 중" : "서버에 올리기"}
         </button>
       </div>
