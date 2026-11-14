@@ -20,7 +20,7 @@ import {
   type MyTeam,
   type RetiredPlayer,
 } from "@/lib/myTeam";
-import { loadMyTeam, myTeamKey, parseMyTeam, writeMyTeam } from "@/storage/myTeam";
+import { parseMyTeam } from "@/storage/myTeam";
 import { STARTER, playCareer } from "../engine/helpers";
 
 // 카드(최고 OVR)만 필요한 검사용 은퇴 선수
@@ -145,26 +145,7 @@ describe("서버 은퇴 목록에서 선수 만들기", () => {
   });
 });
 
-describe("내 구단 저장", () => {
-  function memory() {
-    const data = new Map<string, string>();
-    return {
-      data,
-      getItem: (key: string) => data.get(key) ?? null,
-      setItem: (key: string, value: string) => void data.set(key, value),
-      removeItem: (key: string) => void data.delete(key),
-    };
-  }
-
-  it("계정 번호별로 따로 저장하고 다시 읽는다", () => {
-    const storage = memory();
-    const team: MyTeam = { name: "부산 드림즈", color: "navy", slots: { SS: 1, SP1: 3 } };
-    expect(writeMyTeam(storage, 5, team)).toBe(true);
-    expect(storage.data.has(myTeamKey(5))).toBe(true);
-    expect(loadMyTeam(storage, 5)).toEqual(team);
-    expect(loadMyTeam(storage, 6)).toEqual(EMPTY_TEAM);
-  });
-
+describe("내 구단 파싱", () => {
   it("망가진 값은 빈 구단으로 시작하고, 한 선수가 두 자리에 있으면 앞 자리만 남긴다", () => {
     expect(parseMyTeam("{")).toEqual(EMPTY_TEAM);
     expect(parseMyTeam(JSON.stringify({ name: "a", color: "rainbow", slots: {} }))).toEqual(EMPTY_TEAM);
@@ -176,17 +157,4 @@ describe("내 구단 저장", () => {
     });
   });
 
-  it("저장소가 막혀 있으면 빈 구단을 읽고, 쓰기는 실패를 알린다", () => {
-    const blocked = {
-      getItem: () => {
-        throw new Error("blocked");
-      },
-      setItem: () => {
-        throw new Error("blocked");
-      },
-      removeItem: () => undefined,
-    };
-    expect(loadMyTeam(blocked, 1)).toEqual(EMPTY_TEAM);
-    expect(writeMyTeam(blocked, 1, EMPTY_TEAM)).toBe(false);
-  });
 });

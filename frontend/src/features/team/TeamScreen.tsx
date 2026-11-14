@@ -16,6 +16,7 @@ import {
   SLOT_LABELS,
   TEAM_COLORS,
   TEAM_COLOR_LABELS,
+  EMPTY_TEAM,
   TEAM_NAME_MAX,
   assign,
   cleanTeamName,
@@ -27,8 +28,8 @@ import {
   type RetiredPlayer,
   type SlotCode,
 } from "@/lib/myTeam";
-import { loadMyTeam, writeMyTeam } from "@/storage/myTeam";
-import { asUser, serverClient, type ServerClient } from "@/storage/remote";
+import { parseMyTeam } from "@/storage/myTeam";
+import { asUser, fetchMyTeam, saveMyTeam, serverClient, type ServerClient } from "@/storage/remote";
 import { useSession } from "@/store/session";
 import { TeamField } from "./TeamField";
 import { useRetiredPlayers } from "./useRetiredPlayers";
@@ -123,21 +124,37 @@ function TeamLoader({ client, userId }: { client: ServerClient; userId: number }
       </section>
     );
   }
-  return <TeamBuilder players={load.players} userId={userId} missingSaves={load.missingSaves} />;
+  return <TeamBuilder players={load.players} userId={userId} missingSaves={load.missingSaves} client={client} />;
 }
 
-function TeamBuilder({ players, userId, missingSaves }: { players: RetiredPlayer[]; userId: number; missingSaves: number }) {
-  // 이 화면은 서버 응답을 받은 뒤(브라우저에서만) 그려지므로 저장소를 바로 읽어도 된다
-  const [team, setTeam] = useState<MyTeam>(() => pruneTeam(loadMyTeam(window.localStorage, userId), players));
-  const [nameDraft, setNameDraft] = useState(team.name);
+function TeamBuilder({ players, userId, missingSaves, client }: { players: RetiredPlayer[]; userId: number; missingSaves: number; client: ServerClient }) {
+  const [team, setTeam] = useState<MyTeam>(EMPTY_TEAM);
+  const [teamLoading, setTeamLoading] = useState(true);
+  const [nameDraft, setNameDraft] = useState(EMPTY_TEAM.name);
   const [saveFailed, setSaveFailed] = useState(false);
   const [viewing, setViewing] = useState<RetiredPlayer | null>(null);
   const [tab, setTab] = useState<Tab>("club");
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
-  function update(next: MyTeam) {
+  useEffect(() => {
+    let alive = true;
+    fetchMyTeam(client).then((result) => {
+      if (!alive) return;
+      const loaded = result.ok ? pruneTeam(parseMyTeam(JSON.stringify(result.value)), players) : EMPTY_TEAM;
+      setTeam(loaded);
+      setNameDraft(loaded.name);
+      setTeamLoading(false);
+    });
+    return () => { alive = false; };
+  // players와 client는 TeamBuilder 마운트 시 고정이므로 deps 배열에 넣지 않는다
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function update(next: MyTeam) {
     setTeam(next);
-    setSaveFailed(!writeMyTeam(window.localStorage, userId, next));
+    setSaveFailed(false);
+    const result = await saveMyTeam(client, next);
+    if (!result.ok) setSaveFailed(true);
   }
 
   function commitName() {
@@ -154,6 +171,14 @@ function TeamBuilder({ players, userId, missingSaves }: { players: RetiredPlayer
     const next = TABS[(index + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length].code;
     setTab(next);
     tabRefs.current[next]?.focus();
+  }
+
+  if (teamLoading) {
+    return (
+      <section className={home.panel} aria-live="polite">
+        <p className={css.muted}>구단 정보를 불러오는 중이에요…</p>
+      </section>
+    );
   }
 
   const overall = teamRating(team, players);
@@ -257,8 +282,8 @@ function TeamBuilder({ players, userId, missingSaves }: { players: RetiredPlayer
           <TeamField team={team} players={players} onAssign={(slot: SlotCode, careerId: number | null) => update(assign(team, slot, careerId))} />
         )}
       </div>
-      {saveFailed && <p className={styles.bad}>구단 구성을 이 브라우저에 저장하지 못했어요. 저장 공간을 확인해 주세요.</p>}
-      <p className={css.note}>구단 이름과 자리 배치는 이 브라우저에 저장돼요. 다른 기기에서는 처음부터 꾸려야 해요.</p>
+      {saveFailed && <p className={styles.bad}>구단 구성을 서버에 저장하지 못했어요. 잠시 뒤에 다시 변경해 보세요.</p>}
+      <p className={css.note}>구단 이름과 자리 배치는 로그인한 계정에 저장돼요. 다른 기기에서도 그대로 볼 수 있어요.</p>
 
       {viewing?.state && <CardDialog player={viewing} onClose={() => setViewing(null)} />}
     </>

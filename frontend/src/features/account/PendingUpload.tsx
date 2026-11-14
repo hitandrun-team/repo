@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import styles from "@/components/game.module.css";
 import modal from "@/features/play/modal.module.css";
 import { createSave } from "@/storage/saveFile";
-import { describePush, pushCareer, serverClient } from "@/storage/remote";
+import { asUser, describePush, pushCareer, serverClient } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
 import { clearPendingUpload, usePendingUpload } from "@/store/pendingUpload";
-import { saveSession, useSession } from "@/store/session";
+import { useSession } from "@/store/session";
 
 type Result = { ok: boolean; text: string };
 
@@ -31,7 +31,7 @@ export function PendingUpload() {
   useEffect(() => {
     if (!uploading || started.current || !client || !session || !game || !createdWith) return;
     started.current = true;
-    pushCareer(client, createSave(createdWith, actions, game), session, saveSession).then((outcome) => setResult(describePush(outcome)));
+    pushCareer(asUser(client, session), createSave(createdWith, actions, game)).then((outcome) => setResult(describePush(outcome)));
   }, [uploading, client, session, game, createdWith, actions]);
 
   function close() {
