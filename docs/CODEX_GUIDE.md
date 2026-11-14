@@ -1,14 +1,14 @@
 # Codex 작업 지침 (히트앤런 프론트엔드)
 
 이 저장소에서 작업하는 코딩 에이전트(Codex 등)를 위한 설계 지침이다. 작업을 시작하기 전에 끝까지 읽는다.
-기준 코드는 `main`(엔진 0.26.0, 세이브 형식 v16)이다. 새 작업은 main에서 별도 작업 브랜치를 만들어 진행한다.
+기준 브랜치는 `main`이다. 현재 퓨처스·개인 기록 작업은 엔진 0.27.0, 세이브 형식 v17이며 `docs/FUTURES_AND_STATS_027.md`에 정리했다. 새 작업은 main에서 별도 작업 브랜치를 만들어 진행한다.
 
 ## 1. 먼저 읽을 문서
 
 | 문서 | 내용 |
 | --- | --- |
 | `frontend/docs/PROGRESS.md` | 지금까지 한 일, 날짜별 변경, 세이브 형식 변천 |
-| `docs/FE.md` | 화면 설계. 12.2절 G1~G48은 게임 규칙 결정 기록, 12.1절 E1~E33은 백엔드 요청 |
+| `docs/FE.md` | 화면 설계. 12.2절 G1~G50은 게임 규칙 결정 기록, 12.1절 E1~E34는 백엔드 요청 |
 | `frontend/src/engine/README.md` | 엔진 구조 |
 | `docs/BACKEND_CAREER_EXTENSION.md` | 은퇴 후 진로·목표 인센티브의 백엔드 연동 설계 (제안 단계) |
 | `frontend/AGENTS.md` | Next.js 16 주의사항. 이 버전은 예전 Next.js와 다르니 `node_modules/next/dist/docs/`를 먼저 본다 |

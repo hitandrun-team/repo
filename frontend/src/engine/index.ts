@@ -22,7 +22,7 @@ export {
 export { trainingOutlook, type TrainingOutlook } from "./progression/growth";
 export { postseasonResult, seriesWinner } from "./season/postseason";
 export { focusAttribute, focusAttributes } from "./progression/effects";
-export { gamesBehind, postseasonCut, rankGroup, rankStatus, sortStandings, teamOvr, winPct } from "./season/standings";
+export { gamesBehind, isFuturesStandings, postseasonCut, rankGroup, rankStatus, sortStandings, teamOvr, winPct } from "./season/standings";
 export { FATIGUE_PENALTY_FROM, statusEffects, type StatusEffects } from "./match/performance";
 export { sumBattingLines, sumPitchingLines } from "./model/lines";
 export * from "./model/values";

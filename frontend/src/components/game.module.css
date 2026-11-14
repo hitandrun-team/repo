@@ -930,6 +930,12 @@
   color: var(--text-muted);
 }
 
+.statCards li > span {
+  font-size: 12px;
+  text-align: center;
+  word-break: keep-all;
+}
+
 .statCards strong {
   font-size: 17px;
   font-variant-numeric: tabular-nums;

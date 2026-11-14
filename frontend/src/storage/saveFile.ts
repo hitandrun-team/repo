@@ -6,7 +6,7 @@ import { z } from "zod";
 import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
 import { findEvent } from "@/content/events";
 import { TOURNAMENTS, TOURNAMENT_ROUNDS, findSchoolAward, findTournament } from "@/content/highSchool";
-import { LEAGUE_TEAMS, PRO_TEAMS, findTeam, leagueOf } from "@/content/teams";
+import { KBO_FUTURES_TEAMS, LEAGUE_TEAMS, PRO_TEAMS, findTeam, leagueOf } from "@/content/teams";
 import { ATTRIBUTE, DRAFT, TRANSFER } from "@/content/tuning";
 import {
   BATTER_ARCHETYPES,
@@ -90,6 +90,9 @@ const battingLine: z.ZodType<BattingLine> = z
 
 const pitchingLine: z.ZodType<PitchingLine> = z
   .object({
+    qs: count.nullable(),
+    cg: count.nullable(),
+    bf: count.nullable(),
     games: count,
     gs: count,
     wins: count,
@@ -151,8 +154,9 @@ const standingsTable = z.array(standing).superRefine((rows, context) => {
   const leagues = new Set(rows.map((row) => leagueOf(row.teamCode)));
   const [league] = leagues;
   const unique = new Set(rows.map((row) => row.teamCode)).size === rows.length;
-  const sized = league !== undefined && (rows.length === LEAGUE_TEAMS[league].length || rows.length === 10);
-  if (leagues.size !== 1 || !unique || !sized) context.addIssue({ code: "custom", message: "순위표가 리그의 구단과 맞지 않습니다." });
+  const sized = league !== undefined && (rows.length === LEAGUE_TEAMS[league].length || rows.length === 10 || (league === "KBO" && rows.length === KBO_FUTURES_TEAMS.length));
+  const futuresMembers = league !== "KBO" || rows.length !== 12 || rows.every((row) => KBO_FUTURES_TEAMS.some((team) => team.code === row.teamCode));
+  if (leagues.size !== 1 || !unique || !sized || !futuresMembers) context.addIssue({ code: "custom", message: "순위표가 리그의 구단과 맞지 않습니다." });
 });
 
 const eventRecord = z.object({ code, gameNumber: count, option: count, success: z.boolean() });
@@ -198,7 +202,7 @@ const seasonProgress = z.object({
   tradeRequested: z.boolean().optional(),
   ...seasonCommon,
   rotationSlot: count,
-  // 리그마다 구단 수가 다르다 (대만 6, 한국 10, 일본 12, 미국 14)
+  // 리그마다 구단 수가 다르다 (대만 6, 한국 1군 10·퓨처스 12, 일본 12, 미국 14)
   standings: standingsTable,
   events: z.array(eventRecord).max(50),
 });

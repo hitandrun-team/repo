@@ -1,7 +1,7 @@
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
-import { CONFERENCE_LABELS, USA_TEAMS, conferenceOf, type Conference } from "@/content/teams";
-import { gamesBehind, postseasonCut, rankGroup, sortStandings, winPct, type GameState, type Standing } from "@/engine";
+import { CONFERENCE_LABELS, FUTURES_GROUPS, FUTURES_GROUP_LABELS, KBO_FUTURES_TEAMS, USA_TEAMS, conferenceOf, leagueOf, type Conference } from "@/content/teams";
+import { gamesBehind, isFuturesStandings, postseasonCut, rankGroup, sortStandings, winPct, type GameState, type Standing } from "@/engine";
 import { formatRate } from "@/lib/stats";
 import modal from "./modal.module.css";
 
@@ -54,6 +54,17 @@ function Table({ rows: group, game, title }: TableProps) {
 // 지금 시즌의 리그 순위표. 결산 팝업과 시즌 탭이 함께 쓴다. 미국 리그는 두 리그를 따로 보여 준다
 export function StandingsTable({ game }: { game: GameState }) {
   const { standings } = game.season;
+  if (isFuturesStandings(standings)) return <>
+    {(["north", "south"] as const).map((group) => <Table key={group} rows={standings.filter((row) => FUTURES_GROUPS[group].includes(row.teamCode))} game={game} title={FUTURES_GROUP_LABELS[group]} />)}
+    <p className={modal.note}>북부·남부 각 6팀 편성이에요. 상무는 퓨처스 전용 구단이며 입대·복무는 준비 중이에요.</p>
+  </>;
+  if (game.level === "futures" && leagueOf(game.teamCode) === "KBO" && standings.length === 10) return <>
+    <Table rows={standings} game={game} title="이전 편성 · 진행 중 시즌 기록 유지" />
+    <details className={modal.note}><summary>다음 시즌 퓨처스 편성 보기</summary>
+      {(["north", "south"] as const).map((group) => <div key={group}><p>{FUTURES_GROUP_LABELS[group]}</p><ul>{KBO_FUTURES_TEAMS.filter((team) => FUTURES_GROUPS[group].includes(team.code)).map((team) => <li key={team.code}><TeamName code={team.code} level="futures" /></li>)}</ul></div>)}
+      <p>이미 진행한 시즌의 승패를 보존하고 다음 시즌부터 12팀 편성으로 시작해요.</p>
+    </details>
+  </>;
   if (!conferenceOf(game.teamCode)) return <Table rows={standings} game={game} />;
 
   const conferences: Conference[] = ["AL", "NL"];

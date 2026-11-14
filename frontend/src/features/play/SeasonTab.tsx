@@ -1,5 +1,6 @@
 import { DraftLine, TournamentResults } from "@/components/SchoolRecords";
 import { StatCards } from "@/components/StatCards";
+import { StatNotes } from "@/components/StatNotes";
 import { AllStarRecord } from "@/components/AllStarRecord";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
@@ -85,6 +86,7 @@ export function SeasonTab({ game }: { game: GameState }) {
         )}
         {isBatter && <p className={styles.hint}>수비 능력이 높을수록 실책이 줄고 호수비가 늘어요. 수비 기회는 포지션과 출전 수에 따라 달라져요.</p>}
         <AllStarRecord record={game.season.allStar} />
+        <StatNotes batter={isBatter} />
         {inPostseason && (
           <>
             <h3 className={styles.sectionTitle}>포스트시즌</h3>

@@ -129,7 +129,7 @@ export type NextMilestone = { label: string; step: number; current: number; rema
 export function nextMilestones(game: GameState): NextMilestone[] {
   const seasons: SplitLines[] = [...game.history, ...(playingSeason(game) ? [game.season] : [])];
   const batter = game.player.playerType === "batter";
-  const totals: Record<string, number> = batter ? sumBattingLines(seasons.map(regularBatting)) : sumPitchingLines(seasons.map(regularPitching));
+  const totals: Record<string, number | null | undefined> = batter ? sumBattingLines(seasons.map(regularBatting)) : sumPitchingLines(seasons.map(regularPitching));
   const keys = batter ? ["hr", "hits", "rbi"] : game.player.position === "SP" ? ["wins", "so"] : ["saves", "so"];
   const marks = (batter ? BATTER_MARKS : PITCHER_MARKS) as { key: string; label: string; steps: number[] }[];
   return marks
@@ -337,8 +337,8 @@ export function seasonLog(game: GameState): LogEntry[] {
 function reachedThisSeason(game: GameState): string[] {
   if (!playingSeason(game)) return [];
   const batter = game.player.playerType === "batter";
-  const before: Record<string, number> = batter ? sumBattingLines(game.history.map(regularBatting)) : sumPitchingLines(game.history.map(regularPitching));
-  const now: Record<string, number> = batter ? regularBatting(game.season) : regularPitching(game.season);
+  const before: Record<string, number | null | undefined> = batter ? sumBattingLines(game.history.map(regularBatting)) : sumPitchingLines(game.history.map(regularPitching));
+  const now: Record<string, number | null | undefined> = batter ? regularBatting(game.season) : regularPitching(game.season);
   const texts: string[] = [];
   const firsts = batter ? [["hits", "프로 첫 안타"], ["hr", "프로 첫 홈런"]] : [["wins", "프로 첫 승"], ["saves", "프로 첫 세이브"]];
   for (const [key, text] of firsts) if ((before[key] ?? 0) === 0 && (now[key] ?? 0) > 0) texts.push(text);
@@ -359,7 +359,7 @@ export type KeyMoment = { gameNumber: number; text: string };
 export function keyMoments(log: GameLogEntry[], before: GameState): KeyMoment[] {
   const batter = before.player.playerType === "batter";
   const pastSeasons = before.seasonNo > before.history.length ? [...before.history, before.season] : before.history;
-  const totals: Record<string, number> = batter ? sumBattingLines(pastSeasons.map(regularBatting)) : sumPitchingLines(pastSeasons.map(regularPitching));
+  const totals: Record<string, number | null | undefined> = batter ? sumBattingLines(pastSeasons.map(regularBatting)) : sumPitchingLines(pastSeasons.map(regularPitching));
   const marks = (batter ? BATTER_MARKS : PITCHER_MARKS) as { key: string; label: string; steps: number[] }[];
   const firsts: [string, string][] = batter ? [["hits", "프로 첫 안타"], ["hr", "프로 첫 홈런"]] : [["wins", "프로 첫 승"], ["saves", "프로 첫 세이브"]];
   const moments: KeyMoment[] = [];
@@ -367,7 +367,7 @@ export function keyMoments(log: GameLogEntry[], before: GameState): KeyMoment[] 
   for (const entry of log) {
     if (wasOut && !entry.missed) moments.push({ gameNumber: entry.gameNumber, text: "부상 복귀" });
     wasOut = entry.missed;
-    const line: Record<string, number> | undefined = entry.split === "postseason" ? undefined : batter ? entry.batting : entry.pitching;
+    const line: Record<string, number | null | undefined> | undefined = entry.split === "postseason" ? undefined : batter ? entry.batting : entry.pitching;
     if (line) {
       for (const [key, text] of firsts) if ((totals[key] ?? 0) === 0 && (line[key] ?? 0) > 0) moments.push({ gameNumber: entry.gameNumber, text });
       for (const mark of marks) {

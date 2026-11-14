@@ -178,5 +178,5 @@ export function startProCareer(draft: GameState, rng: Rng): void {
   draft.trainingsLeft = TRAINING.perHub;
   draft.specialTrainingsLeft = 0;
   draft.pendingDecision = null;
-  draft.season = newSeasonProgress(rng, "KBO");
+  draft.season = newSeasonProgress(rng, "KBO", draft.level);
 }

@@ -3,6 +3,8 @@ import { AGING, ATTRIBUTE, GROWTH, TRAINING } from "@/content/tuning";
 import { createGame, getAttribute, step, type GameState } from "@/engine";
 import { ageMultiplier, developmentLimit, limitMultiplier, potentialMultiplier } from "@/engine/progression/growth";
 import { trainingOutlook } from "@/engine/progression/growth";
+import { applyAging } from "@/engine/progression/aging";
+import { createRng } from "@/engine/rng/rng";
 import { BATTER, advance, fixedFirstTeamPlayer, playCareer, nextAction } from "./helpers";
 
 type Career = { potential: string; peak: number; peakAge: number; at40: number };
@@ -97,7 +99,9 @@ describe("내구성", () => {
     const start = createGame("durable", BATTER);
     expect(getAttribute(start.player, "durability")).toBeGreaterThanOrEqual(ATTRIBUTE.initialDurability - ATTRIBUTE.durabilityNoise);
 
-    const old = playCareer(start);
+    // 마사지 같은 시즌 이벤트가 내구성을 올리는 효과와 자연 노쇠를 분리한다.
+    const old = structuredClone(start), rng = createRng(123);
+    for (let age = start.age + 1; age <= 40; age++) { old.age = age; applyAging(old, rng); }
     expect(getAttribute(old.player, "durability")).toBeLessThanOrEqual(getAttribute(start.player, "durability") - 15);
   });
 

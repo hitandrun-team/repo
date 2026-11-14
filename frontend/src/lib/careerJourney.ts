@@ -84,7 +84,7 @@ function careerMarks(game: GameState): Map<number, string[]> {
   const batter = game.player.playerType === "batter";
   const totals: Record<string, number> = {};
   for (const season of game.history) {
-    const line: Record<string, number> = batter ? regularBatting(season) : regularPitching(season);
+    const line: Record<string, number | null | undefined> = batter ? regularBatting(season) : regularPitching(season);
     for (const mark of batter ? BATTER_MARKS : PITCHER_MARKS) {
       const before = totals[mark.key] ?? 0;
       const after = before + (line[mark.key] ?? 0);

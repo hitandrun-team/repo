@@ -41,7 +41,7 @@ export function createGame(seed: string, input: CreationInput): GameState {
   const teamCode = pick(rng, PRO_TEAMS).code;
   const ovr = calculateOvr(player);
   const level = levelFor(ovr, "KBO");
-  const season = newSeasonProgress(rng, "KBO");
+  const season = newSeasonProgress(rng, "KBO", level);
 
   return {
     formatVersion: 1,

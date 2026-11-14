@@ -101,6 +101,8 @@ const GLYPHS = {
 // bg 바탕, rim 안쪽 테두리, mark 그림의 밝은 색, shade 어두운 색, accent 포인트 색.
 // 구단은 그 팀을 떠올릴 수 있는 색을 쓴다. 학교는 이름 첫 글자를 넣었고 실제 교표가 아니다
 const EMBLEMS = {
+  sangmu_phoenix: { glyph: "eagle", bg: "#303b30", rim: "#dbb45b", mark: "#f5cf76", shade: "#846332" },
+  ulsan_whales: { glyph: "whale", bg: "#133552", rim: "#b2d9e7", mark: "#e7f1ed", accent: "#67b7cb" },
   seoul_twins: { glyph: "twins", bg: "#a6093d", rim: "#f0e9e0", mark: "#ffffff" },
   jamsil_bears: { glyph: "bear", bg: "#131a3a", rim: "#e8e8ee", mark: "#f5f5f5", shade: "#d92030" },
   gocheok_heroes: { glyph: "hero", bg: "#820024", rim: "#f0c8a0", mark: "#ffe0c0" },

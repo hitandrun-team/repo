@@ -3,6 +3,8 @@
 import { Fragment, useState } from "react";
 import { TeamName } from "@/components/TeamName";
 import { AllStarRecord } from "@/components/AllStarRecord";
+import { StatCards } from "@/components/StatCards";
+import { StatNotes } from "@/components/StatNotes";
 import { LEVEL_LABELS, SPLIT_LABELS } from "@/content/labels";
 import {
   SPLITS,
@@ -257,6 +259,10 @@ export function SeasonTable({ game }: { game: GameState }) {
                   </tr>
                   {isOpen && <SplitRows row={row} isBatter={isBatter} position={position} />}
                   {isOpen && isBatter && <DefenseRow line={b} columns={16} />}
+                  {isOpen && <tr><td colSpan={isBatter ? 17 : 19}>
+                    <StatCards batting={isBatter ? b : undefined} pitching={isBatter ? undefined : p} position={position} only={isBatter ? ["볼넷", "삼진", "BB%", "K%", "ISO", "BABIP", "wRC+", "dWAR"] : ["퀄리티 스타트", "완투", "볼넷", "피안타", "상대한 타자", "K%", "BB%"]} />
+                    <StatNotes batter={isBatter} />
+                  </td></tr>}
                   {isOpen && row.allStar && <tr><td colSpan={isBatter ? 17 : 19}><AllStarRecord record={row.allStar} /></td></tr>}
                 </Fragment>
               );

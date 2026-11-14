@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createCareer, createGame, step, type Action, type GameLogEntry, type GameState } from "@/engine";
+import { emptyPitchingLine, sumPitchingLines } from "@/engine/model/lines";
 import { INITIAL_STORE, gameReducer } from "@/store/gameReducer";
 import { browserSaveStorage, SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
 import { USA_TEAMS } from "@/content/teams";
@@ -302,6 +303,8 @@ describe("옛 세이브 (형식 v8)", () => {
     raw.state.teamCode = "georgia_braves";
     raw.state.contracts[0].teamCode = "georgia_braves";
     raw.state.history[0].teamCode = "georgia_braves";
+    // 당시 해외 순위표는 10팀이었다. 현재 12팀 퓨처스 편성과 별도로 옛 형식을 만든다.
+    raw.state.season.standings = raw.state.season.standings.slice(0, 10);
     for (const [index, row] of raw.state.season.standings.entries()) row.teamCode = USA_CODES[index];
 
     const result = parseSave(JSON.stringify(raw));
@@ -544,5 +547,25 @@ describe("화면에서 불러오기", () => {
     const state = gameReducer(INITIAL_STORE, { type: "ready", message: null });
     expect(state.ready).toBe(true);
     expect(state.game).toBeNull();
+  });
+});
+
+describe("v17 투구 집계 이전", () => {
+  it("예전 투수 기록은 새 집계를 0으로 만들지 않고 null로 보존한다", () => {
+    const game=createGame("old-pitching",STARTER);
+    const old={...emptyPitchingLine(),games:2,gs:2,outs:36,so:12};
+    delete old.qs;delete old.cg;delete old.bf;
+    game.season.pitching={first_half:old};
+    game.season.allStar={ovr:80,popularity:70,score:77,selection:"starter",status:"played",pitching:old};
+    const parsed=parseSave(JSON.stringify({...createSave(STARTER,[],game),saveVersion:16}));
+    expect(parsed.ok).toBe(true);
+    if(!parsed.ok)return;
+    const line=parsed.save.state.season.pitching!.first_half!;
+    expect(line).toMatchObject({qs:null,cg:null,bf:null,outs:36,so:12});
+    const sum=sumPitchingLines([line,{...emptyPitchingLine(),qs:1,cg:1,bf:30}]);
+    expect(sum.qs).toBeNull();expect(sum.cg).toBeNull();expect(sum.bf).toBeNull();
+    expect(sum.outs).toBe(36);
+    expect(parsed.save.state.season.allStar?.pitching).toMatchObject({qs:null,cg:null,bf:null,outs:36});
+    expect(parseSave(JSON.stringify(parsed.save))).toEqual(parsed);
   });
 });

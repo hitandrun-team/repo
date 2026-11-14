@@ -526,6 +526,8 @@ export const EVENT_RULES = {
 // 타격은 wOBA 가중치로 센다. 리그 평균 타자는 SIM.rates대로 치므로 평균 wOBA도 거기서 나온다.
 // 포지션 보정은 144경기 기준이고 수비가 어려운 자리일수록 크다. 투수는 실점률을 리그 평균(측정값)과 비교한다
 export const WAR = {
+  // 가상 리그의 중립 구장 기준. 실제 구장·리그 득점 자료가 아닌 게임 wRC+ 모형에만 쓴다.
+  leagueRunsPerPa: 0.12,
   runsPerWin: 10,
   wobaWeights: { bb: 0.69, single: 0.89, double: 1.27, triple: 1.62, hr: 2.1 },
   wobaScale: 1.15,

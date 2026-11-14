@@ -30,6 +30,11 @@
   letter-spacing: -0.02em;
 }
 
+.fanReactions h3 { font-size: 14px; font-weight: 500; }
+.fanReactions ul { display: grid; gap: 8px; padding: 0; list-style: none; }
+.fanReactions li { padding: 8px 12px; border-radius: 8px; background: var(--surface-muted); font-size: 13px; word-break: keep-all; }
+.fanReactions li span { color: var(--text-muted); font-size: 12px; }
+
 .track {
   height: 10px;
   background: var(--surface-muted);

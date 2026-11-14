@@ -104,6 +104,10 @@ export type BattingLine = {
 // ERD season_pitching_stats와 같은 칸 + er(자책점).
 // ERA 계산에 er이 필요한데 ERD에는 아직 없다 (FE.md 💬E1). 실책을 다루지 않으므로 지금은 실점과 같다.
 export type PitchingLine = {
+  // v17부터 집계. 예전 기록은 알 수 없으므로 null이며 통산 합계에도 추정해서 더하지 않는다.
+  qs?: number | null;
+  cg?: number | null;
+  bf?: number | null;
   games: number;
   gs: number;
   wins: number;

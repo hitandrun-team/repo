@@ -25,7 +25,7 @@ const SPLIT_START = {
   second_half: GAMES_PER_HALF,
 };
 
-export function newSeasonProgress(rng: Rng, league: LeagueCode): SeasonProgress {
+export function newSeasonProgress(rng: Rng, league: LeagueCode, level: Level = "first_team"): SeasonProgress {
   return {
     team: { wins: 0, losses: 0 },
     postseason: false,
@@ -34,7 +34,7 @@ export function newSeasonProgress(rng: Rng, league: LeagueCode): SeasonProgress 
     rotationSlot: intBetween(rng, 0, SIM.rotationSize - 1),
     injuries: [],
     gamesMissed: 0,
-    standings: newStandings(rng, league),
+    standings: newStandings(rng, league, level),
     events: [],
     items: [],
   };
@@ -222,5 +222,5 @@ export function startNextSeason(draft: GameState, rng: Rng): void {
   draft.trainingsLeft = TRAINING.perHub;
   draft.specialTrainingsLeft = 0;
   draft.pendingDecision = null;
-  draft.season = newSeasonProgress(rng, league);
+  draft.season = newSeasonProgress(rng, league, draft.level);
 }

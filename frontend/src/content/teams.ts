@@ -42,6 +42,28 @@ export const PRO_TEAMS: TeamContent[] = [
   { code: "jamsil_bears", name: "잠실 베어스", league: "KBO", rating: 0.01 },
 ];
 
+export type FuturesGroup = "north" | "south";
+export const FUTURES_GROUP_LABELS: Record<FuturesGroup, string> = { north: "북부리그", south: "남부리그" };
+// 제공된 편성표 기준. 모구단 코드는 유지하고 상무·울산은 퓨처스 전용으로 분리한다.
+export const FUTURES_ONLY_TEAMS: TeamContent[] = [
+  { code: "sangmu_phoenix", name: "상무 피닉스 야구단", league: "KBO", rating: 0 },
+  { code: "ulsan_whales", name: "울산 웨일즈", league: "KBO", rating: 0 },
+];
+export const FUTURES_GROUPS: Record<FuturesGroup, string[]> = {
+  north: ["daejeon_eagles", "jamsil_bears", "seoul_twins", "incheon_landers", "gocheok_heroes", "sangmu_phoenix"],
+  south: ["daegu_lions", "busan_giants", "suwon_wiz", "gwangju_tigers", "changwon_dinos", "ulsan_whales"],
+};
+export const KBO_FUTURES_TEAMS = [...PRO_TEAMS, ...FUTURES_ONLY_TEAMS];
+export function futuresGroupOf(code: string): FuturesGroup | undefined {
+  return (["north", "south"] as const).find((group) => FUTURES_GROUPS[group].includes(code));
+}
+export function futuresTeamName(code: string): string {
+  if (code === "gocheok_heroes") return "고양 히어로즈 퓨처스";
+  if (code === "changwon_dinos") return "창원 다이노스 C팀";
+  const only = FUTURES_ONLY_TEAMS.find((team) => team.code === code);
+  return only?.name ?? `${findTeam(code)?.name ?? code} 퓨처스`;
+}
+
 // 해외 구단도 같은 방식이다
 export const JAPAN_TEAMS: TeamContent[] = [
   { code: "tokyo_giants", name: "도쿄 자이언츠", league: "NPB", rating: 0.04 },
@@ -114,7 +136,7 @@ export const SCHOOLS: TeamContent[] = [
 ];
 
 export function findTeam(code: string): TeamContent | undefined {
-  return [...ALL_PRO_TEAMS, ...SCHOOLS].find((team) => team.code === code);
+  return [...ALL_PRO_TEAMS, ...FUTURES_ONLY_TEAMS, ...SCHOOLS].find((team) => team.code === code);
 }
 
 export function ratingOf(teamCode: string): number {

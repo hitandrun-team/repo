@@ -5,7 +5,7 @@ import { PRO_TEAMS } from "@/content/teams";
 import { POTENTIAL_SHOP } from "@/content/tuning";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -296,7 +296,19 @@ export function migrateSave(raw: unknown): MigrateResult {
     const state = saved.state;
     const deal = Array.isArray(state?.contracts) ? state.contracts.at(-1) : undefined;
     const invalidOffers = state?.pendingDecision === "transfer" && typeof deal?.endSeason === "number" && typeof state.seasonNo === "number" && deal.endSeason > state.seasonNo;
-    return { ok: true, value: { ...(v15 as object), saveVersion: 16, ...(invalidOffers ? { state: { ...state, pendingDecision: null, transferOffers: [] } } : {}) } };
+    const v16 = { ...(v15 as object), saveVersion: 16, ...(invalidOffers ? { state: { ...state, pendingDecision: null, transferOffers: [] } } : {}) };
+    return { ok: true, value: withPitchingMetrics(v16) };
   }
-  return { ok: true, value: v15 };
+  return { ok: true, value: version === 16 ? withPitchingMetrics(v15) : v15 };
+}
+
+function withPitchingMetrics(raw: unknown): unknown {
+  function visit(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(visit);
+    if (!value || typeof value !== "object") return value;
+    const fields = Object.fromEntries(Object.entries(value).map(([key, item]) => [key, visit(item)]));
+    if ("outs" in value && "hitsAllowed" in value) return { qs: null, cg: null, bf: null, ...fields };
+    return fields;
+  }
+  return { ...(visit(raw) as object), saveVersion: 17 };
 }
