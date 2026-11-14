@@ -328,6 +328,7 @@ const gameState: z.ZodType<GameState> = z.object({
         salary: amount,
         rank: count.optional(),
         callUp: z.boolean().optional(),
+        star: z.boolean().optional(),
       }),
     )
     .max(TRANSFER.maxOffers),

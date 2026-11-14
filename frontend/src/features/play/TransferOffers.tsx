@@ -4,7 +4,7 @@ import { useEffect, useRef, type SyntheticEvent } from "react";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
 import { CONFERENCE_LABELS, LEAGUE_LABELS, conferenceOf, leagueOf } from "@/content/teams";
-import { teamOvr, type Action, type GameState } from "@/engine";
+import { currentContract, offerReason, teamOvr, type Action, type GameState, type TransferOffer } from "@/engine";
 import { formatSalary } from "@/lib/stats";
 import modal from "./modal.module.css";
 
@@ -12,6 +12,19 @@ import modal from "./modal.module.css";
 function rankLabel(teamCode: string, rank: number): string {
   const conference = conferenceOf(teamCode);
   return conference ? `${CONFERENCE_LABELS[conference]} ${rank}위` : `${rank}위`;
+}
+
+// 일반 영입 / 핵심 선수 특별 영입 / 첫 시즌 1군 보장. 특별 영입은 대우가 크다는 뜻이지 출전을 보장하지는 않는다
+function kindLabel(offer: TransferOffer): string {
+  if (offer.callUp) return "첫 시즌 1군";
+  return offer.star ? "핵심 선수 특별 영입" : "일반 영입";
+}
+
+// 지금 연봉 대비 증감 (100만 원 단위)
+function salaryChange(offer: TransferOffer, current: number): string {
+  const diff = offer.salary - current;
+  if (diff === 0) return "지금 연봉과 같음";
+  return `지금보다 ${diff > 0 ? "+" : "−"}${formatSalary(Math.abs(diff))}`;
 }
 
 type Props = {
@@ -24,6 +37,7 @@ type Props = {
 export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const offers = game.transferOffers;
+  const current = currentContract(game).salary;
   const league = leagueOf(game.teamCode);
   const returning = league !== "KBO" && offers.every((offer) => leagueOf(offer.teamCode) === "KBO");
   const higherLeague = !returning && offers.some((offer) => leagueOf(offer.teamCode) !== league);
@@ -64,7 +78,7 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
             : "다른 구단이 입단을 제안했어요. 고르지 않으면 지금 구단에 남아요."}
       </p>
       <p className={modal.note}>
-        내 OVR <strong>{game.ovr}</strong> · 구단마다 팀 평균 OVR을 함께 보여 줘요
+        내 OVR <strong>{game.ovr}</strong> · 지금 연봉 {formatSalary(current)} · 구단마다 팀 평균 OVR을 함께 보여 줘요
       </p>
       <ul className={modal.offers}>
         {offers.map((offer, index) => (
@@ -72,15 +86,16 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
             <div>
               <span className={modal.offerName}>
                 <TeamName code={offer.teamCode} />
-                {offer.callUp && <span className={modal.callUp}>첫 시즌 1군</span>}
+                <span className={offer.star || offer.callUp ? modal.callUp : modal.offerKind}>{kindLabel(offer)}</span>
               </span>
               <small>
-                {LEAGUE_LABELS[leagueOf(offer.teamCode)]} · {offer.years}년 · 연봉 {formatSalary(offer.salary)}
+                {LEAGUE_LABELS[leagueOf(offer.teamCode)]} · {offer.years}년 · 연봉 {formatSalary(offer.salary)} ({salaryChange(offer, current)})
               </small>
               <small>
                 팀 평균 OVR {teamOvr(offer.teamCode)}
                 {offer.rank && <> · 지난 시즌 {rankLabel(offer.teamCode, offer.rank)}</>}
               </small>
+              <small className={modal.offerReason}>{offerReason(game, offer)}</small>
             </div>
             <button type="button" onClick={() => onAct({ type: "transfer_decision", offer: index })}>
               입단

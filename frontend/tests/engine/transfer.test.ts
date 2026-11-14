@@ -6,7 +6,8 @@ import { FIRST_TEAM_OVR, LEAGUE_OVR, LEAGUE_RULES, TRANSFER, leagueOvr } from "@
 import { createGame, nextTeam, step, suggestAction, teamOvr, type Contract, type GameState, type TransferOffer } from "@/engine";
 import { createRng } from "@/engine/rng/rng";
 import { levelFor, salaryFor } from "@/engine/season/seasonSimulator";
-import { decideTransfer, nearTitles, offerTransfers, standoutSeason } from "@/engine/season/transfer";
+import { currentContract } from "@/engine/season/seasonSimulator";
+import { decideTransfer, diversify, nearTitles, offerReason, offerTransfers, standoutSeason } from "@/engine/season/transfer";
 import { emptyBattingLine } from "@/engine/model/lines";
 import { BATTER, playToWrapUp } from "./helpers";
 
@@ -131,7 +132,7 @@ describe("이적 제안", () => {
   it("국내에서 뛴 시즌이 모자라면 상을 받은 시즌에만 제안이 온다", () => {
     const young = withRank(star({ seasonNo: 3 }), 2);
     expect(offeredLeagues(withAwards(young, []))).toEqual(new Set());
-    expect(offeredLeagues(withAwards(young, ["mvp_batter"]))).toEqual(new Set(["KBO", "NPB", "MLB"]));
+    expect(offeredLeagues(withAwards(young, ["mvp_batter"]))).toEqual(new Set(["CPBL", "KBO", "NPB", "MLB"]));
   });
 
   it("가을야구에 못 나간 팀의 선수는 더 일찍, 더 자주 제안을 받는다", () => {
@@ -147,8 +148,9 @@ describe("이적 제안", () => {
     for (const [ovr, expected] of [[80, ["KBO", "NPB"]], [70, ["KBO"]]] as const) {
       const state = abroad(USA_TEAMS[0].code, { ovr }, ending);
       expect(offerRate(state)).toBe(1);
-      const fallback = [...offeredLeagues(state)].filter((league) => league !== "MLB").sort();
-      expect(fallback).toEqual([...expected].sort());
+      // 계약이 끝나면 OVR이 맞는 한국·일본 구단은 꼭 후보가 된다 (아래 리그 영입과 따로)
+      const leagues = offeredLeagues(state);
+      for (const league of expected) expect(leagues.has(league)).toBe(true);
     }
     // 일본에서 끝나면 한국 구단이 온다
     expect(offerRate(abroad(JAPAN_TEAMS[0].code, { ovr: 70 }, ending))).toBe(1);
@@ -188,9 +190,10 @@ describe("이적 제안", () => {
     expect(taiwan.every((offer) => offer.callUp)).toBe(true);
   });
 
-  it("상을 받아도 OVR이 모자라면 해외 제안은 오지 않는다", () => {
+  it("상을 받아도 OVR이 모자라면 윗 리그 제안은 오지 않는다", () => {
     const young = star({ seasonNo: 3, ovr: LEAGUE_RULES.NPB.offerOvr - TRANSFER.awardOvrBonus - 1 });
-    expect(offeredLeagues(withAwards(young, ["mvp_batter"]))).toEqual(new Set(["KBO"]));
+    const leagues = offeredLeagues(withAwards(young, ["mvp_batter"]));
+    expect(leagues.has("NPB") || leagues.has("MLB")).toBe(false);
   });
 
   it("퓨처스 선수에게는 국내 구단만 제안한다", () => {
@@ -199,15 +202,16 @@ describe("이적 제안", () => {
   });
 
   it("OVR이 모자라거나 나이가 많으면 같은 리그 제안만 온다", () => {
-    expect(offeredLeagues(star({ ovr: LEAGUE_RULES.NPB.offerOvr - 1 }))).toEqual(new Set(["KBO"]));
-    expect(offeredLeagues(star({ age: TRANSFER.maxAge + 1 }))).toEqual(new Set(["KBO"]));
+    // 윗 리그 기준에 못 미쳐도 같은 리그와 아래 리그(대만) 제안은 온다
+    expect(offeredLeagues(star({ ovr: LEAGUE_RULES.NPB.offerOvr - 1 }))).toEqual(new Set(["KBO", "CPBL"]));
+    expect(offeredLeagues(star({ age: TRANSFER.maxAge + 1 }))).toEqual(new Set(["KBO", "CPBL"]));
   });
 
   it("미국 기준을 넘으면 일본을 거치지 않아도 제안에 미국 구단이 꼭 들어간다", () => {
     for (let seed = 1; seed < 200; seed++) {
       const draft = structuredClone(star());
       offerTransfers(draft, createRng(seed));
-      const overseas = draft.transferOffers.filter((offer) => leagueOf(offer.teamCode) !== "KBO");
+      const overseas = draft.transferOffers.filter((offer) => ["NPB", "MLB"].includes(leagueOf(offer.teamCode)));
       if (overseas.length > 0) expect(overseas.some(inLeague("MLB"))).toBe(true);
     }
   });
@@ -245,13 +249,13 @@ describe("이적 제안", () => {
       }
       return offered / 300;
     };
-    expect(rate(["mvp_batter", "batting_title", "best_nine_batter"])).toBeGreaterThan(rate([]) + 0.3);
+    expect(rate(["mvp_batter", "batting_title", "best_nine_batter"])).toBeGreaterThan(rate([]) + 0.15);
     expect(rate(["mvp_batter", "batting_title", "best_nine_batter"])).toBeGreaterThan(0.85);
   });
 
   it("OVR에 맞는 리그에서만 제안이 오고 연봉이 높은 순서로 정렬된다", () => {
-    expect(offeredLeagues(star({ ovr: LEAGUE_RULES.NPB.offerOvr }))).toEqual(new Set(["KBO", "NPB"]));
-    expect(offeredLeagues(star())).toEqual(new Set(["KBO", "NPB", "MLB"]));
+    expect(offeredLeagues(star({ ovr: LEAGUE_RULES.NPB.offerOvr }))).toEqual(new Set(["CPBL", "KBO", "NPB"]));
+    expect(offeredLeagues(star())).toEqual(new Set(["CPBL", "KBO", "NPB", "MLB"]));
     const offers = withOffers(star()).transferOffers;
     expect(offers.length).toBeLessThanOrEqual(TRANSFER.maxOffers);
     expect(new Set(offers.map((offer) => offer.teamCode)).size).toBe(offers.length);
@@ -335,12 +339,12 @@ describe("이적", () => {
     expect(next.contracts[next.contracts.length - 1].salary).toBe(offer.salary);
   });
 
-  it("일본에서 잘하면 미국과 같은 일본 구단의 제안이 온다", () => {
-    expect(offeredLeagues(abroad(JAPAN_TEAMS[0].code))).toEqual(new Set(["NPB", "MLB"]));
+  it("일본에서 잘하면 네 리그 모두 제안할 수 있다 (윗 리그 도전·같은 리그·아래 리그 영입)", () => {
+    expect(offeredLeagues(abroad(JAPAN_TEAMS[0].code))).toEqual(new Set(["CPBL", "KBO", "NPB", "MLB"]));
   });
 
-  it("미국에서 계약 중이면 같은 리그 제안만 온다", () => {
-    expect(offeredLeagues(abroad(USA_TEAMS[0].code))).toEqual(new Set(["MLB"]));
+  it("미국에서 계약 중이면 윗 리그가 없어서 같은 리그와 아래 리그 제안이 온다", () => {
+    expect(offeredLeagues(abroad(USA_TEAMS[0].code))).toEqual(new Set(["CPBL", "KBO", "NPB", "MLB"]));
   });
 
   it("해외 구단끼리 옮기면 FA 계약이고 윗 리그로 가면 해외 진출이다", () => {
@@ -355,13 +359,18 @@ describe("이적", () => {
 
   it("해외에서 퓨처스로 내려가거나 나이가 들면 국내 복귀 제안이 오고 FA 계약이 된다", () => {
     for (const change of [{ level: "futures" }, { age: TRANSFER.returnAge }] as Partial<GameState>[]) {
-      const draft = withOffers(abroad(USA_TEAMS[0].code, change));
+      const draft = withOffers(abroad(USA_TEAMS[0].code, change), inLeague("KBO"));
       expect(draft.pendingDecision).toBe("transfer");
-      expect(draft.transferOffers).toHaveLength(TRANSFER.returnOffers);
-      expect(draft.transferOffers.every((offer) => leagueOf(offer.teamCode) === "KBO")).toBe(true);
-      const signed = step(draft, { type: "transfer_decision", offer: 0 });
+      const signed = step(draft, { type: "transfer_decision", offer: draft.transferOffers.findIndex(inLeague("KBO")) });
       expect(signed.contracts[signed.contracts.length - 1].type).toBe("fa");
     }
+  });
+
+  it("복귀 대상이라도 1군에서 뛰면 다른 리그 제안도 함께 받을 수 있다", () => {
+    const veteran = abroad(USA_TEAMS[0].code, { age: TRANSFER.returnAge });
+    const leagues = offeredLeagues(veteran);
+    expect(leagues.has("KBO")).toBe(true);
+    expect(leagues.has("MLB") || leagues.has("NPB") || leagues.has("CPBL")).toBe(true);
   });
 
   it("은퇴 권고가 있으면 제안을 함께 띄우지 않는다", () => {
@@ -466,5 +475,69 @@ describe("상이 없어도 기록이 좋으면 오는 제안 (💬G30)", () => {
     const close = season(veteran, { pa: 600, ab: 540, hits: 189, doubles: 20, hr: 6, bb: 50 });
     expect(nearTitles(close)).toBeGreaterThan(0);
     expect(nearTitles(season(veteran, plain))).toBe(0);
+  });
+});
+
+describe("여러 리그가 경쟁하는 이적 시장 (💬G35)", () => {
+  const japanStar = () => abroad(JAPAN_TEAMS[0].code, { ovr: 88 });
+  const isStar = (offer: TransferOffer) => Boolean(offer.star);
+
+  it("아래 리그의 핵심 선수 특별 영입은 지금 연봉보다 높을 수 있고, 일반 영입과 구분된다", () => {
+    const state = japanStar();
+    const current = currentContract(state).salary;
+    const offered = withOffers(state, (offer) => isStar(offer) && offer.salary > current);
+    const star = offered.transferOffers.find((offer) => isStar(offer) && offer.salary > current)!;
+    expect(["KBO", "CPBL"]).toContain(leagueOf(star.teamCode));
+    expect(offerReason(offered, star)).not.toBe("");
+    // 같은 아래 리그라도 일반 영입은 그 리그 시장가 수준이다
+    const plain = withOffers(state, (offer) => leagueOf(offer.teamCode) === "KBO" && !offer.star).transferOffers.find(
+      (offer) => leagueOf(offer.teamCode) === "KBO" && !offer.star,
+    )!;
+    expect(plain.salary).toBeLessThan(current);
+  });
+
+  it("특별 영입 연봉은 시장가치 × starCap을 넘지 않아서, 옮길 때마다 불어나지 않는다", () => {
+    const base = japanStar();
+    const market = salaryFor(base.ovr, "first_team", "NPB");
+    const rich = { ...base, contracts: base.contracts.map((c, i, all) => (i === all.length - 1 ? { ...c, salary: market * 10 } : c)) };
+    for (let seed = 1; seed < 300; seed++) {
+      const draft = structuredClone(rich);
+      offerTransfers(draft, createRng(seed));
+      for (const offer of draft.transferOffers.filter(isStar)) expect(offer.salary).toBeLessThanOrEqual(Math.round(market * TRANSFER.starCap));
+    }
+    // 일본 → 한국으로 특별 영입된 뒤 다시 한국 → 대만 특별 영입을 받아도 연봉이 더 커지지 않는다
+    const toKorea = withOffers(base, (offer) => isStar(offer) && leagueOf(offer.teamCode) === "KBO");
+    const first = toKorea.transferOffers.find((offer) => isStar(offer) && leagueOf(offer.teamCode) === "KBO")!;
+    const inKorea = star({ teamCode: first.teamCode, ovr: base.ovr, seasonNo: TRANSFER.minSeasons });
+    inKorea.contracts = [...inKorea.contracts, { type: "fa", teamCode: first.teamCode, startSeason: 1, endSeason: inKorea.seasonNo, salary: first.salary }];
+    const again = withOffers(inKorea, (offer) => isStar(offer) && leagueOf(offer.teamCode) === "CPBL");
+    const second = again.transferOffers.find((offer) => isStar(offer) && leagueOf(offer.teamCode) === "CPBL")!;
+    expect(second.salary).toBeLessThanOrEqual(first.salary);
+  });
+
+  it("최대 3개를 고르고, 구단은 겹치지 않으며 지금 구단은 빠지고, 여러 리그면 리그마다 하나씩 먼저 고른다", () => {
+    const state = japanStar();
+    const offer = (teamCode: string): TransferOffer => ({ teamCode, years: 2, salary: 10_000 });
+    const nb = JAPAN_TEAMS.map((team) => team.code);
+    const picked = diversify(state, [offer(nb[1]), offer(nb[2]), offer(nb[3]), offer(nb[1]), offer(state.teamCode), offer(USA_TEAMS[0].code), offer(PRO_TEAMS[0].code)]);
+    expect(picked.map((o) => leagueOf(o.teamCode))).toEqual(["NPB", "MLB", "KBO"]);
+    // 후보가 한 리그뿐이면 같은 리그 여러 개도 된다
+    expect(diversify(state, [offer(nb[1]), offer(nb[2]), offer(nb[1]), offer(nb[3]), offer(nb[4])]).map((o) => o.teamCode)).toEqual([nb[1], nb[2], nb[3]]);
+    for (let seed = 1; seed < 200; seed++) {
+      const draft = structuredClone(state);
+      offerTransfers(draft, createRng(seed));
+      expect(draft.transferOffers.length).toBeLessThanOrEqual(TRANSFER.maxOffers);
+      expect(new Set(draft.transferOffers.map((o) => o.teamCode)).size).toBe(draft.transferOffers.length);
+      expect(draft.transferOffers.map((o) => o.teamCode)).not.toContain(state.teamCode);
+    }
+  });
+
+  it("같은 시드와 상태면 같은 제안이 나온다", () => {
+    const state = japanStar();
+    const a = structuredClone(state);
+    const b = structuredClone(state);
+    offerTransfers(a, createRng(42));
+    offerTransfers(b, createRng(42));
+    expect(a.transferOffers).toEqual(b.transferOffers);
   });
 });

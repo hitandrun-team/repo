@@ -526,6 +526,17 @@
 }
 
 /* 1군 보장 제안 표시 */
+.offerKind {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* 이 구단이 나를 원하는 이유 한 줄 */
+.offerReason {
+  color: var(--text);
+}
+
 .callUp {
   margin-left: 8px;
   padding: 0 6px;

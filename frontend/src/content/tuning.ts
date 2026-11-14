@@ -138,7 +138,27 @@ export const TRANSFER = {
   fallbackOffers: 2,
   fallbackMaxYears: 3,
   maxChance: 0.9,
+  // 최종 제안은 이만큼까지. 여러 리그에서 후보가 나오면 리그마다 하나씩 먼저 고른다
   maxOffers: 3,
+  // 아래 리그 영입 (💬G35). 아래 리그에서 1군 기준을 넘으면 리그마다 lowerChance(+상·아까운 타이틀·약팀 보너스)로 제안이 온다.
+  // 그중 starShare(+ 전력 우위 1 OVR마다 starShareByEdge)는 "핵심 선수 특별 영입"이다
+  lowerChance: 0.2,
+  lowerAwardChance: 0.1,
+  starShare: 0.4,
+  starShareByEdge: 0.01,
+  // 특별 영입 연봉 = max(지금 연봉, 시장가치) × 프리미엄. 시장가치는 지금 리그 1군에서 이 OVR이 받는 기준 연봉이다.
+  // 프리미엄(%) = 영입 의지 starMinPremium~starMaxPremium + 전력 우위 1 OVR마다 starPremiumPerOvr(최대 starMaxEdgePremium)
+  //   + 부자 구단 richPremium + 약팀(전력 rating < 0) weakTeamPremium.
+  // 상한은 시장가치 × starCap이라 지금 연봉이 아무리 높아도 이적할 때마다 계속 불어나지 않는다
+  starMinPremium: 105,
+  starMaxPremium: 125,
+  starPremiumPerOvr: 1,
+  starMaxEdgePremium: 20,
+  richPremium: 15,
+  weakTeamPremium: 5,
+  starCap: 1.6,
+  // 자금력이 큰 구단. 전력(rating)과 따로 본다
+  richTeams: ["seoul_twins", "daegu_lions", "incheon_landers", "taichung_brothers", "tokyo_giants", "fukuoka_hawks", "osaka_tigers"],
   minYears: 2,
   maxYears: 4,
   // 해외에서 이 나이가 되거나 퓨처스로 내려가면 국내 복귀 제안이 온다
