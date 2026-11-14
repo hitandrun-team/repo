@@ -1,0 +1,38 @@
+{
+  "youtuber": {
+    "label": "유튜버 · 심야 작업실",
+    "actorX": 48
+  },
+  "entertainer": {
+    "label": "예능인 · 방송 무대",
+    "actorX": 80
+  },
+  "manager": {
+    "label": "감독 · 더그아웃",
+    "actorX": 72
+  },
+  "coach": {
+    "label": "코치 · 실내 훈련장",
+    "actorX": 35
+  },
+  "youth_coach": {
+    "label": "유소년 코치 · 오후의 야구장",
+    "actorX": 49
+  },
+  "commentator": {
+    "label": "해설위원 · 야간 중계석",
+    "actorX": 45
+  },
+  "academy": {
+    "label": "아카데미 · 훈련센터 입구",
+    "actorX": 119
+  },
+  "front_office": {
+    "label": "프런트 · 구단 사무실",
+    "actorX": 52
+  },
+  "farmer": {
+    "label": "귀농 · 노을 과수원",
+    "actorX": 41
+  }
+}

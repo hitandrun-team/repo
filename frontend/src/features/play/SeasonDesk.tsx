@@ -18,7 +18,7 @@ export function SeasonDesk({ game, onAct }: Props) {
   const format = (stat: string, value: number) => (stat === "avg" ? formatRate(value) : stat === "era" ? formatTwoDecimals(value) : String(value));
 
   return (
-    <section className={styles.card}>
+    <section id="season-goals" className={styles.card}>
       <h2 className={styles.sectionTitle}>{game.year}년 시즌 목표</h2>
       {choosing && (
         <>
@@ -26,8 +26,9 @@ export function SeasonDesk({ game, onAct }: Props) {
             이번 시즌에 노릴 기록 하나를 골라요. 고르면 구단주와의 약속으로 고정돼서 바꿀 수 없어요. 정규시즌 기록만 세고, 시즌 결산에서 이뤘으면 보너스를 받아요.
           </p>
           <div className={story.goals}>
-            {GOALS.filter((item) => item.role === role).map((item) => (
+            {GOALS.filter((item) => item.role === role).sort((a, b) => Number(!!a.difficulty) - Number(!!b.difficulty)).map((item) => (
               <button key={item.code} type="button" onClick={() => onAct({ type: "choose_goal", goal: item.code })}>
+                {item.difficulty && <small>도전 목표 · 높은 보상</small>}
                 {item.label} {format(item.stat, goalTarget(item, game.level, game.teamCode))}
                 {item.stat === "era" ? " 이하" : item.stat === "avg" ? " 이상" : "개"}
                 <small>달성 보너스 {formatSalary(goalBonus(game, item))}</small>
@@ -41,7 +42,7 @@ export function SeasonDesk({ game, onAct }: Props) {
         <div className={goal.done ? story.goalDone : undefined}>
           <p className={story.goalRow}>
             <strong>
-              {goal.goal.label} {goal.valueText} / {goal.targetText}
+              {goal.goal.difficulty ? "도전 목표 · " : ""}{goal.goal.label} {goal.valueText} / {goal.targetText}
             </strong>
             <span>
               {goal.done ? "달성 · 결산에서 지급" : goal.note} · 보너스 {formatSalary(game.season.goalBonus ?? 0)}

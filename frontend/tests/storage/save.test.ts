@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createCareer, createGame, step, type Action, type GameLogEntry, type GameState } from "@/engine";
 import { INITIAL_STORE, gameReducer } from "@/store/gameReducer";
-import { SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
+import { browserSaveStorage, SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
 import { USA_TEAMS } from "@/content/teams";
 import { SAVE_VERSION } from "@/storage/migrate";
 import { createSave, parseSave, type SaveFile } from "@/storage/saveFile";
@@ -92,6 +92,17 @@ describe("저장과 불러오기", () => {
     writeSave(storage, seasonSave());
     clearSave(storage);
     expect(loadSave(storage)).toBeNull();
+  });
+});
+
+describe("localStorage 속성 접근 제한", () => {
+  it("시크릿 창에서 저장소 속성이 예외를 던져도 실패 결과로 처리한다", () => {
+    vi.stubGlobal("window", { get localStorage() { throw new Error("storage blocked"); } });
+    try {
+      expect(loadSave(browserSaveStorage)?.ok).toBe(false);
+      expect(writeSave(browserSaveStorage, createSave(BATTER, [], createGame("blocked", BATTER)))).toBe(false);
+      expect(() => clearSave(browserSaveStorage)).not.toThrow();
+    } finally { vi.unstubAllGlobals(); }
   });
 });
 

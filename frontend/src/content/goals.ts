@@ -3,15 +3,19 @@
 // 판정: 정규시즌 기록만 센다(포스트시즌 제외). 시즌 결산(포스트시즌까지 끝난 뒤)에 한 번 판정하고, 달성하면 그때 지급한다.
 // 인센티브 금액은 tuning.ts의 GOAL_INCENTIVE에 있다
 
+import { GOAL_INCENTIVE } from "./tuning";
 import type { AwardStat } from "./awards";
 
 export type GoalRole = "batter" | "starter" | "reliever";
 export type GoalStat = Extract<AwardStat, "hr" | "hits" | "rbi" | "sb" | "avg" | "wins" | "so" | "saves" | "holds" | "era">;
 
 // min: 비율 기록(타율·평균자책점)은 이만큼 뛰어야 목표로 친다 (타석 또는 아웃)
-export type SeasonGoal = { code: string; role: GoalRole; stat: GoalStat; target: number; label: string; min?: number };
+export type SeasonGoal = { code: string; role: GoalRole; stat: GoalStat; target: number; label: string; min?: number; difficulty?: "challenge" };
 
 export const GOALS: SeasonGoal[] = [
+  { code: "hits_200", role: "batter", stat: "hits", target: GOAL_INCENTIVE.challenge.hits, label: "안타", difficulty: "challenge" },
+  { code: "so_230", role: "starter", stat: "so", target: GOAL_INCENTIVE.challenge.starterStrikeouts, label: "탈삼진", difficulty: "challenge" },
+  { code: "so_75_rp", role: "reliever", stat: "so", target: GOAL_INCENTIVE.challenge.relieverStrikeouts, label: "탈삼진", difficulty: "challenge" },
   { code: "hr_25", role: "batter", stat: "hr", target: 25, label: "홈런" },
   { code: "hits_160", role: "batter", stat: "hits", target: 160, label: "안타" },
   { code: "avg_300", role: "batter", stat: "avg", target: 0.3, label: "타율", min: 400 },

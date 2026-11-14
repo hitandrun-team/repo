@@ -141,7 +141,7 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
             )}
           </p>
           <p className={styles.meta}>
-            <TeamName code={game.teamCode} withLeague /> · 만 {game.age}세
+            <TeamName code={game.teamCode} withLeague level={school ? undefined : game.level} /> · 만 {game.age}세
             {!school && <> · 연봉 {formatSalary(currentContract(game).salary)}</>}
           </p>
           <div className={styles.badges}>

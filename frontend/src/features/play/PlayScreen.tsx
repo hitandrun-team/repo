@@ -37,11 +37,12 @@ export function PlayScreen() {
   const [canLogin] = useState(loginAvailable);
   const [tab, setTab] = useState<PlayTab>("home");
   const [plan, setPlan] = useState<TrainingPlan>({});
+  const [shopStage, setShopStage] = useState("");
   const [handshake, setHandshake] = useState(false);
   const [dismissedRetirement, setDismissedRetirement] = useState<string | null>(null);
 
   // 단계가 바뀌면 고르던 훈련은 비운다. 렌더 중에 값을 비교하는 React 권장 방식이다
-  const stage = game ? `${game.seasonNo}-${game.phase}` : "";
+  const stage = game ? `${game.seed}-${game.seasonNo}-${game.phase}` : "";
   const [planStage, setPlanStage] = useState(stage);
   if (stage !== planStage) {
     setPlanStage(stage);
@@ -69,6 +70,7 @@ export function PlayScreen() {
             !isHighSchool(game) && (
               <ItemShop
                 game={game}
+                onOpen={() => setShopStage(stage)}
                 onBuy={(item) =>
                   dispatch({ type: "act", action: { type: "buy_item", item } })
                 }
@@ -83,6 +85,7 @@ export function PlayScreen() {
           <ChaseBoard game={game} />
           <PhaseActions
             game={game}
+            shopVisited={shopStage === stage}
             onAct={(action) => dispatch({ type: "act", action })}
             plan={plan}
             onPlanConfirm={() => {

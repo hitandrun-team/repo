@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import stages from "@/content/ceremonyScenes.json";
 import type { Look } from "@/engine";
 import { drawCeremonyFlash } from "@/lib/character/ceremony";
 import { drawCeremonyActor } from "@/lib/character/avatar";
@@ -16,6 +17,9 @@ export function CeremonyScene({ look, scene, playing, label }: Props) {
     if (!ctx) return;
     let handle = 0, start: number | null = null, cancelled = false;
     const sheet = new Image();
+    const stage = stages[scene as keyof typeof stages];
+    const foreground = stage ? new Image() : null;
+    let foregroundReady = false;
     const actor = document.createElement("canvas"); actor.width = 160; actor.height = 96;
     const actorContext = actor.getContext("2d");
     if (!actorContext) return;
@@ -39,7 +43,8 @@ export function CeremonyScene({ look, scene, playing, label }: Props) {
         ctx.clearRect(0, 0, 160, 96);
         ctx.drawImage(sheet, (index % 8) * 160, Math.floor(index / 8) * 96, 160, 96, 0, 0, 160, 96);
         const walk = scene === "handshake" ? Math.round(24 * (1 - Math.min(1, t / .55))) : 0;
-        drawActor(look, t, scene === "handshake" ? 56 - walk : 50);
+        drawActor(look, t, scene === "handshake" ? 56 - walk : stage?.actorX ?? 50);
+        if (foregroundReady && foreground) ctx.drawImage(foreground, 0, 0);
         if (scene === "handshake") {
           drawActor({ ...look, hair: 0, hairColor: 0 }, t, 104 + walk, true);
           // 인물 위에만 촬영 효과를 합성한다. 건너뛰기·동작 줄이기에는 그리지 않는다.
@@ -54,9 +59,17 @@ export function CeremonyScene({ look, scene, playing, label }: Props) {
       }
       if (playing && index < 37) handle = requestAnimationFrame(render);
     };
-    sheet.onload = () => { if (!cancelled) handle = requestAnimationFrame(render); };
+    const loaded = (asset: HTMLImageElement) => new Promise<boolean>((resolve) => {
+      asset.onload = () => resolve(true); asset.onerror = () => resolve(false);
+    });
+    const ready = Promise.all([loaded(sheet), foreground ? loaded(foreground) : Promise.resolve(false)]);
+    ready.then(([backgroundLoaded, frontLoaded]) => {
+      foregroundReady = frontLoaded;
+      if (!cancelled && backgroundLoaded) handle = requestAnimationFrame(render);
+    });
     sheet.src = `/fx/ceremonies/${scene}.png`;
-    return () => { cancelled = true; cancelAnimationFrame(handle); sheet.onload = null; };
+    if (foreground) foreground.src = `/fx/ceremonies/foregrounds/${scene}.png`;
+    return () => { cancelled = true; cancelAnimationFrame(handle); sheet.onload = null; sheet.onerror = null; if (foreground) { foreground.onload = null; foreground.onerror = null; } };
   }, [look, scene, playing]);
   return <canvas ref={canvas} width={160} height={96} className={styles.scene} role="img" aria-label={label} />;
 }

@@ -6,10 +6,12 @@ import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, canRetire, isHighSchool, nextTea
 import styles from "@/components/game.module.css";
 import { RetireConfirmModal } from "./RetireConfirmModal";
 import { plannedCount, planWarnings, type TrainingPlan } from "./trainingPlan";
+import { preparationReminders } from "@/lib/preparation";
 import { UnusedTrainingModal } from "./UnusedTrainingModal";
 
 type Props = {
   game: GameState;
+  shopVisited?: boolean;
   onAct: (action: Action) => void;
   plan: TrainingPlan;
   onPlanConfirm: () => void;
@@ -50,7 +52,7 @@ function Tokens({ label, total, used, special = false }: { label: string; total:
   );
 }
 
-export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: Props) {
+export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear, shopVisited = false }: Props) {
   // 훈련을 남기고 진행하려 할 때 띄우는 확인 팝업
   const [confirming, setConfirming] = useState(false);
   // 자진 은퇴 확인 팝업
@@ -91,12 +93,12 @@ export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: 
   const movingTo = nextTeam(game);
   const planned = plannedCount(plan, "normal") + plannedCount(plan, "special");
   const warnings = planWarnings(game, plan);
-  const unused = isHub ? game.trainingsLeft + game.specialTrainingsLeft : 0;
+  const { unused, missingGoal, remindShop } = preparationReminders(game, shopVisited);
   // 시즌 결산에서는 권고가 없어도 스스로 은퇴할 수 있다. 만 40세 의무 은퇴 시즌에는 진행 버튼이 곧 은퇴다
   const mayRetire = canRetire(game) && game.age < FORCED_RETIREMENT_AGE;
 
   function advance() {
-    if (unused > 0) setConfirming(true);
+    if (unused > 0 || missingGoal || remindShop) setConfirming(true);
     else onAct({ type: "advance" });
   }
 
@@ -160,6 +162,8 @@ export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: 
         <UnusedTrainingModal
           normal={game.trainingsLeft}
           special={game.specialTrainingsLeft}
+          missingGoal={missingGoal}
+          remindShop={remindShop}
           onClose={() => setConfirming(false)}
           onProceed={() => {
             setConfirming(false);

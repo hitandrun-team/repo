@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
@@ -28,7 +29,8 @@ import {
   type RetiredPlayer,
   type SlotCode,
 } from "@/lib/myTeam";
-import { parseMyTeam } from "@/storage/myTeam";
+import { prepareTeamEmblem } from "@/lib/teamEmblem";
+import { parseMyTeam, readTeamEmblem, writeTeamEmblem } from "@/storage/myTeam";
 import { fetchMyTeam, saveMyTeam, serverClient, withSession, type ServerClient } from "@/storage/remote";
 import { saveSession, useSession } from "@/store/session";
 import { TeamField } from "./TeamField";
@@ -139,8 +141,13 @@ function TeamLoader({ client, userId }: { client: ServerClient; userId: number }
 function TeamBuilder({ players, userId, missingSaves, client }: { players: RetiredPlayer[]; userId: number; missingSaves: number; client: ServerClient }) {
   const [team, setTeam] = useState<MyTeam>(EMPTY_TEAM);
   const [teamLoading, setTeamLoading] = useState(true);
+  const [teamLoadFailed, setTeamLoadFailed] = useState(false);
+  const [teamAttempt, setTeamAttempt] = useState(0);
   const [nameDraft, setNameDraft] = useState(EMPTY_TEAM.name);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [emblemBusy, setEmblemBusy] = useState(false);
+  const [emblemError, setEmblemError] = useState<string | null>(null);
+  const emblemFile = useRef<HTMLInputElement>(null);
   const [viewing, setViewing] = useState<RetiredPlayer | null>(null);
   const [tab, setTab] = useState<Tab>("club");
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
@@ -149,21 +156,41 @@ function TeamBuilder({ players, userId, missingSaves, client }: { players: Retir
     let alive = true;
     fetchMyTeam(client).then((result) => {
       if (!alive) return;
+      setTeamLoadFailed(!result.ok);
       const loaded = result.ok ? pruneTeam(parseMyTeam(JSON.stringify(result.value)), players) : EMPTY_TEAM;
-      setTeam(loaded);
+      let emblem: string | undefined;
+      try { emblem = readTeamEmblem(window.localStorage, userId); } catch { /* 저장소가 막혀도 서버 구단은 보여 준다. */ }
+      setTeam({ ...loaded, ...(emblem ? { emblem } : {}) });
       setNameDraft(loaded.name);
       setTeamLoading(false);
     });
     return () => { alive = false; };
   // players와 client는 TeamBuilder 마운트 시 고정이므로 deps 배열에 넣지 않는다
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [teamAttempt]);
 
   async function update(next: MyTeam) {
     setTeam(next);
     setSaveFailed(false);
     const result = await saveMyTeam(client, next);
     if (!result.ok) setSaveFailed(true);
+  }
+
+  async function uploadEmblem(file: File) {
+    setEmblemBusy(true); setEmblemError(null);
+    try {
+      const emblem = await prepareTeamEmblem(file);
+      if (!writeTeamEmblem(window.localStorage, userId, emblem)) throw new Error("사진을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
+      setTeam((previous) => ({ ...previous, emblem }));
+    } catch (error) { setEmblemError(error instanceof Error ? error.message : "사진을 저장하지 못했어요."); }
+    finally { setEmblemBusy(false); }
+  }
+
+  function removeEmblem() {
+    try {
+      if (!writeTeamEmblem(window.localStorage, userId)) throw new Error();
+      setTeam({ ...team, emblem: undefined }); setEmblemError(null);
+    } catch { setEmblemError("사진을 지우지 못했어요. 브라우저 저장 공간을 확인해 주세요."); }
   }
 
   function commitName() {
@@ -194,6 +221,7 @@ function TeamBuilder({ players, userId, missingSaves, client }: { players: Retir
 
   return (
     <>
+      {teamLoadFailed && <div className={css.callout}><p>구단 이름과 자리 배치를 서버에서 불러오지 못해 임시 기본값을 보여 드려요. 아래 은퇴 선수 기록은 별도로 조회해요.</p><button type="button" onClick={() => { setTeamLoading(true); setTeamAttempt((value) => value + 1); }}>구단 설정 다시 불러오기</button></div>}
       <div className={css.tabs} role="tablist" aria-label="내 구단 화면" onKeyDown={moveTab}>
         {TABS.map((item) => (
           <button
@@ -220,7 +248,7 @@ function TeamBuilder({ players, userId, missingSaves, client }: { players: Retir
           <>
             <section className={`${home.panel} ${css.identity}`} aria-label="구단 정보">
               <div className={`${css.badge} ${css[team.color]}`} aria-hidden="true">
-                {(nameDraft.trim() || team.name).slice(0, 1)}
+                {team.emblem ? <Image src={team.emblem} alt="" width={128} height={128} unoptimized className={css.customEmblem} /> : (nameDraft.trim() || team.name).slice(0, 1)}
               </div>
               <div className={css.identityForm}>
                 <label className={styles.field}>
@@ -235,6 +263,13 @@ function TeamBuilder({ players, userId, missingSaves, client }: { players: Retir
                     }}
                   />
                 </label>
+                <div className={styles.actions}>
+                  <input ref={emblemFile} type="file" accept="image/png,image/jpeg,image/webp" aria-label="구단 엠블럼 사진" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void uploadEmblem(file); }} />
+                  <button type="button" disabled={emblemBusy} onClick={() => emblemFile.current?.click()}>{emblemBusy ? "사진 처리 중" : "엠블럼 사진 올리기"}</button>
+                  {team.emblem && <button type="button" disabled={emblemBusy} onClick={removeEmblem}>기본 엠블럼으로</button>}
+                </div>
+                <p className={css.note}>PNG·JPG·WebP, 5MB 이하. 사진은 가운데를 정사각형으로 잘라 이 브라우저에만 저장해요.</p>
+                {emblemError && <p className={styles.bad} role="alert">{emblemError}</p>}
                 <div className={css.colors} role="group" aria-label="구단 색">
                   {TEAM_COLORS.map((color) => (
                     <button

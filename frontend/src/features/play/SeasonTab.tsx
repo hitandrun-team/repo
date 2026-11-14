@@ -70,7 +70,7 @@ export function SeasonTab({ game }: { game: GameState }) {
           {game.year}년 {LEVEL_LABELS[game.level]} 순위표
         </h2>
         <p className={styles.meta}>
-          <TeamName code={game.teamCode} withLeague /> · {started ? `${team.wins}승 ${team.losses}패 · ${rank}위` : "개막 전"}
+          <TeamName code={game.teamCode} withLeague level={isHighSchool(game) ? undefined : game.level} /> · {started ? `${team.wins}승 ${team.losses}패 · ${rank}위` : "개막 전"}
         </p>
         <StandingsTable game={game} />
       </section>

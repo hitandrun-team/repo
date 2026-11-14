@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useReducer, type Dispatch, type ReactNode } from "react";
 import { downloadText } from "@/lib/download";
-import { clearSave, loadSave, writeSave } from "@/storage/local";
+import { browserSaveStorage, clearSave, loadSave, writeSave } from "@/storage/local";
 import { createSave } from "@/storage/saveFile";
 import { MAX_SAVE_BYTES, exportSave, importSave } from "@/storage/transfer";
 import { INITIAL_STORE, gameReducer, type GameEvent, type GameStore } from "./gameReducer";
@@ -26,7 +26,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   // 처음 열 때 저장된 게임을 불러온다. 정적 HTML을 만들 때는 브라우저 저장소가 없어서 화면이 뜬 뒤에 읽는다
   useEffect(() => {
-    const result = loadSave(window.localStorage);
+    const result = loadSave(browserSaveStorage);
     if (result?.ok) dispatch({ type: "restore", save: result.save });
     else dispatch({ type: "ready", message: result ? result.message : null });
   }, []);
@@ -34,7 +34,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   // 행동할 때마다 자동 저장 (FE.md 6.1)
   useEffect(() => {
     if (!game || !createdWith) return;
-    if (!writeSave(window.localStorage, createSave(createdWith, actions, game))) {
+    if (!writeSave(browserSaveStorage, createSave(createdWith, actions, game))) {
       dispatch({ type: "notice", message: "저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요." });
     }
   }, [game, createdWith, actions]);
@@ -61,7 +61,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }
 
   function deleteCareer() {
-    clearSave(window.localStorage);
+    clearSave(browserSaveStorage);
     dispatch({ type: "reset" });
   }
 

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "name": "youtuber",
+  "kind": "sprite",
+  "image": "youtuber.png",
+  "size": {
+    "w": 160,
+    "h": 96
+  },
+  "sourceSize": {
+    "w": 160,
+    "h": 96
+  },
+  "pixelsPerUnit": 16,
+  "paletteId": "youtuber",
+  "layout": {
+    "type": "png"
+  },
+  "frames": [
+    {
+      "name": "youtuber_0",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 96
+      },
+      "durationMs": 100,
+      "pivotPx": {
+        "x": 80,
+        "y": 48
+      }
+    }
+  ],
+  "tags": []
+}

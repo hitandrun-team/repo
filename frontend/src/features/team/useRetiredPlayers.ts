@@ -17,7 +17,7 @@ export function useRetiredPlayers(client: ServerClient): { load: RetiredLoad; re
   const [attempt, setAttempt] = useState(0);
   // 항상 최신 client를 가리키도록 ref로 추적한다
   const clientRef = useRef(client);
-  clientRef.current = client;
+  useEffect(() => { clientRef.current = client; }, [client]);
   const { baseUrl, userId } = client;
 
   useEffect(() => {
@@ -44,7 +44,6 @@ export function useRetiredPlayers(client: ServerClient): { load: RetiredLoad; re
     return () => {
       alive = false;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseUrl, userId, attempt]);
 
   const reload = useCallback(() => {

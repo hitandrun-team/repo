@@ -590,13 +590,19 @@ export const SIM = {
 };
 
 // 시즌 목표의 구단주 인센티브 (💬G38). 금액 = 연봉 × rates[목표], minBonus~maxBonus(만 원) 안으로 자른다.
-// 어려운 목표일수록 비율이 크다. 시즌마다 목표 하나만 고르고 고친 뒤에는 바꿀 수 없어서 많아야 연봉의 12%다.
+// 어려운 목표일수록 비율이 크다. 시즌마다 목표 하나만 고르고 고친 뒤에는 바꿀 수 없어서 일반 목표는 연봉의 8~12%, 도전 목표는 25%다.
 // 퓨처스는 경기·타석이 적고 상대가 약해서 쌓는 기록 목표를 futuresRate만큼 낮춘다
 export const GOAL_INCENTIVE = {
   minBonus: 300,
   maxBonus: 30000,
   futuresRate: 0.6,
+  // 2026-11-14: KBO 고정 능력치 90·32시드 도전 달성은 타자 7·선발 12·불펜 3회(G45).
+  // 목표를 어렵게 고른 만큼 보상 비율은 일반의 약 2~3배로 제한한다.
+  challenge: { minBonus: 1000, maxBonus: 60000, hits: 200, starterStrikeouts: 230, relieverStrikeouts: 75 },
   rates: {
+    hits_200: 0.25,
+    so_230: 0.25,
+    so_75_rp: 0.25,
     hr_25: 0.12,
     hits_160: 0.1,
     avg_300: 0.12,

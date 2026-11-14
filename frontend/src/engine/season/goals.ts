@@ -48,7 +48,8 @@ export function goalMet(goal: SeasonGoal, lines: SplitLines, level: Level, teamC
 export function goalBonus(state: GameState, goal: SeasonGoal): number {
   const salary = state.contracts.length > 0 ? currentContract(state).salary : 0;
   const raw = salary * (GOAL_INCENTIVE.rates[goal.code] ?? 0);
-  return Math.round(Math.min(GOAL_INCENTIVE.maxBonus, Math.max(GOAL_INCENTIVE.minBonus, raw)) / 100) * 100;
+  const limits = goal.difficulty === "challenge" ? GOAL_INCENTIVE.challenge : GOAL_INCENTIVE;
+  return Math.round(Math.min(limits.maxBonus, Math.max(limits.minBonus, raw)) / 100) * 100;
 }
 
 // 고르면 그 시즌의 약속으로 고정된다. 금액도 이때 정해서 시즌 결산까지 바뀌지 않는다

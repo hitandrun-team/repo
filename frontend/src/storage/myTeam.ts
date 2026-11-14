@@ -6,9 +6,13 @@ import { ALL_SLOTS, EMPTY_TEAM, TEAM_COLORS, TEAM_NAME_MAX, cleanTeamName, type 
 
 const careerId = z.int().positive();
 
+export const TEAM_EMBLEM_MAX_LENGTH = 131072;
+export const teamEmblemSchema = z.string().max(TEAM_EMBLEM_MAX_LENGTH).regex(/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/);
+
 const myTeamSchema = z.object({
   name: z.string().max(TEAM_NAME_MAX * 4),
   color: z.enum(TEAM_COLORS),
+  emblem: z.unknown().optional().transform((value) => { const parsed = teamEmblemSchema.safeParse(value); return parsed.success ? parsed.data : undefined; }),
   slots: z.partialRecord(z.enum(ALL_SLOTS), careerId),
 });
 
@@ -32,5 +36,26 @@ export function parseMyTeam(text: string | null): MyTeam {
     seen.add(id);
     slots[slot] = id;
   }
-  return { name: cleanTeamName(parsed.data.name), color: parsed.data.color, slots };
+  return { name: cleanTeamName(parsed.data.name), color: parsed.data.color, slots, ...(parsed.data.emblem ? { emblem: parsed.data.emblem } : {}) };
+}
+
+// 엠블럼 이미지를 받는 서버 칸은 아직 없어 사진만 계정별로 이 브라우저에 둔다.
+export function readTeamEmblem(storage: Pick<Storage, "getItem">, userId: number): string | undefined {
+  try {
+    const parsed = teamEmblemSchema.safeParse(storage.getItem(`hitandrun-team-emblem-v1:${userId}`));
+    return parsed.success ? parsed.data : undefined;
+  } catch { return undefined; }
+}
+
+export function writeTeamEmblem(storage: Pick<Storage, "setItem" | "removeItem">, userId: number, emblem?: string): boolean {
+  try {
+    const key = `hitandrun-team-emblem-v1:${userId}`;
+    if (emblem === undefined) storage.removeItem(key);
+    else {
+      const parsed = teamEmblemSchema.safeParse(emblem);
+      if (!parsed.success) return false;
+      storage.setItem(key, parsed.data);
+    }
+    return true;
+  } catch { return false; }
 }

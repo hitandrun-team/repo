@@ -36,7 +36,7 @@ function Table({ rows: group, game, title }: TableProps) {
               <tr key={row.teamCode} className={`${mine ? styles.rowCurrent : ""} ${isCut ? modal.cutLine : ""}`}>
                 <th scope="row">{rankOfRow(row)}</th>
                 <td className={modal.teamName}>
-                  <TeamName code={row.teamCode} />
+                  <TeamName code={row.teamCode} level={game.level} />
                 </td>
                 <td>{row.wins}</td>
                 <td>{row.losses}</td>
