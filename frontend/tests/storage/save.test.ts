@@ -333,6 +333,21 @@ describe("고3 시즌 세이브 (형식 v10)", () => {
     expect(result.save.state.highSchool).toBeNull();
   });
 
+  it("v10 세이브의 타격 기록은 수비 칸을 0으로 채워 읽는다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 10;
+    const strip = (value: unknown): void => {
+      if (typeof value !== "object" || value === null) return;
+      if ("chances" in value) for (const key of ["chances", "errors", "greatPlays"]) delete (value as Record<string, unknown>)[key];
+      Object.values(value).forEach(strip);
+    };
+    strip(raw.state);
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.state.season.batting?.first_half).toMatchObject({ chances: 0, errors: 0, greatPlays: 0 });
+  });
+
   it("없는 대회, 프로가 아닌 지명 구단, 범위를 벗어난 대회 기록을 막는다", () => {
     const edited = (edit: (raw: any) => void) => { // eslint-disable-line @typescript-eslint/no-explicit-any
       const raw = JSON.parse(JSON.stringify(schoolSave()));

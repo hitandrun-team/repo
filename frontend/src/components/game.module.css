@@ -400,6 +400,23 @@
   color: var(--text-muted);
 }
 
+/* 선수 탭의 잠재력 올리기 */
+.potentialShop {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.potentialShop small {
+  color: var(--text-muted);
+}
+
+.potentialButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* 진행 버튼 영역 */
 .actionBar,
 .notice,
@@ -945,18 +962,40 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
 .awards li {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--sub-soft);
-  color: var(--sub-strong);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
   font-size: 14px;
+}
+
+.awards li:last-child {
+  border-bottom: none;
+}
+
+/* 상 이름 앞의 브론즈 점. 수상은 브론즈로만 표시한다 */
+.awards strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.awards strong::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sub);
+}
+
+.awards span {
+  color: var(--text-muted);
 }
 
 .awards span {

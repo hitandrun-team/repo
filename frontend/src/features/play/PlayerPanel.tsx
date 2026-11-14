@@ -10,7 +10,7 @@ import {
   THROWING_HAND_LABELS,
 } from "@/content/labels";
 import { SCHOOL_PHASE_LABELS } from "@/content/highSchool";
-import { findInjuryName } from "@/content/injuries";
+import { findInjuryName, isSeasonOut } from "@/content/injuries";
 import {
   FATIGUE_PENALTY_FROM,
   STATUS_KEYS,
@@ -208,7 +208,7 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
             <li key={injury.gameNumber}>
               <strong>{findInjuryName(injury.code)}</strong>
               <span>
-                {injury.gameNumber}번째 경기 · {injury.seasonEnding && "시즌 아웃 · "}
+                {injury.gameNumber}번째 경기 · {isSeasonOut(injury) && "시즌 아웃 · "}
                 {injury.games}경기 결장
               </span>
             </li>

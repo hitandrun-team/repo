@@ -178,6 +178,13 @@ describe("이적 제안", () => {
     expect(draft.contracts[draft.contracts.length - 1]).toMatchObject({ type: "fa", teamCode: inTaiwan.transferOffers[choice].teamCode });
   });
 
+  it("나이가 어려도 퓨처스에 두 시즌 연속 머물면 대만 구단이 제안한다", () => {
+    const young = star({ age: 24, level: "futures", ovr: FIRST_TEAM_OVR - 3 });
+    const last = young.history[young.history.length - 1];
+    const stuck = { ...young, history: [{ ...last, level: "futures" as const }, { ...last, level: "futures" as const }] };
+    expect(offeredLeagues(stuck).has("CPBL")).toBe(true);
+  });
+
   it("상을 받아도 OVR이 모자라면 해외 제안은 오지 않는다", () => {
     const young = star({ seasonNo: 3, ovr: LEAGUE_RULES.NPB.offerOvr - TRANSFER.awardOvrBonus - 1 });
     expect(offeredLeagues(withAwards(young, ["mvp_batter"]))).toEqual(new Set(["KBO"]));

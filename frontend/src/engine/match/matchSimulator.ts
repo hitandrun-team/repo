@@ -57,7 +57,7 @@ export function simulateMatch(rng: Rng, context: MatchContext): MatchResult {
   const shift = statusShift(status);
 
   if (player.playerType === "batter") {
-    const result = simulateBattingGame(rng, shiftAttributes(player.attributes, shift), league, edge);
+    const result = simulateBattingGame(rng, shiftAttributes(player.attributes, shift), league, player.position, edge);
     return { appeared: true, teamWon: result.teamRuns > result.opponentRuns, batting: result.line };
   }
 

@@ -6,7 +6,7 @@ import modal from "./modal.module.css";
 function formatStat({ award, mine, rival }: AwardRace): [string, string] {
   const stat = award.race?.stat;
   if (stat === "avg" || stat === "ops") return [formatRate(mine), formatRate(rival)];
-  if (stat === "era") return [formatTwoDecimals(mine), formatTwoDecimals(rival)];
+  if (stat === "era" || stat === "defense") return [formatTwoDecimals(mine), formatTwoDecimals(rival)];
   return [String(mine), String(rival)];
 }
 

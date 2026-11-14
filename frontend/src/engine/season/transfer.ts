@@ -142,10 +142,13 @@ function moveOffers(draft: GameState, league: LeagueCode, rng: Rng): TransferOff
   return teams.map((team) => makeOffer(draft, rng, team, TRANSFER.minYears, TRANSFER.maxYears));
 }
 
-// 한국에서 서른이 넘어 퓨처스에 있거나 1군 기준을 겨우 넘는 선수. 대만 구단이 주전 자리를 제안한다
+// 한국에서 서른이 넘어 퓨처스에 있거나 1군 기준을 겨우 넘는 선수, 또는 퓨처스에 오래 머문 선수. 대만 구단이 주전 자리를 제안한다
 function taiwanOffers(draft: GameState, league: LeagueCode, rng: Rng, room: number): TransferOffer[] {
-  const fading = draft.level === "futures" || draft.ovr < FIRST_TEAM_OVR + TRANSFER.taiwanOvrMargin;
-  if (league !== "KBO" || room <= 0 || draft.age < TRANSFER.taiwanAge || !fading || !chance(rng, TRANSFER.taiwanChance)) return [];
+  const fading =
+    draft.age >= TRANSFER.taiwanAge && (draft.level === "futures" || draft.ovr < FIRST_TEAM_OVR + TRANSFER.taiwanOvrMargin);
+  const recent = draft.history.slice(-TRANSFER.taiwanStuckSeasons);
+  const stuck = recent.length === TRANSFER.taiwanStuckSeasons && recent.every((record) => record.level === "futures");
+  if (league !== "KBO" || room <= 0 || !(fading || stuck) || !chance(rng, TRANSFER.taiwanChance)) return [];
   const teams = drawTeams(rng, ["CPBL"], intBetween(rng, 1, Math.min(2, room)), [draft.teamCode]);
   return teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
 }

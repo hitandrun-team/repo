@@ -1,7 +1,8 @@
 import { AWARDS, AWARD_LEAGUE_SCALE, AWARD_RANK, type AwardContent, type AwardStat } from "@/content/awards";
 import { leagueOf } from "@/content/teams";
-import { avg, era, ops, regularBatting, regularPitching } from "@/lib/stats";
+import { avg, batterWar, defenseIndex, era, ops, regularBatting, regularPitching } from "@/lib/stats";
 import type { BattingLine, GameState, PitchingLine, SeasonRecord } from "../model/types";
+import { isBatterPosition } from "../model/values";
 import { createRng, nextFloat, seedToState } from "../rng/rng";
 import { postseasonCut } from "./standings";
 
@@ -15,8 +16,11 @@ export type AwardRace = { award: AwardContent; mine: number; rival: number; qual
 
 type Numbers = Partial<Record<AwardStat, number>>;
 
-function battingNumbers(line: BattingLine): Numbers {
-  return { pa: line.pa, avg: avg(line) ?? 0, ops: ops(line) ?? 0, hr: line.hr, rbi: line.rbi, sb: line.sb, hits: line.hits };
+function battingNumbers(line: BattingLine, state: GameState): Numbers {
+  const { position } = state.player;
+  const war = isBatterPosition(position) ? batterWar(line, position) : 0;
+  const defense = isBatterPosition(position) ? defenseIndex(line, position) : 0;
+  return { pa: line.pa, avg: avg(line) ?? 0, ops: ops(line) ?? 0, hr: line.hr, rbi: line.rbi, sb: line.sb, hits: line.hits, war, defense };
 }
 
 function pitchingNumbers(line: PitchingLine): Numbers {
@@ -30,11 +34,11 @@ function pitchingNumbers(line: PitchingLine): Numbers {
   };
 }
 
-function numbersFor(award: AwardContent, record: SeasonRecord): Numbers {
+function numbersFor(award: AwardContent, record: SeasonRecord, state: GameState): Numbers {
   const postseason = award.scope === "postseason";
   const numbers =
     award.role === "batter"
-      ? battingNumbers(postseason ? (record.batting?.postseason ?? regularBatting({})) : regularBatting(record))
+      ? battingNumbers(postseason ? (record.batting?.postseason ?? regularBatting({})) : regularBatting(record), state)
       : pitchingNumbers(postseason ? (record.pitching?.postseason ?? regularPitching({})) : regularPitching(record));
   const contender = (record.rank ?? 99) <= postseasonCut(record.teamCode) ? 1 : 0;
   return { ...numbers, contender };
@@ -42,6 +46,7 @@ function numbersFor(award: AwardContent, record: SeasonRecord): Numbers {
 
 function eligible(award: AwardContent, record: SeasonRecord, state: GameState): boolean {
   if (award.level !== record.level || award.role !== state.player.playerType) return false;
+  if (award.leagues && !award.leagues.includes(leagueOf(record.teamCode))) return false;
   if (award.scope === "postseason" && !record.postseason) return false;
   return !(award.rookie && state.history.some((season) => season.level === "first_team"));
 }
@@ -61,7 +66,7 @@ function meetsConditions(award: AwardContent, record: SeasonRecord, numbers: Num
 // 소수 셋째 자리까지 쓰는 기록과 둘째 자리까지 쓰는 평균자책점, 나머지는 정수
 function rounded(stat: string, value: number): number {
   if (stat === "avg" || stat === "ops") return Math.round(value * 1000) / 1000;
-  if (stat === "era") return Math.round(value * 100) / 100;
+  if (stat === "era" || stat === "defense") return Math.round(value * 100) / 100;
   return Math.max(0, Math.round(value));
 }
 
@@ -77,7 +82,7 @@ function rivalValue(award: AwardContent, record: SeasonRecord, state: GameState)
 
 function raceOf(award: AwardContent, record: SeasonRecord, state: GameState): AwardRace | null {
   if (!award.race) return null;
-  const numbers = numbersFor(award, record);
+  const numbers = numbersFor(award, record, state);
   const mine = rounded(award.race.stat, numbers[award.race.stat] ?? 0);
   const rival = rivalValue(award, record, state);
   const qualified = meetsConditions(award, record, numbers);
@@ -93,7 +98,7 @@ function raceOf(award: AwardContent, record: SeasonRecord, state: GameState): Aw
 function earned(award: AwardContent, record: SeasonRecord, state: GameState): boolean {
   if (!eligible(award, record, state)) return false;
   if (award.race) return raceOf(award, record, state)?.won ?? false;
-  return meetsConditions(award, record, numbersFor(award, record));
+  return meetsConditions(award, record, numbersFor(award, record, state));
 }
 
 // 이번 시즌에 받는 상

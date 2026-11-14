@@ -50,12 +50,30 @@ export function PlayScreen() {
     <div className={tabs.shell}>
       {tab === "home" && (
         <>
-          <PhaseTimeline game={store.playback?.before ?? game} phase={shownPhase(game, store.playback)} />
-          <PhaseSummary game={game} onOpenSummary={() => dispatch({ type: "summary_open" })} />
-          {(game.phase === "preseason" || game.phase === "allstar") && game.careerStatus === "active" && !isHighSchool(game) && (
-            <ItemShop game={game} onBuy={(item) => dispatch({ type: "act", action: { type: "buy_item", item } })} />
-          )}
-          <PlayerPanel game={game} changeFrom={store.changeFrom} plan={plan} onPlanChange={setPlan} />
+          <PhaseTimeline
+            game={store.playback?.before ?? game}
+            phase={shownPhase(game, store.playback)}
+          />
+          <PhaseSummary
+            game={game}
+            onOpenSummary={() => dispatch({ type: "summary_open" })}
+          />
+          {(game.phase === "preseason" || game.phase === "allstar") &&
+            game.careerStatus === "active" &&
+            !isHighSchool(game) && (
+              <ItemShop
+                game={game}
+                onBuy={(item) =>
+                  dispatch({ type: "act", action: { type: "buy_item", item } })
+                }
+              />
+            )}
+          <PlayerPanel
+            game={game}
+            changeFrom={store.changeFrom}
+            plan={plan}
+            onPlanChange={setPlan}
+          />
           <PhaseActions
             game={game}
             onAct={(action) => dispatch({ type: "act", action })}
@@ -69,35 +87,74 @@ export function PlayScreen() {
         </>
       )}
       {tab === "season" && <SeasonTab game={game} />}
-      {tab === "player" && <PlayerTab game={game} />}
+      {tab === "player" && (
+        <PlayerTab
+          game={game}
+          onRaisePotential={(method) =>
+            dispatch({
+              type: "act",
+              action: { type: "raise_potential", method },
+            })
+          }
+        />
+      )}
       {tab === "records" && <RecordsTab game={game} />}
       <BottomTabs current={tab} onSelect={setTab} />
       {store.playback && isHighSchool(store.playback.before) && (
-        <SchoolPlayback game={game} playback={store.playback} onClose={() => dispatch({ type: "playback_end" })} />
+        <SchoolPlayback
+          game={game}
+          playback={store.playback}
+          onClose={() => dispatch({ type: "playback_end" })}
+        />
       )}
       {store.playback && !isHighSchool(store.playback.before) && (
         <PlaybackModal
           game={game}
           playback={store.playback}
-          onChoose={(option) => dispatch({ type: "act", action: { type: "event_choice", option } })}
+          onChoose={(option) =>
+            dispatch({ type: "act", action: { type: "event_choice", option } })
+          }
           onClose={() => dispatch({ type: "playback_end" })}
         />
       )}
-      {store.celebration && <MvpCelebration game={game} onClose={() => dispatch({ type: "celebration_close" })} />}
-      {store.seasonSummary && isHighSchool(game) && <DraftModal game={game} onClose={() => dispatch({ type: "summary_close" })} />}
-      {store.seasonSummary && !isHighSchool(game) && (
-        <SeasonSummaryModal game={game} onClose={() => dispatch({ type: "summary_close" })} />
-      )}
-      {store.welcome && canLogin && !session && <LoginPrompt onClose={() => dispatch({ type: "welcome_close" })} />}
-      {store.levelChange && <LevelChangeModal level={store.levelChange} onClose={() => dispatch({ type: "level_change_close" })} />}
-      {/* 제안은 시즌 결산을 닫은 뒤에 뜬다 */}
-      {game.pendingDecision === "transfer" && !store.playback && !store.seasonSummary && !store.celebration && (
-        <TransferOffers
+      {store.celebration && (
+        <MvpCelebration
           game={game}
-          onAct={(action) => dispatch({ type: "act", action })}
-          onOpenSummary={() => dispatch({ type: "summary_open" })}
+          onClose={() => dispatch({ type: "celebration_close" })}
         />
       )}
+      {store.seasonSummary && isHighSchool(game) && (
+        <DraftModal
+          game={game}
+          onClose={() => dispatch({ type: "summary_close" })}
+        />
+      )}
+      {store.seasonSummary && !isHighSchool(game) && (
+        <SeasonSummaryModal
+          game={game}
+          onClose={() => dispatch({ type: "summary_close" })}
+        />
+      )}
+      {store.welcome && canLogin && !session && (
+        <LoginPrompt onClose={() => dispatch({ type: "welcome_close" })} />
+      )}
+      {store.levelChange && (
+        <LevelChangeModal
+          level={store.levelChange}
+          onClose={() => dispatch({ type: "level_change_close" })}
+        />
+      )}
+      {/* 제안은 시즌 결산을 닫은 뒤에 뜬다 */}
+      {game.pendingDecision === "transfer" &&
+        !store.playback &&
+        !store.seasonSummary &&
+        !store.celebration && (
+          <TransferOffers
+            game={game}
+            onAct={(action) => dispatch({ type: "act", action })}
+            onOpenSummary={() => dispatch({ type: "summary_open" })}
+          />
+        )}
     </div>
   );
 }

@@ -36,12 +36,12 @@ const NORMAL_DELAY = 90;
 const FAST_DELAY = 25;
 const VISIBLE_HIGHLIGHTS = 5;
 
-const BATTER_CARDS = ["타율", "안타", "홈런", "타점", "도루"];
-const STARTER_CARDS = ["승", "패", "평균자책점", "이닝", "탈삼진"];
-const RELIEVER_CARDS = ["세이브", "홀드", "평균자책점", "이닝", "탈삼진"];
+const BATTER_CARDS = ["타율", "안타", "홈런", "타점", "도루", "WAR", "수비율", "호수비"];
+const STARTER_CARDS = ["승", "패", "평균자책점", "이닝", "탈삼진", "WAR"];
+const RELIEVER_CARDS = ["세이브", "홀드", "평균자책점", "이닝", "탈삼진", "WAR"];
 
 // 숫자가 오를 때 튀어 오르는 기록. 비율 기록은 뺀다
-const POP_CARDS = ["안타", "홈런", "타점", "도루", "승", "세이브", "홀드", "탈삼진"];
+const POP_CARDS = ["안타", "홈런", "타점", "도루", "호수비", "승", "세이브", "홀드", "탈삼진"];
 
 const REGULAR_GAMES = GAMES_PER_HALF * 2;
 
@@ -285,6 +285,7 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
         <StatCards
           batting={isBatter ? totals.batting : undefined}
           pitching={isBatter ? undefined : totals.pitching}
+          position={before.player.position}
           only={cards}
           tones={isBatter ? battingTones(totals.batting) : pitchingTones(totals.pitching)}
           pop={POP_CARDS}

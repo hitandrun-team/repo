@@ -71,10 +71,14 @@ const battingLine: z.ZodType<BattingLine> = z
     sb: count,
     bb: count,
     so: count,
+    chances: count,
+    errors: count,
+    greatPlays: count,
   })
   .refine(
     (line) =>
       line.games <= GAMES_PER_HALF &&
+      line.errors + line.greatPlays <= line.chances &&
       line.ab <= line.pa &&
       line.hits <= line.ab &&
       line.doubles + line.triples + line.hr <= line.hits,
@@ -311,6 +315,8 @@ const gameState: z.ZodType<GameState> = z.object({
   trainingsLeft: count,
   specialTrainingsLeft: count,
   retirementRefusals: count,
+  coupons: count,
+  potentialRaises: z.array(count).max(200),
   pendingDecision: z.enum(["retirement", "transfer"]).nullable(),
   transferOffers: z
     .array(
@@ -349,6 +355,7 @@ const action: z.ZodType<Action> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("train"), attribute: trainingTarget }),
   z.object({ type: z.literal("special_training"), attribute: trainingTarget }),
   z.object({ type: z.literal("buy_item"), item: code }),
+  z.object({ type: z.literal("raise_potential"), method: z.enum(["money", "coupon"]) }),
   z.object({ type: z.literal("advance") }),
   z.object({ type: z.literal("event_choice"), option: count }),
   z.object({ type: z.literal("retirement_decision"), retire: z.boolean() }),

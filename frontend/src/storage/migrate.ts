@@ -4,7 +4,7 @@ import { DEFAULT_BATTER_GEAR, DEFAULT_GEAR, DEFAULT_LOOK, DEFAULT_PITCHER_GEAR }
 import { PRO_TEAMS } from "@/content/teams";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 12;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -225,6 +225,26 @@ function migrateV9(raw: SaveV9): unknown {
   return { ...raw, saveVersion: 10, state: { ...raw.state, highSchool: null } };
 }
 
+// v11에서 타격 기록에 수비 칸이 생겼다. 예전 기록은 수비를 세지 않았으므로 0으로 채운다
+function withDefense(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withDefense);
+  if (typeof value !== "object" || value === null) return value;
+  const entries = Object.entries(value).map(([key, item]) => [key, withDefense(item)]);
+  const isBattingLine = "pa" in value && "doubles" in value && !("chances" in value);
+  return Object.fromEntries(isBattingLine ? [...entries, ["chances", 0], ["errors", 0], ["greatPlays", 0]] : entries);
+}
+
+function migrateV10(raw: SaveV9): unknown {
+  if (!raw.state) return raw;
+  return { ...raw, saveVersion: 11, state: withDefense(raw.state) };
+}
+
+// v12에서 잠재력 쿠폰과 자금으로 잠재력을 올린 기록이 생겼다. 예전 커리어는 둘 다 없이 시작한다
+function migrateV11(raw: SaveV9): unknown {
+  if (!raw.state) return raw;
+  return { ...raw, saveVersion: 12, state: { ...raw.state, coupons: 0, potentialRaises: [] } };
+}
+
 export function migrateSave(raw: unknown): MigrateResult {
   const version = (raw as { saveVersion?: unknown } | null)?.saveVersion;
   if (typeof version !== "number") {
@@ -241,5 +261,7 @@ export function migrateSave(raw: unknown): MigrateResult {
   const v7 = version <= 6 ? migrateV6(v6 as SaveV6) : v6;
   const v8 = version <= 7 ? migrateV7(v7 as SaveV7) : v7;
   const v9 = version <= 8 ? migrateV8(v8 as SaveV8) : v8;
-  return { ok: true, value: version <= 9 ? migrateV9(v9 as SaveV9) : v9 };
+  const v10 = version <= 9 ? migrateV9(v9 as SaveV9) : v9;
+  const v11 = version <= 10 ? migrateV10(v10 as SaveV9) : v10;
+  return { ok: true, value: version <= 11 ? migrateV11(v11 as SaveV9) : v11 };
 }

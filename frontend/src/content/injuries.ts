@@ -42,6 +42,13 @@ export const INJURIES: Record<PlayerType, Record<InjurySeverity, InjuryContent[]
   },
 };
 
+// 시즌 막판에 다쳐 몇 경기만 빠졌다면 사실상 시즌 아웃이 아니다. 이만큼 이상 빠졌을 때만 "시즌 아웃"이라고 쓴다
+const SEASON_OUT_MIN_GAMES = 10;
+
+export function isSeasonOut(injury: { games: number; seasonEnding?: boolean }): boolean {
+  return Boolean(injury.seasonEnding) && injury.games >= SEASON_OUT_MIN_GAMES;
+}
+
 export function findInjuryName(code: string): string {
   for (const bySeverity of Object.values(INJURIES)) {
     for (const list of Object.values(bySeverity)) {

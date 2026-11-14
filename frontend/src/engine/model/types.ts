@@ -81,7 +81,7 @@ export type Player = (BatterProfile | PitcherProfile) & {
 
 export type Status = Record<StatusKey, number>;
 
-// ERD season_batting_stats와 같은 칸
+// ERD season_batting_stats와 같은 칸 + 수비 기록(chances·errors·greatPlays). 수비 칸은 ERD에 아직 없어서 서버에는 안 올라간다
 export type BattingLine = {
   games: number;
   pa: number;
@@ -95,6 +95,10 @@ export type BattingLine = {
   sb: number;
   bb: number;
   so: number;
+  // 수비 기회, 실책, 호수비
+  chances: number;
+  errors: number;
+  greatPlays: number;
 };
 
 // ERD season_pitching_stats와 같은 칸 + er(자책점).
@@ -292,6 +296,9 @@ export type GameState = {
   trainingsLeft: number;
   specialTrainingsLeft: number;
   retirementRefusals: number;
+  // 잠재력 쿠폰 보유 수, 자금으로 잠재력을 올린 시즌들 (💬G32)
+  coupons: number;
+  potentialRaises: number[];
   pendingDecision: PendingDecision;
   transferOffers: TransferOffer[];
   // 이벤트에 답할 때까지 경기가 멈춘다. 이때 phase는 first_half 또는 second_half다
@@ -305,11 +312,15 @@ export type GameState = {
 
 export type TrainingTarget = BatterAttribute | PitcherAttribute;
 
+// 잠재력을 무엇으로 올리는지: 보유 자금 또는 잠재력 쿠폰
+export type PotentialMethod = "money" | "coupon";
+
 // 사용자의 선택 하나. 선택 기록(career_saves.actions)에는 이것들이 순서대로 쌓인다.
 export type Action =
   | { type: "train"; attribute: TrainingTarget }
   | { type: "special_training"; attribute: TrainingTarget }
   | { type: "buy_item"; item: string }
+  | { type: "raise_potential"; method: PotentialMethod }
   | { type: "advance" }
   | { type: "event_choice"; option: number }
   // offer는 고른 제안의 순서다. null이면 지금 구단에 남는다

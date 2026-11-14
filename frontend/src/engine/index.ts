@@ -11,6 +11,7 @@ export { nextTeam } from "./season/transfer";
 export { eventChance } from "./season/events";
 export { awardRaces, type AwardRace } from "./season/awards";
 export { canBuyItem, itemPrice, priceMultiplier, shopStock } from "./progression/shop";
+export { canRaisePotential, potentialPrice } from "./progression/potential";
 export { trainingOutlook, type TrainingOutlook } from "./progression/growth";
 export { postseasonResult, seriesWinner } from "./season/postseason";
 export { focusAttribute, focusAttributes } from "./progression/effects";

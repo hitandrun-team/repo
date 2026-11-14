@@ -13,13 +13,24 @@ import {
   THROWING_HAND_LABELS,
 } from "@/content/labels";
 import { ECONOMY } from "@/content/tuning";
-import { currentContract, isHighSchool, type GameState } from "@/engine";
+import {
+  currentContract,
+  isHighSchool,
+  type GameState,
+  type PotentialMethod,
+} from "@/engine";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary } from "@/lib/stats";
+import { PotentialShop } from "./PotentialShop";
 import tabs from "./tabs.module.css";
 
-// 선수 탭: 능력치 육각형과 선수 정보
-export function PlayerTab({ game }: { game: GameState }) {
+type Props = {
+  game: GameState;
+  onRaisePotential: (method: PotentialMethod) => void;
+};
+
+// 선수 탭: 능력치 육각형, 선수 정보, 잠재력 올리기
+export function PlayerTab({ game, onRaisePotential }: Props) {
   const { player } = game;
   const avatar = useMemo(() => specOfPlayer(player), [player]);
   // 고교 시절에는 아직 계약이 없다
@@ -33,7 +44,9 @@ export function PlayerTab({ game }: { game: GameState }) {
           <div className={`${styles.identity} ${tabs.playerInfo}`}>
             <h2 className={styles.playerName}>{player.name}</h2>
             <p className={styles.meta}>
-              {POSITION_LABELS[player.position]} · {ARCHETYPE_LABELS[player.archetype]} · {contract ? LEVEL_LABELS[game.level] : "고교 3학년"}
+              {POSITION_LABELS[player.position]} ·{" "}
+              {ARCHETYPE_LABELS[player.archetype]} ·{" "}
+              {contract ? LEVEL_LABELS[game.level] : "고교 3학년"}
             </p>
             <p className={styles.meta}>
               <TeamName code={game.teamCode} withLeague />
@@ -92,6 +105,8 @@ export function PlayerTab({ game }: { game: GameState }) {
           </div>
         </dl>
       </section>
+
+      <PotentialShop game={game} onRaise={onRaisePotential} />
     </>
   );
 }

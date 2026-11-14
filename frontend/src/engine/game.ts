@@ -5,6 +5,7 @@ import { ENGINE_VERSION, FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RULES_VERSION, S
 import type { Action, CreationInput, GameLogEntry, GameState } from "./model/types";
 import { calculateOvr } from "./player/attributes";
 import { createPlayer, validateCreationInput } from "./player/createPlayer";
+import { raisePotential } from "./progression/potential";
 import { buyItem } from "./progression/shop";
 import { train } from "./progression/training";
 import { createRng, pick, seedToState, type Rng } from "./rng/rng";
@@ -62,6 +63,8 @@ export function createGame(seed: string, input: CreationInput): GameState {
     trainingsLeft: TRAINING.perHub,
     specialTrainingsLeft: 0,
     retirementRefusals: 0,
+    coupons: 0,
+    potentialRaises: [],
     pendingDecision: null,
     transferOffers: [],
     pendingEvent: null,
@@ -106,6 +109,8 @@ export function createCareer(seed: string, input: CreationInput): GameState {
     trainingsLeft: TRAINING.perHub,
     specialTrainingsLeft: 0,
     retirementRefusals: 0,
+    coupons: 0,
+    potentialRaises: [],
     pendingDecision: null,
     transferOffers: [],
     pendingEvent: null,
@@ -223,6 +228,9 @@ export function stepWithLog(state: GameState, action: Action): { state: GameStat
       break;
     case "buy_item":
       buyItem(draft, action.item);
+      break;
+    case "raise_potential":
+      raisePotential(draft, action.method);
       break;
     case "advance":
       advance(draft, rng, log);

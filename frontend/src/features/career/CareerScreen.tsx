@@ -3,54 +3,109 @@
 import { EmptyCareer } from "@/components/EmptyCareer";
 import { NewCareerButton } from "@/components/NewCareerButton";
 import { HighSchoolHistory } from "@/components/SchoolRecords";
-import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
-import { StatCards } from "@/components/StatCards";
+import { statItems } from "@/components/StatCards";
 import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
-import { findInjuryName } from "@/content/injuries";
-import { CONTRACT_TYPE_LABELS, POSITION_LABELS, RETIRE_REASON_LABELS } from "@/content/labels";
+import { findInjuryName, isSeasonOut } from "@/content/injuries";
+import { CONTRACT_TYPE_LABELS } from "@/content/labels";
 import { TeamName } from "@/components/TeamName";
 import { ECONOMY } from "@/content/tuning";
-import { sumBattingLines, sumPitchingLines, type GameState } from "@/engine";
-import { specOfPlayer } from "@/lib/character/avatar";
+import {
+  sumBattingLines,
+  sumPitchingLines,
+  type Contract,
+  type GameState,
+} from "@/engine";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
 import { useGame } from "@/store/GameProvider";
 import { RetirePrompt } from "@/features/account/RetirePrompt";
 import { CareerCard } from "./CareerCard";
+import { CareerHead } from "./CareerHead";
 import { CareerJourney } from "./CareerJourney";
 import { CareerMoney } from "./CareerMoney";
 import cardCss from "./careerCard.module.css";
 import { SeasonTable } from "./SeasonTable";
 
+// 통산 기록표: 정규시즌과 포스트시즌을 한 줄씩. 수비 세부 기록은 시즌 기록표에서 본다
+const HIDDEN_IN_TOTALS = new Set(["수비율", "실책", "호수비"]);
+
 export function Totals({ game }: { game: GameState }) {
   const { history } = game;
   const isBatter = game.player.playerType === "batter";
+  const { position } = game.player;
   const postseasons = history.filter((season) => season.postseason).length;
-  const injuries = history.reduce((sum, season) => sum + season.injuries.length, 0);
+  const injuries = history.reduce(
+    (sum, season) => sum + season.injuries.length,
+    0,
+  );
   const missed = history.reduce((sum, season) => sum + season.gamesMissed, 0);
   const earnings = history.reduce((sum, season) => sum + season.salary, 0);
   const bestOvr = Math.max(...history.map((season) => season.ovrEnd));
   const awards = history.reduce((sum, season) => sum + season.awards.length, 0);
 
+  const itemsOf = (split: "regular" | "postseason") => {
+    const items = isBatter
+      ? statItems(
+          sumBattingLines(
+            history.map((season) =>
+              split === "regular"
+                ? regularBatting(season)
+                : season.batting?.postseason,
+            ),
+          ),
+          undefined,
+          position,
+        )
+      : statItems(
+          undefined,
+          sumPitchingLines(
+            history.map((season) =>
+              split === "regular"
+                ? regularPitching(season)
+                : season.pitching?.postseason,
+            ),
+          ),
+          position,
+        );
+    return items.filter((item) => !HIDDEN_IN_TOTALS.has(item.label));
+  };
+  const rows: [string, ReturnType<typeof itemsOf>][] = [
+    ["정규시즌", itemsOf("regular")],
+  ];
+  if (postseasons > 0)
+    rows.push([`포스트시즌 ${postseasons}회`, itemsOf("postseason")]);
+
   return (
     <section className={styles.card}>
-      <h2 className={styles.sectionTitle}>통산 기록 (정규시즌)</h2>
-      <StatCards
-        batting={isBatter ? sumBattingLines(history.map(regularBatting)) : undefined}
-        pitching={isBatter ? undefined : sumPitchingLines(history.map(regularPitching))}
-      />
-      {postseasons > 0 && (
-        <>
-          <h3 className={styles.sectionTitle}>통산 포스트시즌 ({postseasons}회 진출)</h3>
-          <StatCards
-            batting={isBatter ? sumBattingLines(history.map((season) => season.batting?.postseason)) : undefined}
-            pitching={isBatter ? undefined : sumPitchingLines(history.map((season) => season.pitching?.postseason))}
-          />
-        </>
-      )}
+      <h2 className={styles.sectionTitle}>통산 기록</h2>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th className={styles.cellTeam}>구분</th>
+              {rows[0][1].map((item) => (
+                <th key={item.label}>{item.label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([label, items]) => (
+              <tr key={label}>
+                <th scope="row" className={styles.cellTeam}>
+                  {label}
+                </th>
+                {items.map((item) => (
+                  <td key={item.label}>{item.value}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className={styles.money}>
-        {history.length}시즌 · 최고 OVR {bestOvr} · 통산 연봉 {formatSalary(earnings)} · 수상 {awards}회 · 부상 {injuries}회,{" "}
-        {missed}경기 결장
+        {history.length}시즌 · 최고 OVR {bestOvr} · 통산 연봉{" "}
+        {formatSalary(earnings)} · 수상 {awards}회 · 부상 {injuries}회, {missed}
+        경기 결장
       </p>
     </section>
   );
@@ -62,7 +117,9 @@ function RetirementSummary({ game }: { game: GameState }) {
   if (game.careerStatus !== "retired" || history.length === 0) return null;
 
   const best = history.reduce((a, b) => (b.ovrEnd > a.ovrEnd ? b : a));
-  const firstTeamSeasons = history.filter((season) => season.level === "first_team").length;
+  const firstTeamSeasons = history.filter(
+    (season) => season.level === "first_team",
+  ).length;
   const postseasons = history.filter((season) => season.postseason).length;
   const champions = history.filter((season) => season.champion).length;
   const awards = history.reduce((sum, season) => sum + season.awards.length, 0);
@@ -71,10 +128,12 @@ function RetirementSummary({ game }: { game: GameState }) {
     <section className={styles.notice}>
       <strong>은퇴 요약</strong>
       <p>
-        {history[0].year}~{history[history.length - 1].year}년 · {history.length}시즌 · 1군 {firstTeamSeasons}시즌
+        {history[0].year}~{history[history.length - 1].year}년 ·{" "}
+        {history.length}시즌 · 1군 {firstTeamSeasons}시즌
       </p>
       <p>
-        전성기 {best.year}년 OVR {best.ovrEnd} · 가을야구 {postseasons}회 · 우승 {champions}회 · 수상 {awards}회
+        전성기 {best.year}년 OVR {best.ovrEnd} · 가을야구 {postseasons}회 · 우승{" "}
+        {champions}회 · 수상 {awards}회
       </p>
       <div className={styles.actions}>
         <NewCareerButton />
@@ -82,6 +141,29 @@ function RetirementSummary({ game }: { game: GameState }) {
     </section>
   );
 }
+
+// 같은 구단과 해마다 맺은 재계약은 한 줄로 묶는다 (기간과 연봉 변화만 보여 준다)
+type ContractRow = { first: Contract; last: Contract };
+
+function contractRows(contracts: Contract[]): ContractRow[] {
+  const rows: ContractRow[] = [];
+  for (const contract of contracts) {
+    const prev = rows[rows.length - 1];
+    if (
+      prev &&
+      contract.type === "re_sign" &&
+      prev.last.teamCode === contract.teamCode &&
+      prev.first.type === "re_sign"
+    ) {
+      prev.last = contract;
+    } else {
+      rows.push({ first: contract, last: contract });
+    }
+  }
+  return rows;
+}
+
+const yearOf = (season: number) => ECONOMY.startYear + season - 1;
 
 export function ContractHistory({ game }: { game: GameState }) {
   return (
@@ -98,14 +180,22 @@ export function ContractHistory({ game }: { game: GameState }) {
             </tr>
           </thead>
           <tbody>
-            {game.contracts.map((contract) => (
-              <tr key={contract.startSeason}>
-                <th scope="row">{ECONOMY.startYear + contract.startSeason - 1}</th>
-                <td>{CONTRACT_TYPE_LABELS[contract.type]}</td>
+            {contractRows(game.contracts).map(({ first, last }) => (
+              <tr key={first.startSeason}>
+                <th scope="row">
+                  {first === last
+                    ? yearOf(first.startSeason)
+                    : `${yearOf(first.startSeason)}–${yearOf(last.endSeason)}`}
+                </th>
+                <td>{CONTRACT_TYPE_LABELS[first.type]}</td>
                 <td className={styles.cellTeam}>
-                  <TeamName code={contract.teamCode} withLeague />
+                  <TeamName code={first.teamCode} withLeague />
                 </td>
-                <td>{formatSalary(contract.salary)}</td>
+                <td>
+                  {first === last || first.salary === last.salary
+                    ? formatSalary(first.salary)
+                    : `${formatSalary(first.salary)} → ${formatSalary(last.salary)}`}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -144,7 +234,9 @@ export function AwardHistory({ game }: { game: GameState }) {
 }
 
 export function InjuryHistory({ game }: { game: GameState }) {
-  const rows = game.history.flatMap((season) => season.injuries.map((injury) => ({ year: season.year, injury })));
+  const rows = game.history.flatMap((season) =>
+    season.injuries.map((injury) => ({ year: season.year, injury })),
+  );
   if (rows.length === 0) return null;
 
   return (
@@ -167,7 +259,7 @@ export function InjuryHistory({ game }: { game: GameState }) {
                 <td>{findInjuryName(injury.code)}</td>
                 <td>{injury.gameNumber}번째</td>
                 <td>
-                  {injury.games}경기{injury.seasonEnding && " (시즌 아웃)"}
+                  {injury.games}경기{isSeasonOut(injury) && " (시즌 아웃)"}
                 </td>
               </tr>
             ))}
@@ -220,19 +312,7 @@ export function CareerScreen() {
 
   return (
     <>
-      <section className={`${styles.card} ${styles.careerHead}`}>
-        <PlayerAvatar spec={specOfPlayer(game.player)} crop={BUST_CROP} className={styles.bust} />
-        <div className={styles.identity}>
-          <p className={styles.overline}>
-            {game.retireReason ? `${RETIRE_REASON_LABELS[game.retireReason]} · 만 ${game.age}세` : `현역 · 만 ${game.age}세`}
-          </p>
-          <h1 className={styles.playerName}>{game.player.name}</h1>
-          <p className={styles.meta}>
-            {POSITION_LABELS[game.player.position]} · <TeamName code={game.teamCode} withLeague /> ·{" "}
-            <TeamName code={game.player.school} /> 출신
-          </p>
-        </div>
-      </section>
+      <CareerHead game={game} />
 
       <CareerJourney game={game} />
       <CareerMoney game={game} />

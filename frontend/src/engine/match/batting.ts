@@ -1,6 +1,7 @@
 import { SIM } from "@/content/tuning";
 import { emptyBattingLine } from "../model/lines";
 import type { BattingLine, BatterProfile } from "../model/types";
+import type { BatterPosition } from "../model/values";
 import { chance, poisson, weightedPick, type Rng } from "../rng/rng";
 import { breakTie, clamp, factor, withOuts } from "./performance";
 
@@ -36,7 +37,13 @@ function runnersScoring(rng: Rng, probability: number): number {
 }
 
 // 타자 한 경기. 경기 결과(팀 득점·실점)와 선수 기록을 같은 흐름에서 만든다 (GAME_RULES 5.2)
-export function simulateBattingGame(rng: Rng, attrs: Attrs, league: number, edge = 0): BatterGameResult {
+export function simulateBattingGame(
+  rng: Rng,
+  attrs: Attrs,
+  league: number,
+  position: BatterPosition,
+  edge = 0,
+): BatterGameResult {
   const rates = plateAppearanceRates(attrs, league);
   const line = emptyBattingLine();
   line.games = 1;
@@ -106,12 +113,28 @@ export function simulateBattingGame(rng: Rng, attrs: Attrs, league: number, edge
     if (chance(rng, clamp(scoreChance, 0.05, 0.95))) line.runs++;
   }
 
+  // 수비: 실책은 상대에게 점수를 주고, 호수비는 점수를 막는다
+  const defense = SIM.defense;
+  const errorRate = defense.errorRate[position] / factor(attrs.defense, league, defense.scale);
+  const playRate = defense.errorRate[position] * factor(attrs.defense, league, defense.scale);
+  let runsSaved = 0;
+  line.chances = poisson(rng, defense.chances[position]);
+  for (let i = 0; i < line.chances; i++) {
+    if (chance(rng, errorRate)) {
+      line.errors++;
+      if (chance(rng, defense.runValue)) runsSaved--;
+    } else if (chance(rng, playRate)) {
+      line.greatPlays++;
+      if (chance(rng, defense.runValue)) runsSaved++;
+    }
+  }
+
   // 팀 득점 = 동료들이 만든 득점 + 이 선수의 타점. 구단 전력이 앞서면 동료 득점이 늘고 상대 득점이 준다
   const tilt = edge * SIM.edgeRuns;
   const score = breakTie(
     rng,
     poisson(rng, (SIM.runsPerGame - SIM.averageBatterRbi) * (1 + tilt)) + line.rbi,
-    poisson(rng, SIM.runsPerGame * (1 - tilt)),
+    Math.max(0, poisson(rng, SIM.runsPerGame * (1 - tilt)) - runsSaved),
   );
   return { line, ...score };
 }

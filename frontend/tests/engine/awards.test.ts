@@ -54,7 +54,7 @@ function raceOf(season: SeasonRecord, code: string, state = veteran()) {
 describe("수상", () => {
   it("타이틀은 그 시즌 1위 경쟁자보다 기록이 좋으면 받는다", () => {
     const codes = awardCodes(record({ batting: { first_half: monsterBatter } }));
-    expect(codes).toEqual(expect.arrayContaining(["batting_title", "most_hits", "home_run_king", "rbi_king", "best_nine_batter"]));
+    expect(codes).toEqual(expect.arrayContaining(["batting_title", "most_hits", "home_run_king", "rbi_king", "golden_glove_kbo_batter"]));
     expect(codes).not.toContain("stolen_base_king");
   });
 
@@ -127,13 +127,34 @@ describe("수상", () => {
     const mlbSeason = record({ teamCode: "bronx_yankees", rank: 2, batting: { first_half: star } });
     expect(awardCodes(kboSeason)).not.toContain("mvp_batter");
     expect(awardCodes(mlbSeason)).toContain("mvp_batter");
-    for (const code of ["home_run_king", "batting_title", "best_nine_batter"]) {
+    for (const code of ["home_run_king", "batting_title"]) {
       expect(raceOf(mlbSeason, code)?.rival).toBeLessThan(raceOf(kboSeason, code)?.rival ?? 0);
     }
     const ace = { ...emptyPitchingLine(), outs: 600, er: 40, wins: 20, so: 200, games: 30, gs: 30 };
     const kboEra = raceOf(record({ pitching: { first_half: ace } }), "era_title", veteran(STARTER))?.rival ?? 0;
     const mlbEra = raceOf(record({ teamCode: "bronx_yankees", pitching: { first_half: ace } }), "era_title", veteran(STARTER))?.rival ?? 0;
     expect(mlbEra).toBeGreaterThan(kboEra);
+  });
+
+  it("같은 기록이라도 리그마다 받는 상의 이름과 종류가 다르다", () => {
+    const glove = { ...greatBatter, games: 144, chances: 650, errors: 5, greatPlays: 50 };
+    const kbo = awardCodes(record({ batting: { first_half: glove } }));
+    const mlb = awardCodes(record({ teamCode: "bronx_yankees", rank: 2, batting: { first_half: glove } }));
+    expect(kbo).toEqual(expect.arrayContaining(["golden_glove_kbo_batter", "defense_award_kbo"]));
+    expect(mlb).toEqual(expect.arrayContaining(["silver_slugger", "gold_glove"]));
+    expect([...kbo, ...mlb]).not.toContain("best_nine_batter");
+  });
+
+  it("수비 좋은 유격수는 OPS가 기준에 못 미쳐도 WAR로 MVP를 받는다", () => {
+    const glove = { ...emptyBattingLine(), games: 144, pa: 620, ab: 540, hits: 175, doubles: 35, hr: 30, rbi: 100, bb: 75, chances: 650, errors: 8, greatPlays: 45 };
+    expect(ops(glove)).toBeLessThan(1.18);
+    const atPosition = (position: "SS" | "1B") => {
+      const state = veteran();
+      return { ...state, player: { ...state.player, position } } as GameState;
+    };
+    expect(awardCodes(record({ batting: { first_half: glove } }), atPosition("SS"))).toContain("mvp_batter");
+    const noGlove = { ...glove, errors: 8, greatPlays: 8 };
+    expect(awardCodes(record({ batting: { first_half: noGlove } }), atPosition("1B"))).not.toContain("mvp_batter");
   });
 
   it("MLB는 지구 3위 안이어야 가을야구권이라 MVP를 받는다", () => {
@@ -150,7 +171,7 @@ describe("수상", () => {
       const seasons = 300;
       for (let i = 0; i < seasons; i++) {
         let line = emptyBattingLine();
-        for (let game = 0; game < 144; game++) line = addBattingLines(line, simulateBattingGame(rng, attrs, leagueOvr(league, "first_team")).line);
+        for (let game = 0; game < 144; game++) line = addBattingLines(line, simulateBattingGame(rng, attrs, leagueOvr(league, "first_team"), "SS").line);
         sums.avg += avg(line) ?? 0;
         sums.ops += ops(line) ?? 0;
         sums.hr += line.hr;

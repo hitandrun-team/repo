@@ -154,10 +154,12 @@ export const TRANSFER = {
   callUpMinPa: 250,
   callUpMaxEra: 2.5,
   callUpMinOuts: 90,
-  // 한국에서 이 나이가 넘었는데 퓨처스에 있거나 1군 기준을 겨우 넘는 선수에게 대만 구단이 주전 자리를 제안한다
+  // 한국에서 이 나이가 넘었는데 퓨처스에 있거나 1군 기준을 겨우 넘는 선수, 또는 나이와 상관없이
+  // 퓨처스에 taiwanStuckSeasons 시즌 연속 머문 선수에게 대만 구단이 주전 자리를 제안한다
   taiwanAge: 30,
   taiwanOvrMargin: 4,
-  taiwanChance: 0.35,
+  taiwanStuckSeasons: 2,
+  taiwanChance: 0.5,
   returnOffers: 2,
   returnYears: 2,
   // 리그 기준 연봉에 곱하는 범위 (퍼센트)
@@ -358,6 +360,16 @@ export const ECONOMY = {
 };
 
 // 상점 규칙 (GAME_RULES 4.3 TBD). 허브마다 무작위로 몇 개만 뜨고, 시즌에 이만큼만 살 수 있다
+// 선수 칸의 잠재력 올리기 (💬G32). 자금 가격 = max(minPrice, 연봉 × salaryShare) × priceGrowth^(지금까지 자금으로 올린 횟수).
+// 잠재력 쿠폰은 결제가 정해지면 판다(장당 1,000원 예정). 지금은 쿠폰을 얻는 방법이 없다
+export const POTENTIAL_SHOP = {
+  moneyAmount: 2,
+  couponAmount: 3,
+  minPrice: 3000,
+  salaryShare: 0.5,
+  priceGrowth: 1.5,
+};
+
 export const SHOP = {
   itemsPerSeason: 1,
   minStock: 5,
@@ -465,6 +477,21 @@ export const EVENT_RULES = {
 };
 
 // 경기 시뮬레이션의 리그 평균 비율 (타석당). 능력치가 League OVR보다 높을수록 유리하게 조정된다
+// WAR(대체 선수 대비 승리 기여). 리그 평균 선수와 비교한 득점에 대체 선수 보정을 더하고, runsPerWin 점마다 1승으로 센다.
+// 타격은 wOBA 가중치로 센다. 리그 평균 타자는 SIM.rates대로 치므로 평균 wOBA도 거기서 나온다.
+// 포지션 보정은 144경기 기준이고 수비가 어려운 자리일수록 크다. 투수는 실점률을 리그 평균(측정값)과 비교한다
+export const WAR = {
+  runsPerWin: 10,
+  wobaWeights: { bb: 0.69, single: 0.89, double: 1.27, triple: 1.62, hr: 2.1 },
+  wobaScale: 1.15,
+  positionRuns: { C: 11, "1B": -11, "2B": 2, "3B": 2, SS: 7, LF: -7, CF: 2, RF: -7 },
+  // 대체 선수와의 차이: 타자는 600타석에 20점, 투수는 9이닝에 선발 1점·불펜 0.5점
+  replacementRunsPerPa: 20 / 600,
+  replacementRa9: { SP: 1, RP: 0.5 },
+  // 리그 평균 투수(능력치 = League OVR)의 9이닝당 실점. 선발 4.17·불펜 4.06을 쟀다 (2026-11-14)
+  leagueRa9: 4.15,
+};
+
 export const SIM = {
   rates: {
     bb: 0.085,
@@ -494,6 +521,15 @@ export const SIM = {
     hrByManagement: 80,
     hitsByBreaking: 190,
     hitsByStuff: 250,
+  },
+  // 수비. 포지션마다 경기당 수비 기회(평균)와 기회 하나에서 실책이 나올 확률이 다르다.
+  // 호수비 확률도 같은 값에서 출발해서, 능력치가 리그 평균이면 실책과 호수비 수가 비슷해진다.
+  // 수비 능력치가 리그보다 scale만큼 높으면 실책은 절반, 호수비는 2배가 된다. 호수비와 실책은 runValue 확률로 실점 하나를 막거나 내준다
+  defense: {
+    chances: { C: 7.5, "1B": 8.5, "2B": 4.8, "3B": 2.8, SS: 4.5, LF: 2.0, CF: 2.6, RF: 2.1 },
+    errorRate: { C: 0.008, "1B": 0.006, "2B": 0.016, "3B": 0.045, SS: 0.03, LF: 0.016, CF: 0.012, RF: 0.016 },
+    scale: 55,
+    runValue: 0.75,
   },
   runsPerGame: 4.5,
   // 구단 전력 차이가 득점에 주는 영향. 전력이 0.05 앞서면 우리 팀 득점은 그 배만큼 늘고 상대 득점은 준다
