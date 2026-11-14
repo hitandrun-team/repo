@@ -80,6 +80,13 @@ class CareerService:
             snapshot=req.snapshot,
         )
 
+    async def get_my_career_save(self, user_id: int) -> CareerSave:
+        career = await self.get_my_career(user_id)
+        save = await self.career_repo.get_save(career.id)
+        if not save:
+            raise AppException(404, "SAVE_NOT_FOUND", "Save not found.")
+        return save
+
     async def get_retired_career_save(self, user_id: int, career_id: int) -> CareerSave:
         save = await self.career_repo.get_retired_save(user_id, career_id)
         if not save:

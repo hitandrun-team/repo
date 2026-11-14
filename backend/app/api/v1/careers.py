@@ -76,6 +76,15 @@ async def get_retired_careers(
     return await service.get_retired_careers(user_id)
 
 
+@router.get("/me/save", response_model=CareerSaveResponse)
+async def get_my_career_save(
+    user_id: int = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    service = CareerService(db)
+    return await service.get_my_career_save(user_id)
+
+
 @router.get("/me/retired/{career_id}/save", response_model=CareerSaveResponse)
 async def get_retired_career_save(
     career_id: int,

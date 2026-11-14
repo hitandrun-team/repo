@@ -365,6 +365,14 @@ export function retiredCareers(client: ServerClient): Promise<ServerResult<Serve
 // PUT /careers/me/save로 올린 것과 같은 모양 (saveUploadBody)
 const saveBodySchema = z.object({ save_version: z.int(), actions: z.array(z.unknown()), snapshot: z.record(z.string(), z.unknown()) });
 
+// 활성 커리어 세이브. 서버에 없으면 404로 실패한다
+export async function activeCareerSave(client: ServerClient): Promise<ServerResult<SaveFile>> {
+  const body = await serverRequest(client, `${API_PREFIX}/careers/me/save`, { schema: saveBodySchema });
+  if (!body.ok) return body;
+  const parsed = parseSave(JSON.stringify(saveFromServer(body.value as ReturnType<typeof saveUploadBody>)));
+  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "invalid" } };
+}
+
 // 은퇴한 커리어 하나의 세이브. 팀원에게 요청한 엔드포인트다 (FE.md 💬E28). 서버에 아직 없으면 404로 실패한다.
 // 받은 세이브도 parseSave로 형식 검사를 거친 것만 쓴다
 export async function retiredCareerSave(client: ServerClient, careerId: number): Promise<ServerResult<SaveFile>> {
