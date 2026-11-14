@@ -1,0 +1,20 @@
+{
+  "background": {
+    "tool": "davidkim9/pixel-art-mcp",
+    "commit": "b99835bb76041c2364933a6ab7724f0c90f44fd0",
+    "calls": 9,
+    "validation": {
+      "ok": true,
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "motion": {
+    "tool": "patch-gg/pixelfx",
+    "commit": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "fps": 15,
+    "frames": 48,
+    "release": 16,
+    "contact": 21
+  }
+}

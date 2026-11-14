@@ -32,6 +32,8 @@ import { formNumber, formTone } from "./formText";
 import modal from "./modal.module.css";
 import story from "./story.module.css";
 import { keyMoments } from "@/lib/story";
+import { useReducedMotion } from "@/lib/motion";
+import { MatchScene } from "./MatchScene";
 
 // 경기 하나를 보여 주는 시간(밀리초)
 const NORMAL_DELAY = 90;
@@ -181,15 +183,16 @@ type Props = {
 export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   const { before, log } = playback;
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   // 움직임을 줄이는 설정을 켠 사용자에게는 바로 결과를 보여 준다
-  const [reducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const reducedMotion = useReducedMotion();
   const [counted, setCounted] = useState(0);
   const [skipping, setSkipping] = useState(reducedMotion);
   const [fast, setFast] = useState(false);
   // 고른 이벤트가 시즌 이벤트 목록의 몇 번째인지. 값이 있는 동안은 결과 팝업을 띄우고 경기를 멈춘다
   const [resultIndex, setResultIndex] = useState<number | null>(null);
   const result = resultIndex === null ? undefined : game.season.events[resultIndex];
-  const shown = skipping ? log.length : counted;
+  const shown = skipping || reducedMotion ? log.length : counted;
   const done = shown >= log.length;
   const event = done ? game.pendingEvent : null;
 
@@ -201,7 +204,12 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   );
 
   useEffect(() => {
-    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+    if (dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+      // 첫 버튼으로 자동 스크롤되면 새 구장 장면과 진행 제목이 가려진다.
+      heading.current?.focus({ preventScroll: true });
+      dialog.current.scrollTop = 0;
+    }
   }, []);
 
   useEffect(() => {
@@ -265,7 +273,7 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
         onClose={handleClose}
         aria-labelledby="playback-title"
       >
-        <h2 id="playback-title" className={modal.title}>
+        <h2 id="playback-title" className={modal.title} ref={heading} tabIndex={-1}>
           {SPLIT_LABELS[split]} {done && !event ? "종료" : "진행 중"}
         </h2>
 
@@ -286,6 +294,7 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
           <span>출전 {isBatter ? totals.batting.games : totals.pitching.games}경기</span>
         </p>
 
+        <MatchScene player={before.player} playing={!done && !result} fast={fast} />
         <RankRow status={status} team={totals.team} game={before} inPostseason={totals.inPostseason} series={lastEntry?.series} />
         <FormRow status={lastEntry?.status ?? before.status} />
 

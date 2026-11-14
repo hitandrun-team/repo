@@ -476,7 +476,7 @@ function drawBallFlight(p: Pixels, [x0, y0]: Point, flight: number): void {
   put(p, x, y, SEAM);
 }
 
-function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose): void {
+function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose, ball = true): void {
   const { look, playerType, gear } = spec;
   const isBatter = playerType === "batter";
   const holdsTrophy = spec.holding === "trophy";
@@ -505,7 +505,7 @@ function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose
   const farArm = () => {
     arm(board, p, farShoulder, at(raw.farElbow), farHand, width);
     skinHand(board, p, farHand);
-    if (raw.ballFlight === 0) ballSprite(board, farHand[0] + 3, farHand[1] - 6);
+    if (ball && raw.ballFlight === 0) ballSprite(board, farHand[0] + 3, farHand[1] - 6);
   };
 
   // 글러브 쪽 팔
@@ -555,7 +555,7 @@ function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose
     gloveArm();
   }
 
-  if (raw.ballFlight > 0) drawBallFlight(figure, [farHand[0] + 4, farHand[1] - 4], raw.ballFlight);
+  if (ball && raw.ballFlight > 0) drawBallFlight(figure, [farHand[0] + 4, farHand[1] - 4], raw.ballFlight);
 }
 
 // 등번호. 64픽셀에서는 가슴에 넣으면 팔과 글러브에 가려서 그림 왼쪽 위에 카드 번호처럼 쓴다.
@@ -564,7 +564,7 @@ function drawNumber(p: Pixels, { look }: AvatarSpec): void {
   digits(p, 2, 2, String(look.number).padStart(2, "0"), color(UNIFORMS[look.uniform].trim[0]));
 }
 
-export type DrawOptions = { background: boolean };
+export type DrawOptions = { background: boolean; number?: boolean; ball?: boolean };
 
 export function createAvatarBuffers() {
   return {
@@ -576,16 +576,16 @@ export function createAvatarBuffers() {
 
 export type AvatarBuffers = ReturnType<typeof createAvatarBuffers>;
 
-export function drawAvatar(buffers: AvatarBuffers, spec: AvatarSpec, pose: Pose, { background }: DrawOptions): Pixels {
+export function drawAvatar(buffers: AvatarBuffers, spec: AvatarSpec, pose: Pose, { background, number = true, ball = true }: DrawOptions): Pixels {
   const { frame, figure, scratch } = buffers;
   frame.data.fill(0);
   figure.data.fill(0);
   if (background) drawField(frame, spec.playerType === "batter");
 
-  drawFigure(figure, scratch, spec, pose);
+  drawFigure(figure, scratch, spec, pose, ball);
   overlay(frame, figure, spec.left);
   // 트로피를 든 축하 그림에는 카드 번호를 넣지 않는다 (트로피 자리와 겹친다)
-  if (!spec.holding) drawNumber(frame, spec);
+  if (!spec.holding && number) drawNumber(frame, spec);
   return frame;
 }
 

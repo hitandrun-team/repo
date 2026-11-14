@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "name": "stadium",
+  "kind": "sprite",
+  "image": "stadium.png",
+  "size": {
+    "w": 256,
+    "h": 112
+  },
+  "sourceSize": {
+    "w": 256,
+    "h": 112
+  },
+  "pixelsPerUnit": 16,
+  "paletteId": "match_stadium",
+  "layout": {
+    "type": "png"
+  },
+  "frames": [
+    {
+      "name": "stadium_0",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 112
+      },
+      "durationMs": 100,
+      "pivotPx": {
+        "x": 128,
+        "y": 56
+      }
+    }
+  ],
+  "tags": []
+}
