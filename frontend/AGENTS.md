@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## 이 프로젝트의 작업 지침
+
+작업을 시작하기 전에 [`docs/CODEX_GUIDE.md`](../docs/CODEX_GUIDE.md)를 읽는다. 백엔드(`backend/`)는 고치지 않는다.
