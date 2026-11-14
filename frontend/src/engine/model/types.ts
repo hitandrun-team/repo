@@ -296,9 +296,11 @@ export type GameState = {
   trainingsLeft: number;
   specialTrainingsLeft: number;
   retirementRefusals: number;
-  // 잠재력 쿠폰 보유 수, 자금으로 잠재력을 올린 시즌들 (💬G32)
+  // 잠재력 쿠폰 보유 수 (💬G32)
   coupons: number;
-  potentialRaises: number[];
+  // 자금 강화: 성공한 단계(0~5)와 도전한 시즌들. 실패한 도전도 시즌 기회를 쓰므로 둘을 따로 둔다
+  potentialLevel: number;
+  potentialTries: number[];
   pendingDecision: PendingDecision;
   transferOffers: TransferOffer[];
   // 이벤트에 답할 때까지 경기가 멈춘다. 이때 phase는 first_half 또는 second_half다

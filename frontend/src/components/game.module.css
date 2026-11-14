@@ -407,7 +407,77 @@
   font-size: 14px;
 }
 
-.potentialShop small {
+.potentialShop small,
+.potentialNext {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.potentialRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+}
+
+.potentialRow strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.potentialCoupon {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* 강화 단계: 기록지 칸 다섯 개. 성공한 단계는 남색 잉크로 채운다 */
+.potentialStages {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.potentialStages i {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--border-strong);
+}
+
+.potentialStages i.potentialStageDone {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.potentialSuccess,
+.potentialFail {
+  font-size: 13px;
+}
+
+.potentialSuccess {
+  color: var(--accent);
+}
+
+.potentialFail {
+  color: var(--text-muted);
+}
+
+/* 확인 창의 숫자 */
+.potentialFacts {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.potentialFacts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.potentialFacts dt {
   color: var(--text-muted);
 }
 
@@ -923,6 +993,7 @@
   .page button.trainKey {
     min-height: 40px;
     padding: 0 10px;
+    white-space: nowrap;
   }
 
   .timeline {
@@ -1021,4 +1092,23 @@
 .profile .identity {
   flex: 1;
   min-width: 0;
+}
+
+/* 아주 좁은 휴대폰(320~400px): 올스타 브레이크에 훈련·특별 키가 함께 나오면 글자가 두 줄로 쪼개지고 막대가 거의 사라졌다.
+   변화 칸과 간격을 줄이고 키 여백을 좁혀서 한 줄에 둔다 */
+@media (max-width: 400px) {
+  .barRow {
+    grid-template-columns: 48px minmax(32px, 1fr) 22px 24px auto;
+    gap: 4px;
+  }
+
+  .page button.trainKey {
+    padding: 0 6px;
+  }
+
+  /* 두 키에 모두 담으면 빼기 버튼과 ×1이 붙어 넓어지므로 둘째 키는 아랫줄로 내린다 */
+  .trainButtons {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
 }

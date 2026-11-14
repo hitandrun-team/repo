@@ -13,11 +13,13 @@ import { postseasonCut, rankOf, simulatedStandings } from "./standings";
 // 계약 기간이 남아 있어도 온다. 입단하면 남은 계약은 새 계약으로 바뀐다.
 // 해외에서 나이가 들거나 퓨처스로 내려가면 국내 복귀 제안이 온다. 한국에서 자리를 잃은 베테랑에게는 대만 구단이 제안한다.
 
-function makeOffer(draft: GameState, rng: Rng, teamCode: string, minYears: number, maxYears: number): TransferOffer {
+// callUp이면 첫 시즌 1군을 보장하므로 연봉도 1군 기준이다
+function makeOffer(draft: GameState, rng: Rng, teamCode: string, minYears: number, maxYears: number, callUp = false): TransferOffer {
   const league = leagueOf(teamCode);
-  const base = salaryFor(draft.ovr, levelFor(draft.ovr, league), league);
+  const base = salaryFor(draft.ovr, callUp ? "first_team" : levelFor(draft.ovr, league), league);
   const percent = intBetween(rng, TRANSFER.minSalaryPercent, TRANSFER.maxSalaryPercent);
-  return { teamCode, years: intBetween(rng, minYears, maxYears), salary: Math.round((base * percent) / 10000) * 100 };
+  const offer = { teamCode, years: intBetween(rng, minYears, maxYears), salary: Math.round((base * percent) / 10000) * 100 };
+  return callUp ? { ...offer, callUp: true } : offer;
 }
 
 // 겹치지 않게 구단을 뽑는다. except에 든 구단은 빼고, 남은 구단보다 많이 뽑지 않는다
@@ -150,7 +152,8 @@ function taiwanOffers(draft: GameState, league: LeagueCode, rng: Rng, room: numb
   const stuck = recent.length === TRANSFER.taiwanStuckSeasons && recent.every((record) => record.level === "futures");
   if (league !== "KBO" || room <= 0 || !(fading || stuck) || !chance(rng, TRANSFER.taiwanChance)) return [];
   const teams = drawTeams(rng, ["CPBL"], intBetween(rng, 1, Math.min(2, room)), [draft.teamCode]);
-  return teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
+  // 주전 기회를 주는 제안이라 OVR이 대만 1군 기준에 못 미쳐도 첫 시즌은 1군에서 뛴다 (💬G34)
+  return teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears, true));
 }
 
 // 해외에서 맺은 계약이 이번 시즌으로 끝났는지. 해마다 1년씩 맺는 재계약은 빼서 매년 뜨지 않게 한다

@@ -145,6 +145,11 @@ describe("수상", () => {
     expect([...kbo, ...mlb]).not.toContain("best_nine_batter");
   });
 
+  it("규정 이닝을 채운 평균자책점 0.00도 평균자책점상을 받는다", () => {
+    const perfect = { ...emptyPitchingLine(), games: 30, gs: 30, outs: 600, er: 0, wins: 15, so: 180 };
+    expect(raceOf(record({ pitching: { first_half: perfect } }), "era_title", veteran(STARTER))?.won).toBe(true);
+  });
+
   it("수비 좋은 유격수는 OPS가 기준에 못 미쳐도 WAR로 MVP를 받는다", () => {
     const glove = { ...emptyBattingLine(), games: 144, pa: 620, ab: 540, hits: 175, doubles: 35, hr: 30, rbi: 100, bb: 75, chances: 650, errors: 8, greatPlays: 45 };
     expect(ops(glove)).toBeLessThan(1.18);

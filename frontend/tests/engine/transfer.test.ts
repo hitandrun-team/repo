@@ -183,6 +183,9 @@ describe("이적 제안", () => {
     const last = young.history[young.history.length - 1];
     const stuck = { ...young, history: [{ ...last, level: "futures" as const }, { ...last, level: "futures" as const }] };
     expect(offeredLeagues(stuck).has("CPBL")).toBe(true);
+    // OVR이 대만 1군 기준보다 낮아도 첫 시즌 1군을 보장한다
+    const taiwan = withOffers(stuck, inLeague("CPBL")).transferOffers.filter(inLeague("CPBL"));
+    expect(taiwan.every((offer) => offer.callUp)).toBe(true);
   });
 
   it("상을 받아도 OVR이 모자라면 해외 제안은 오지 않는다", () => {

@@ -64,7 +64,8 @@ export function createGame(seed: string, input: CreationInput): GameState {
     specialTrainingsLeft: 0,
     retirementRefusals: 0,
     coupons: 0,
-    potentialRaises: [],
+    potentialLevel: 0,
+    potentialTries: [],
     pendingDecision: null,
     transferOffers: [],
     pendingEvent: null,
@@ -110,7 +111,8 @@ export function createCareer(seed: string, input: CreationInput): GameState {
     specialTrainingsLeft: 0,
     retirementRefusals: 0,
     coupons: 0,
-    potentialRaises: [],
+    potentialLevel: 0,
+    potentialTries: [],
     pendingDecision: null,
     transferOffers: [],
     pendingEvent: null,
@@ -230,7 +232,7 @@ export function stepWithLog(state: GameState, action: Action): { state: GameStat
       buyItem(draft, action.item);
       break;
     case "raise_potential":
-      raisePotential(draft, action.method);
+      raisePotential(draft, action.method, rng);
       break;
     case "advance":
       advance(draft, rng, log);

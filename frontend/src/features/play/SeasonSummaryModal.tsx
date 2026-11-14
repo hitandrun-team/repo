@@ -6,7 +6,7 @@ import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
 import { LEVEL_LABELS } from "@/content/labels";
 import { TeamName } from "@/components/TeamName";
-import { postseasonCut, sumBattingLines, sumPitchingLines, type GameState } from "@/engine";
+import { postseasonCut, type GameState } from "@/engine";
 import { battingTones, pitchingTones, rankTone } from "@/lib/highlights";
 import { postseasonLabel } from "@/lib/postseason";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
@@ -38,9 +38,9 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
   if (!record) return null;
 
   const isBatter = game.player.playerType === "batter";
-  // 정규시즌과 포스트시즌을 합친 이번 시즌 전체 기록
-  const batting = sumBattingLines([regularBatting(record), record.batting?.postseason]);
-  const pitching = sumPitchingLines([regularPitching(record), record.pitching?.postseason]);
+  // 타이틀과 수상은 정규시즌 기록으로 정하므로 결산도 정규시즌 기록을 먼저 보여 준다. 포스트시즌은 대진 아래에 따로
+  const batting = regularBatting(record);
+  const pitching = regularPitching(record);
   const tone = record.rank ? rankTone(record.rank, record.level, postseasonCut(record.teamCode)) : undefined;
   const awards = record.awards.flatMap((code) => findAward(code) ?? []);
   const prize = awards.reduce((sum, award) => sum + (award.effect.money ?? 0), 0);
@@ -70,7 +70,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
           )}
         </p>
 
-        <h3 className={modal.subtitle}>{record.postseason ? "시즌 기록 (정규시즌 + 포스트시즌)" : "시즌 기록"}</h3>
+        <h3 className={modal.subtitle}>정규시즌 기록</h3>
         <StatCards
           batting={isBatter ? batting : undefined}
           pitching={isBatter ? undefined : pitching}
@@ -99,6 +99,12 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
           <>
             <h3 className={modal.subtitle}>포스트시즌</h3>
             <PostseasonBracket bracket={record.bracket} teamCode={record.teamCode} />
+            <StatCards
+              batting={isBatter ? record.batting?.postseason : undefined}
+              pitching={isBatter ? undefined : record.pitching?.postseason}
+              position={game.player.position}
+              only={isBatter ? BATTER_CARDS : PITCHER_CARDS}
+            />
           </>
         )}
 

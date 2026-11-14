@@ -2,9 +2,10 @@
 
 import { DEFAULT_BATTER_GEAR, DEFAULT_GEAR, DEFAULT_LOOK, DEFAULT_PITCHER_GEAR } from "@/content/appearance";
 import { PRO_TEAMS } from "@/content/teams";
+import { POTENTIAL_SHOP } from "@/content/tuning";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -245,6 +246,20 @@ function migrateV11(raw: SaveV9): unknown {
   return { ...raw, saveVersion: 12, state: { ...raw.state, coupons: 0, potentialRaises: [] } };
 }
 
+type SaveV12 = { state?: { potentialRaises?: number[] } };
+
+// v13에서 자금 강화가 확률형 5단계가 됐다. 예전에는 도전이 곧 성공이었으므로, 올린 기록을 성공 단계로 바꾸고(5회 넘으면 5단계)
+// 그 시즌들을 도전 기록으로 옮긴다. 잠재력 상한과 자금은 그대로 둔다
+function migrateV12(raw: SaveV12): unknown {
+  if (!raw.state) return raw;
+  const { potentialRaises = [], ...state } = raw.state;
+  return {
+    ...raw,
+    saveVersion: 13,
+    state: { ...state, potentialLevel: Math.min(POTENTIAL_SHOP.successRates.length, potentialRaises.length), potentialTries: potentialRaises },
+  };
+}
+
 export function migrateSave(raw: unknown): MigrateResult {
   const version = (raw as { saveVersion?: unknown } | null)?.saveVersion;
   if (typeof version !== "number") {
@@ -263,5 +278,6 @@ export function migrateSave(raw: unknown): MigrateResult {
   const v9 = version <= 8 ? migrateV8(v8 as SaveV8) : v8;
   const v10 = version <= 9 ? migrateV9(v9 as SaveV9) : v9;
   const v11 = version <= 10 ? migrateV10(v10 as SaveV9) : v10;
-  return { ok: true, value: version <= 11 ? migrateV11(v11 as SaveV9) : v11 };
+  const v12 = version <= 11 ? migrateV11(v11 as SaveV9) : v11;
+  return { ok: true, value: version <= 12 ? migrateV12(v12 as SaveV12) : v12 };
 }

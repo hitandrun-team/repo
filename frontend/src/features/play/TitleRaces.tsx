@@ -34,7 +34,7 @@ export function TitleRaces({ game, record }: Props) {
             <li key={race.award.code} className={race.won ? modal.raceWon : undefined}>
               <strong>{race.award.name}</strong>
               <span>
-                나 {mine} · 경쟁자 {rival}
+                <span>나 {mine}</span> · <span>경쟁자 {rival}</span>
               </span>
               <em>{resultOf(race)}</em>
             </li>

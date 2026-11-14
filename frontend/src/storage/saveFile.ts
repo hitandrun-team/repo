@@ -28,6 +28,7 @@ import {
   PITCHER_POSITIONS,
   PLAYER_TYPES,
   POTENTIAL_GRADES,
+  POTENTIAL_MAX_LEVEL,
   RETIRE_REASONS,
   THROWING_HANDS,
   type Action,
@@ -316,7 +317,8 @@ const gameState: z.ZodType<GameState> = z.object({
   specialTrainingsLeft: count,
   retirementRefusals: count,
   coupons: count,
-  potentialRaises: z.array(count).max(200),
+  potentialLevel: z.int().min(0).max(POTENTIAL_MAX_LEVEL),
+  potentialTries: z.array(count).max(200),
   pendingDecision: z.enum(["retirement", "transfer"]).nullable(),
   transferOffers: z
     .array(

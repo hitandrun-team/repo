@@ -24,7 +24,7 @@ export function LoginPrompt({ onClose }: Props) {
       <h3 id="login-prompt-title">로그인하면 커리어가 서버에 남아요</h3>
       <p>
         지금은 이 브라우저에만 저장돼요. 방문 기록을 지우거나 기기를 바꾸면 이어 할 수 없어요. 구글로 로그인하면 계정에 커리어가
-        저장되고, 은퇴한 뒤에도 기록이 남아요.
+        저장되고, 은퇴한 뒤에도 기록이 남아요. 다른 기기에서 이어 하기는 아직 준비 중이에요.
       </p>
       {error && <p className={styles.bad}>{error}</p>}
       <div className={styles.actions}>

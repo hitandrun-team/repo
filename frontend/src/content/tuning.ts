@@ -360,14 +360,18 @@ export const ECONOMY = {
 };
 
 // 상점 규칙 (GAME_RULES 4.3 TBD). 허브마다 무작위로 몇 개만 뜨고, 시즌에 이만큼만 살 수 있다
-// 선수 칸의 잠재력 올리기 (💬G32). 자금 가격 = max(minPrice, 연봉 × salaryShare) × priceGrowth^(지금까지 자금으로 올린 횟수).
-// 잠재력 쿠폰은 결제가 정해지면 판다(장당 1,000원 예정). 지금은 쿠폰을 얻는 방법이 없다
+// 선수 탭의 잠재력 올리기 (💬G32).
+// 자금 강화: 시즌마다 한 번(스프링캠프·올스타 브레이크 합쳐서) 도전하고, 성공하면 단계 +1·잠재력 상한 +moneyAmount.
+// 실패해도 비용과 그 시즌 기회는 쓰이고, 단계와 상한은 그대로다. 단계별 성공 확률은 successRates, 최대 단계는 그 길이다.
+// 가격 = max(minPrice, 연봉 × salaryShare) × priceGrowth^(지금 성공 단계). 실패로는 오르지 않는다.
+// 잠재력 쿠폰은 자금 강화와 따로다: 확률·단계 없이 쓰면 +couponAmount. 판매는 결제가 정해지면 연다(장당 1,000원 예정)
 export const POTENTIAL_SHOP = {
   moneyAmount: 2,
   couponAmount: 3,
   minPrice: 3000,
   salaryShare: 0.5,
   priceGrowth: 1.5,
+  successRates: [0.7, 0.5, 0.4, 0.25, 0.1],
 };
 
 export const SHOP = {

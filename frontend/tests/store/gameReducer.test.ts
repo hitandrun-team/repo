@@ -107,7 +107,7 @@ describe("게임 화면 상태", () => {
     const created = run([{ type: "edit", input: { name: "시험선수" } }, { type: "create", seed: "welcome" }]);
     expect(created.welcome).toBe(true);
     expect(gameReducer(created, { type: "welcome_close" }).welcome).toBe(false);
-    const save = { saveVersion: 12 as const, savedAt: "", createdWith: created.createdWith!, actions: [], state: created.game! };
+    const save = { saveVersion: 13 as const, savedAt: "", createdWith: created.createdWith!, actions: [], state: created.game! };
     expect(gameReducer(created, { type: "restore", save }).welcome).toBe(false);
     expect(gameReducer(created, { type: "reset" }).welcome).toBe(false);
   });

@@ -171,9 +171,9 @@
   top: -8px;
   padding: 0 4px;
   border-radius: 6px;
-  background: var(--sub-soft);
-  color: var(--sub-strong);
-  box-shadow: 0 0 0 1px var(--sub);
+  background: var(--surface);
+  color: var(--text-muted);
+  box-shadow: 0 0 0 1px var(--border-strong);
   font-size: 11px;
   font-weight: 600;
   line-height: 16px;
@@ -338,9 +338,10 @@
   color: var(--accent-strong);
 }
 
+/* 포지션·보직 이동은 수상이 아니라서 브론즈 대신 중성 표시 */
 .tagMoved {
-  background: var(--sub-soft);
-  color: var(--sub-strong);
+  background: var(--surface-muted);
+  color: var(--text-muted);
 }
 
 /* 휴대폰: 경기장이 좁아지면 얼굴을 줄여 자리끼리 겹치지 않게 한다 */

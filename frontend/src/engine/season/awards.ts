@@ -87,7 +87,9 @@ function raceOf(award: AwardContent, record: SeasonRecord, state: GameState): Aw
   const rival = rivalValue(award, record, state);
   const qualified = meetsConditions(award, record, numbers);
   const beats = award.race.stat === "era" ? mine <= rival : mine >= rival;
-  const won = qualified && beats && mine > 0;
+  // 기록이 있어야 받는다. 평균자책점은 0.00이 가장 좋은 기록이라 던진 이닝으로 판단하고, 나머지는 0보다 커야 한다
+  const recorded = award.race.stat === "era" ? (numbers.outs ?? 0) > 0 : mine > 0;
+  const won = qualified && beats && recorded;
   // 놓친 타이틀은 1위와의 차이가 클수록 순위가 내려간다. 리그 배율이 있으면 계단 폭도 그만큼 달라진다
   const k = AWARD_LEAGUE_SCALE[leagueOf(record.teamCode)][award.race.stat] ?? 1;
   const gap = Math.max(0, award.race.stat === "era" ? mine - rival : rival - mine);

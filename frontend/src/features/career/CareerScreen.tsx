@@ -42,6 +42,8 @@ export function Totals({ game }: { game: GameState }) {
   const earnings = history.reduce((sum, season) => sum + season.salary, 0);
   const bestOvr = Math.max(...history.map((season) => season.ovrEnd));
   const awards = history.reduce((sum, season) => sum + season.awards.length, 0);
+  // 진행 중인 시즌은 아직 세지 않는다. 시즌 기록표의 통산 줄은 진행 중인 시즌까지 더한다
+  const playing = Boolean(game.season.batting?.first_half ?? game.season.pitching?.first_half) && game.phase !== "wrap_up";
 
   const itemsOf = (split: "regular" | "postseason") => {
     const items = isBatter
@@ -77,7 +79,7 @@ export function Totals({ game }: { game: GameState }) {
 
   return (
     <section className={styles.card}>
-      <h2 className={styles.sectionTitle}>통산 기록</h2>
+      <h2 className={styles.sectionTitle}>{playing ? "통산 기록 (마친 시즌)" : "통산 기록"}</h2>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>

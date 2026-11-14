@@ -10,12 +10,13 @@ import { SCHOOL_PHASE_LABELS, findTournament } from "@/content/highSchool";
 import { LEVEL_LABELS, PHASE_LABELS, POSITION_LABELS } from "@/content/labels";
 import { ALL_PRO_TEAMS, LEAGUE_CODES, LEAGUE_LABELS } from "@/content/teams";
 import { NEWS, NEWS_KIND_LABELS } from "@/content/news";
-import { PHASES, isHighSchool, type GameState } from "@/engine";
+import { isHighSchool, type GameState } from "@/engine";
 import { beginGoogleLogin, loginAvailable } from "@/features/account/login";
 import { CARD_TIER_LABELS, cardTier, summarizeCareer } from "@/lib/careerCard";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { careerTiles, gameTiles } from "@/lib/homeStats";
 import { LEAGUE_NEWS_LABELS, leagueNews, todayKey, type LeagueNews } from "@/lib/leagueNews";
+import { seasonProgress as progressOf } from "@/lib/timeline";
 import { serverClient } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
 import { useSession } from "@/store/session";
@@ -31,8 +32,7 @@ function useInBrowser(): boolean {
 // ── 내 커리어 ──
 
 function seasonProgress(game: GameState): { label: string; current: string; percent: number } {
-  const index = PHASES.indexOf(game.phase);
-  const percent = Math.round(((index + 1) / PHASES.length) * 100);
+  const percent = Math.round(progressOf(game.phase) * 100);
   if (isHighSchool(game)) return { label: "고3 시즌", current: SCHOOL_PHASE_LABELS[game.phase], percent };
   return { label: `${game.year}년 시즌`, current: PHASE_LABELS[game.phase], percent };
 }
@@ -143,7 +143,10 @@ export function AccountPanel() {
         <span className={home.overline}>기록 보존</span>
         <strong>로그인하면 커리어가 계정에 남아요</strong>
         <p>
-          {store.game ? "지금 커리어는 이 브라우저에만 저장돼요. 로그인하면 계정으로 옮겨요." : "기기를 바꾸거나 방문 기록을 지워도 이어 할 수 있어요."}
+          {/* 서버에 올린 세이브를 다른 기기에서 내려받아 이어 하는 기능은 아직 없다. 올리기와 은퇴 기록 보관까지만 된다 */}
+          {store.game
+            ? "지금 커리어는 이 브라우저에만 저장돼요. 로그인하면 계정 서버에도 올라가요."
+            : "커리어와 은퇴 기록이 계정 서버에 남아요. 다른 기기에서 이어 하기는 아직 준비 중이에요."}
         </p>
         {error && <p>{error}</p>}
       </div>

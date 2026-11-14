@@ -348,6 +348,22 @@ describe("고3 시즌 세이브 (형식 v10)", () => {
     expect(result.save.state.season.batting?.first_half).toMatchObject({ chances: 0, errors: 0, greatPlays: 0 });
   });
 
+  it("v12 세이브의 자금 강화 기록은 성공 단계로 바꾸고, 5회가 넘으면 5단계로 읽는다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 12;
+    const { potentialLevel, potentialTries, ...state } = raw.state;
+    void potentialLevel;
+    void potentialTries;
+    raw.state = { ...state, potentialRaises: [1, 1, 1, 1, 1, 1, 1] };
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.state.potentialLevel).toBe(5);
+    expect(result.save.state.potentialTries).toHaveLength(7);
+    expect(result.save.state.player.potentialCap).toBe(raw.state.player.potentialCap);
+    expect(result.save.state.money).toBe(raw.state.money);
+  });
+
   it("없는 대회, 프로가 아닌 지명 구단, 범위를 벗어난 대회 기록을 막는다", () => {
     const edited = (edit: (raw: any) => void) => { // eslint-disable-line @typescript-eslint/no-explicit-any
       const raw = JSON.parse(JSON.stringify(schoolSave()));

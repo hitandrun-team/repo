@@ -28,6 +28,9 @@
   font-size: 32px;
   font-weight: 500;
   line-height: 1.2;
+  /* 한글 이름이 글자 사이에서 쪼개지지 않게 하고, 정말 길 때만 줄을 바꾼다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .ovr {
@@ -112,9 +115,21 @@
   border-bottom: 2px dashed var(--stitch);
 }
 
+/* 휴대폰: OVR을 이름 아래 한 줄로 내려서 이름과 소속에 폭을 준다 */
 @media (max-width: 520px) {
+  .top {
+    flex-wrap: wrap;
+  }
+
   .name {
     font-size: 26px;
+  }
+
+  .ovr {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
   }
 
   .ovr strong {
