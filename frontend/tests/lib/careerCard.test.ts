@@ -48,13 +48,37 @@ describe("커리어 카드", () => {
     expect(cardTier(base)).toBe("pro");
   });
 
-  it("많이 받은 상부터 이름으로 묶어 보여 준다", () => {
+  it("같은 리그·같은 이름은 묶고 부문상을 반복 기록 타이틀보다 먼저 보여 준다", () => {
     const history = [
       season({ awards: ["home_run_king", "best_nine_batter"] }),
       season({ awards: ["home_run_king"] }),
       season({ awards: ["rbi_king", "home_run_king", "best_nine_batter"] }),
     ];
-    expect(topAwards(history, 2)).toEqual(["홈런왕 3회", "베스트 나인 2회"]);
+    expect(topAwards(history, 2)).toEqual(["KBO 베스트 나인 2회", "KBO 홈런왕 3회"]);
+  });
+
+  it("한 번 받은 MLB MVP가 여러 번 받은 기록 타이틀에 밀리지 않는다", () => {
+    const history = [
+      ...Array.from({length:9}, (_, i) => season({year:2026+i,awards:["batting_title","most_hits","stolen_base_king"]})),
+      season({year:2035,teamCode:"hollywood_dodgers",awards:["mvp_batter","silver_slugger"]}),
+    ];
+    expect(topAwards(history)).toEqual(["MLB MVP 1회", "MLB 실버 슬러거 1회", "KBO 도루왕 9회"]);
+    const game=createGame("card-rare",BATTER);
+    game.history=history;
+    expect(careerCardData(game)?.headline).toBe(topAwards(history).join(" · "));
+  });
+
+  it("MVP는 리그별로 나누고 사이영상·사와무라상도 주요 개인상으로 고른다", () => {
+    const history = [
+      season({awards:["mvp_batter","home_run_king"]}),
+      season({teamCode:"tokyo_giants",awards:["mvp_batter","sawamura"]}),
+      season({teamCode:"hollywood_dodgers",awards:["mvp_batter","cy_young"]}),
+    ];
+    const all=topAwards(history,10);
+    expect(all.slice(0,2)).toEqual(expect.arrayContaining(["MLB MVP 1회","MLB 사이영상 1회"]));
+    expect(all.indexOf("NPB 사와무라상 1회")).toBeLessThan(all.indexOf("KBO 홈런왕 1회"));
+    expect(all).toContain("NPB MVP 1회");
+    expect(all).toContain("KBO MVP 1회");
   });
 });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { findTeam } from "@/content/teams";
 import type { GameState } from "@/engine";
@@ -11,11 +11,13 @@ import { canShareCardImage, downloadCardImage, shareCardImage } from "./cardImag
 import css from "./careerCard.module.css";
 
 type SaveState = { status: "idle" | "working" | "saved" | "failed"; text: string };
+const subscribe = () => () => {};
 
 // 은퇴한 선수를 한 장의 카드로 정리한다. 처음 볼 때 카드가 돌며 들어오고 빛이 한 번 지나간다.
 // 카드 아래 버튼으로 같은 내용을 PNG 이미지로 저장하거나 공유할 수 있다 (FE.md 4.1 /career)
 export function CareerCard({ game }: { game: GameState }) {
   const [save, setSave] = useState<SaveState>({ status: "idle", text: "" });
+  const canShare = useSyncExternalStore(subscribe, canShareCardImage, () => false);
   const data = careerCardData(game);
   if (!data) return null;
   const { player } = game;
@@ -73,7 +75,7 @@ export function CareerCard({ game }: { game: GameState }) {
               <li key={badge}>{badge}</li>
             ))}
           </ul>
-          {data.headline && <p className={css.headline}>{data.headline}</p>}
+          {data.headline && <p className={css.headline}>{data.headline.split(" · ").map((award) => <span key={award}>{award}</span>)}</p>}
           <p className={css.earnings}>{data.earnings}</p>
         </div>
       </article>
@@ -82,7 +84,7 @@ export function CareerCard({ game }: { game: GameState }) {
         <button type="button" disabled={save.status === "working"} onClick={() => run(downloadCardImage, "카드 이미지를 저장했어요.")}>
           카드 이미지 저장
         </button>
-        {canShareCardImage() && (
+        {canShare && (
           <button type="button" disabled={save.status === "working"} onClick={() => run(shareCardImage, "")}>
             공유
           </button>

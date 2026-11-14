@@ -29,9 +29,9 @@ function AllStarResult({ game, onClose }: { game: GameState; onClose: () => void
     <MatchScene player={game.player} playing={!done} fast={false} />
     {done && <AllStarRecord record={game.season.allStar} />}
     {done && reactions.length > 0 && <section className={modal.fanReactions} aria-label="가상 팬 반응">
-      <h3>팬들의 한마디</h3>
-      <p className={modal.note}>출전 기록을 바탕으로 만든 가상 반응이에요.</p>
-      <ul>{reactions.map((reaction) => <li key={reaction.author}><span>{reaction.author}</span><p>{reaction.text}</p></li>)}</ul>
+      <header className={modal.fanHeading}><h3>올스타전 게시판</h3><span>댓글 {reactions.length}</span></header>
+      <p className={modal.note}>출전 기록으로 구성한 가상 커뮤니티</p>
+      <ul>{reactions.map((reaction) => <li key={reaction.author}><span className={modal.fanAuthor}>{reaction.author}</span><p>{reaction.text}</p></li>)}</ul>
     </section>}
     <p className={modal.note}>참가 보상 · 인기 +{ALL_STAR.participationPopularity} · 사기 +{ALL_STAR.participationMorale} (최대 100)</p>
     <button type="button" autoFocus onClick={() => done ? dialog.current?.close() : setFinished(true)}>{done ? "닫기" : "건너뛰고 기록 보기"}</button>

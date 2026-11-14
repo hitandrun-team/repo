@@ -1,6 +1,7 @@
 import { POST_CAREER_RULES } from "@/content/tuning";
 import { findPostCareer } from "@/content/postCareer";
-import { findAward } from "@/content/awards";
+import { CAREER_AWARD_GROUPS, CAREER_AWARD_LEAGUES, findAward } from "@/content/awards";
+import { leagueOf } from "@/content/teams";
 import { ARCHETYPE_LABELS, POSITION_LABELS } from "@/content/labels";
 import { sumBattingLines, sumPitchingLines, type GameState, type SeasonRecord } from "@/engine";
 import { avg, era, formatInnings, formatRate, formatSalary, formatTwoDecimals, ops, regularBatting, regularPitching, whip } from "./stats";
@@ -46,17 +47,22 @@ export function cardTier({ bestOvr, awards, champions, seasons }: CareerSummary)
   return "pro";
 }
 
-// 많이 받은 상부터 몇 개. 같은 이름의 상(투수·타자 베스트 나인 등)은 하나로 센다
+// 주요 개인상이 반복 타이틀에 밀리지 않게 먼저 고른다. 같은 이름도 리그가 다르면 따로 센다.
 export function topAwards(history: SeasonRecord[], count = 3): string[] {
-  const tally = new Map<string, number>();
-  for (const code of history.flatMap((season) => season.awards)) {
-    const name = findAward(code)?.name ?? code;
-    tally.set(name, (tally.get(name) ?? 0) + 1);
+  const tally = new Map<string, { name: string; group: number; league: number; times: number }>();
+  for (const season of history) for (const code of season.awards) {
+    const award = findAward(code);
+    const league = leagueOf(season.teamCode);
+    const name = `${league} ${award?.name === "리그 MVP" ? "MVP" : award?.name ?? code}`;
+    const group = CAREER_AWARD_GROUPS.findIndex((codes) => codes.includes(code));
+    const existing = tally.get(name);
+    if (existing) existing.times++;
+    else tally.set(name, { name, group: group < 0 ? CAREER_AWARD_GROUPS.length : group, league: CAREER_AWARD_LEAGUES.indexOf(league), times: 1 });
   }
-  return [...tally]
-    .sort((a, b) => b[1] - a[1])
+  return [...tally.values()]
+    .sort((a, b) => a.group - b.group || a.league - b.league || b.times - a.times || a.name.localeCompare(b.name, "ko"))
     .slice(0, count)
-    .map(([name, times]) => `${name} ${times}회`);
+    .map(({ name, times }) => `${name} ${times}회`);
 }
 
 // 카드 가운데 통산 기록 6칸

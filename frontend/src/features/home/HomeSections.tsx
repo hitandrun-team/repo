@@ -130,9 +130,6 @@ export function AccountPanel() {
           <strong>{session.nickname} 계정에 연결돼 있어요</strong>
           <p>은퇴한 뒤에도 커리어 기록이 계정에 남아요.</p>
         </div>
-        <Link href="/settings" className={home.accountLink}>
-          계정과 서버 저장
-        </Link>
       </section>
     );
   }

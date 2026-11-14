@@ -78,11 +78,10 @@ export function MatchScene({ player, playing, fast }: Props) {
   return (
     <figure className={styles.scene}>
       <div className={styles.field}>
-        <canvas ref={canvas} width={MATCH_WIDTH} height={MATCH_HEIGHT} role="img" aria-label={`${player.name} 선수${batter ? "가 상대 투수의 공을 치는" : "가 상대 타자에게 공을 던지는"} 픽셀 경기장 연출`} />
+        <canvas ref={canvas} width={MATCH_WIDTH} height={MATCH_HEIGHT} role="img" aria-label={`${player.name} 선수${batter ? "가 상대 투수의 공을 치는" : "가 상대 타자에게 공을 던지는"} 모습`} />
       </div>
       <figcaption>
         <span><strong>{player.name}</strong> · {batter ? "타석" : "마운드"}</span>
-        <span>경기장 연출</span>
       </figcaption>
     </figure>
   );
