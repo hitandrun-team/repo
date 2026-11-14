@@ -1,13 +1,14 @@
 // 커리어와 시즌의 "이야기"를 실제 기록에서 계산한다 (FE.md 💬G36).
 // 저장하지 않고 매번 기록으로 다시 계산한다. 화면과 상관없는 계산만 두어서 테스트할 수 있게 한다
 
-import { AWARD_LEAGUE_SCALE, QUALIFIED_OUTS, QUALIFIED_PA, findAward } from "@/content/awards";
+import { QUALIFIED_OUTS, QUALIFIED_PA, findAward } from "@/content/awards";
 import { findEvent } from "@/content/events";
-import { GOAL_FUTURES_RATE, findGoal, type SeasonGoal } from "@/content/goals";
+import { findGoal, type SeasonGoal } from "@/content/goals";
 import { findInjuryName } from "@/content/injuries";
 import { POSTSEASON_STAGE_LABELS } from "@/content/labels";
 import { findTeam, leagueOf } from "@/content/teams";
 import { FIRST_TEAM_OVR, LEAGUE_RULES, leagueOvr } from "@/content/tuning";
+import { goalMet, goalMinimum, goalTarget } from "@/engine/season/goals";
 import {
   GAMES_PER_HALF,
   awardRaces,
@@ -204,23 +205,17 @@ export function seasonVerdict(game: GameState, season: SeasonRecord): Verdict {
 
 export type GoalProgress = { goal: SeasonGoal; target: number; valueText: string; targetText: string; ratio: number; done: boolean; note: string };
 
-// 목표치는 리그 배율로 고치고, 퓨처스는 쌓는 기록만 낮춘다
-export function goalTarget(goal: SeasonGoal, level: SeasonRecord["level"], teamCode: string): number {
-  const scaled = goal.target * (AWARD_LEAGUE_SCALE[leagueOf(teamCode)][goal.stat] ?? 1);
-  if (goal.stat === "avg") return Math.round(scaled * 1000) / 1000;
-  if (goal.stat === "era") return Math.round(scaled * 100) / 100;
-  return Math.max(1, Math.round(scaled * (level === "futures" ? GOAL_FUTURES_RATE : 1)));
-}
+export { goalTarget };
 
 export function goalProgress(_game: GameState, goal: SeasonGoal, lines: SplitLines, level: SeasonRecord["level"], teamCode: string): GoalProgress {
   const target = goalTarget(goal, level, teamCode);
+  const done = goalMet(goal, lines, level, teamCode);
   const batting = regularBatting(lines);
   const pitching = regularPitching(lines);
   if (goal.stat === "avg" || goal.stat === "era") {
-    const min = Math.round((goal.min ?? 0) * (level === "futures" ? GOAL_FUTURES_RATE : 1));
+    const min = goalMinimum(goal, level);
     const played = goal.stat === "avg" ? batting.pa : pitching.outs;
     const value = goal.stat === "avg" ? avg(batting) : era(pitching);
-    const meets = value !== null && (goal.stat === "avg" ? value >= target : value <= target);
     const unit = goal.stat === "avg" ? "타석" : "아웃";
     return {
       goal,
@@ -228,20 +223,12 @@ export function goalProgress(_game: GameState, goal: SeasonGoal, lines: SplitLin
       valueText: goal.stat === "avg" ? formatRate(value) : formatTwoDecimals(value),
       targetText: goal.stat === "avg" ? `${formatRate(target)} 이상` : `${formatTwoDecimals(target)} 이하`,
       ratio: min > 0 ? Math.min(1, played / min) : 1,
-      done: meets && played >= min,
-      note: `${unit} ${played}/${min} 채워야 해요`,
+      done,
+      note: done ? "달성했어요" : `${unit} ${played}/${min} 채워야 해요`,
     };
   }
   const value = goal.stat === "wins" || goal.stat === "so" || goal.stat === "saves" || goal.stat === "holds" ? pitching[goal.stat] : batting[goal.stat];
-  return {
-    goal,
-    target,
-    valueText: String(value),
-    targetText: String(target),
-    ratio: Math.min(1, value / target),
-    done: value >= target,
-    note: value >= target ? "달성했어요" : `${target - value} 남았어요`,
-  };
+  return { goal, target, valueText: String(value), targetText: String(target), ratio: Math.min(1, value / target), done, note: done ? "달성했어요" : `${target - value} 남았어요` };
 }
 
 // 이번 시즌 목표의 진행도. 목표를 고르지 않았으면 null

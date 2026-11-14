@@ -202,6 +202,10 @@ function draw(ctx: CanvasRenderingContext2D, data: CareerCardData, fonts: Fonts,
   ctx.font = `400 34px ${fonts.ui}`;
   ctx.fillText(data.earnings, center, y + 20, inner);
   y += 40 + GAP;
+  if (data.after) {
+    ctx.fillText(data.after, center, y + 20, inner);
+    y += 40 + GAP;
+  }
 
   // 맨 아래: 게임 이름
   ctx.fillStyle = INK.text;
@@ -217,7 +221,7 @@ export async function renderCardImage(game: GameState): Promise<Blob> {
   if (!data) throw new Error("no career");
   const fonts = fontFamilies();
   // 한글 글꼴은 쓰는 글자 묶음만 그때그때 내려받는다. 카드에 쓸 글자를 미리 불러 둬야 캔버스에 제 글꼴로 그려진다
-  const text = [data.name, data.role, data.years, data.headline ?? "", data.earnings, ...data.badges, ...data.stats.flat(), CARD_TIER_LABELS[data.tier]].join("");
+  const text = [data.name, data.role, data.years, data.headline ?? "", data.earnings, data.after ?? "", ...data.badges, ...data.stats.flat(), CARD_TIER_LABELS[data.tier]].join("");
   await Promise.all([
     document.fonts.load(`600 36px ${fonts.ui}`, text),
     document.fonts.load(`400 36px ${fonts.ui}`, text),

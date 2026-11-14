@@ -140,3 +140,56 @@ describe("시즌 진행 화면", () => {
     expect(moments.map((moment) => moment.text)).toEqual(["프로 첫 안타", "프로 첫 홈런"]);
   });
 });
+
+describe("구단주 인센티브 (💬G38)", () => {
+  it("고를 때 금액이 정해지고, 정규시즌에 이루면 결산에서 한 번만 지급한다", async () => {
+    const { goalBonus, goalMet } = await import("@/engine/season/goals");
+    const { findGoal } = await import("@/content/goals");
+    const state = pro();
+    const goal = findGoal("hits_160")!;
+    const promised = goalBonus(state, goal);
+    expect(promised).toBeGreaterThanOrEqual(300);
+    const chosen = step(state, { type: "choose_goal", goal: goal.code });
+    expect(chosen.season.goalBonus).toBe(promised);
+    // 목표를 이룬 것처럼 기록을 채우고 결산까지 간다
+    let draft = structuredClone(chosen);
+    draft = playToWrapUp(draft);
+    const record = draft.history[draft.history.length - 1];
+    const met = goalMet(goal, record, record.level, record.teamCode);
+    expect(record.goalPaid ?? 0).toBe(met ? promised : 0);
+    expect(record.goal).toBe("hits_160");
+  });
+
+  it("목표치를 넘긴 시즌 기록이면 지급하고, 못 넘기면 지급하지 않는다", async () => {
+    const { goalMet } = await import("@/engine/season/goals");
+    const { findGoal } = await import("@/content/goals");
+    const hits = findGoal("hits_160")!;
+    expect(goalMet(hits, { batting: { first_half: line({ hits: 160, ab: 500, pa: 550 }) } }, "first_team", "seoul_twins")).toBe(true);
+    expect(goalMet(hits, { batting: { first_half: line({ hits: 159, ab: 500, pa: 550 }), postseason: line({ hits: 10, ab: 20, pa: 20 }) } }, "first_team", "seoul_twins")).toBe(false);
+  });
+});
+
+
+describe("은퇴 후 진로와 에필로그 (💬G39)", () => {
+  it("은퇴한 뒤 한 번만 고르고, 행동 기록으로 다시 계산해도 같다", async () => {
+    const { playCareer } = await import("../engine/helpers");
+    const { epilogue } = await import("@/lib/epilogue");
+    const { careerCardData } = await import("@/lib/careerCard");
+    expect(() => step(pro(), { type: "choose_path", path: "youtuber" })).toThrow("은퇴");
+    const actions: Parameters<typeof replay>[2] = [];
+    const retired = playCareer(createGame("story-path", BATTER), undefined, actions);
+    expect(retired.careerStatus).toBe("retired");
+    expect(() => step(retired, { type: "choose_path", path: "astronaut" })).toThrow("없는 진로");
+    const chosen = step(retired, { type: "choose_path", path: "youtuber" });
+    expect(() => step(chosen, { type: "choose_path", path: "coach" })).toThrow(EngineError);
+    expect(replay("story-path", BATTER, [...actions, { type: "choose_path", path: "youtuber" }])).toEqual(chosen);
+    // 같은 시드·진로면 몇 번을 열어도 같은 에필로그다. 실제 기록과 가상 이야기는 따로다
+    const first = epilogue(chosen);
+    expect(epilogue(structuredClone(chosen))).toEqual(first);
+    expect(first?.facts.length).toBeGreaterThan(0);
+    expect(first?.lines.length).toBeGreaterThan(0);
+    expect(first?.facts.join("")).not.toContain("구독자");
+    expect(careerCardData(chosen)?.after).toBe("은퇴 후 유튜버");
+    expect(careerCardData(retired)?.after).toBeNull();
+  });
+});

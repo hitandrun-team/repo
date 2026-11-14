@@ -5,7 +5,7 @@ import { PRO_TEAMS } from "@/content/teams";
 import { POTENTIAL_SHOP } from "@/content/tuning";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -287,5 +287,7 @@ export function migrateSave(raw: unknown): MigrateResult {
   const v11 = version <= 10 ? migrateV10(v10 as SaveV9) : v10;
   const v12 = version <= 11 ? migrateV11(v11 as SaveV9) : v11;
   const v13 = version <= 12 ? migrateV12(v12 as SaveV12) : v12;
-  return { ok: true, value: version <= 13 ? migrateV13(v13 as SaveV9) : v13 };
+  const v14 = version <= 13 ? migrateV13(v13 as SaveV9) : v13;
+  // v15에서 은퇴 후 진로(postCareer)·시즌 목표 인센티브(goalBonus·goalPaid)가 생겼다. 모두 없어도 되는 칸이라 버전만 올린다
+  return { ok: true, value: version <= 14 ? { ...(v14 as object), saveVersion: 15 } : v14 };
 }

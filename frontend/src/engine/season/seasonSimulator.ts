@@ -10,6 +10,7 @@ import { applyEffect } from "../progression/effects";
 import { rollInjury } from "../progression/injury";
 import { seasonBoost } from "../progression/shop";
 import { chance, intBetween, type Rng } from "../rng/rng";
+import { payGoalBonus } from "./goals";
 import { computeAwards } from "./awards";
 import { rollEvent } from "./events";
 import { restChance } from "./rest";
@@ -177,6 +178,8 @@ export function finishSeason(draft: GameState): void {
   const awards = computeAwards(record, draft);
   record.awards = awards.map((award) => award.code);
   for (const award of awards) applyEffect(draft, award.effect);
+  const paid = payGoalBonus(draft);
+  if (paid > 0) record.goalPaid = paid;
   draft.history.push(record);
 
   const nextAge = draft.age + 1;

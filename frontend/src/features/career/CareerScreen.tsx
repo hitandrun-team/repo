@@ -21,6 +21,7 @@ import { useGame } from "@/store/GameProvider";
 import { RetirePrompt } from "@/features/account/RetirePrompt";
 import { CareerCard } from "./CareerCard";
 import { CareerHead } from "./CareerHead";
+import { PostCareer } from "./PostCareer";
 import { CareerTrajectory, CareerVerdict, FeaturedSeasons, NextMilestones, TrophyCase } from "./CareerStory";
 import { CareerJourney } from "./CareerJourney";
 import { CareerMoney } from "./CareerMoney";
@@ -292,7 +293,7 @@ function CareerRecords({ game }: { game: GameState }) {
 }
 
 export function CareerScreen() {
-  const { store } = useGame();
+  const { store, dispatch } = useGame();
   const { game } = store;
 
   if (!store.ready) return null;
@@ -305,6 +306,7 @@ export function CareerScreen() {
         <RetirePrompt game={game} />
         <div className={cardCss.after}>
           <RetirementSummary game={game} />
+          <PostCareer game={game} onAct={(action) => dispatch({ type: "act", action })} />
           <CareerVerdict game={game} />
           <CareerTrajectory game={game} />
           <FeaturedSeasons game={game} />

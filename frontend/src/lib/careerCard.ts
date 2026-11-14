@@ -1,3 +1,4 @@
+import { findPostCareer } from "@/content/postCareer";
 import { findAward } from "@/content/awards";
 import { ARCHETYPE_LABELS, POSITION_LABELS } from "@/content/labels";
 import { sumBattingLines, sumPitchingLines, type GameState, type SeasonRecord } from "@/engine";
@@ -94,6 +95,8 @@ export type CareerCardData = {
   badges: string[];
   headline: string | null;
   earnings: string;
+  // 은퇴 후 진로 ("은퇴 후 유튜버"). 고르지 않았으면 없다
+  after: string | null;
 };
 
 // 프로 시즌이 하나도 없으면 카드를 만들 수 없다
@@ -112,5 +115,6 @@ export function careerCardData(game: GameState): CareerCardData | null {
     badges: [`${summary.seasons}시즌`, `최고 OVR ${summary.bestOvr}`, `우승 ${summary.champions}회`, `수상 ${summary.awards}회`],
     headline: headline.length > 0 ? headline.join(" · ") : null,
     earnings: `통산 연봉 ${formatSalary(history.reduce((sum, season) => sum + season.salary, 0))}`,
+    after: game.postCareer ? (findPostCareer(game.postCareer)?.card ?? null) : null,
   };
 }

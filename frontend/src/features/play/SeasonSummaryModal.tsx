@@ -14,6 +14,7 @@ import { PostseasonBracket } from "./PostseasonBracket";
 import { StandingsTable } from "./StandingsTable";
 import { TitleRaces } from "./TitleRaces";
 import modal from "./modal.module.css";
+import story from "./story.module.css";
 import { keyStats, seasonVerdict } from "@/lib/story";
 
 const RANK_CLASSES = { accent: modal.rankAccent, special: modal.rankSpecial };
@@ -88,6 +89,11 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
         </p>
 
         <SeasonScene game={game} record={record} />
+        {record.goalPaid && (
+          <p className={story.moment} role="status">
+            구단주: &ldquo;약속은 약속이지. 보너스는 입금했네.&rdquo; · 목표 달성 보너스 {formatSalary(record.goalPaid)}
+          </p>
+        )}
 
         <h3 className={modal.subtitle}>정규시즌 기록</h3>
         <StatCards
@@ -133,6 +139,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
         <p className={modal.money}>
           <span>연봉 {formatSalary(record.salary)}</span>
           {prize > 0 && <span>상금 {formatSalary(prize)}</span>}
+          {record.goalPaid && <span>목표 보너스 {formatSalary(record.goalPaid)}</span>}
           <span>보유 자금 {formatSalary(game.money)}</span>
         </p>
       </div>

@@ -38,6 +38,7 @@ import {
   type PitchingLine,
 } from "@/engine";
 import { findGoal } from "@/content/goals";
+import { findPostCareer } from "@/content/postCareer";
 import { SAVE_VERSION, migrateSave } from "./migrate";
 
 export type SaveFile = {
@@ -159,6 +160,8 @@ const eventRecord = z.object({ code, gameNumber: count, option: count, success: 
 const seasonCommon = {
   ...splitLines,
   goal: code.refine((value) => findGoal(value) !== undefined).optional(),
+  goalBonus: amount.optional(),
+  goalPaid: amount.optional(),
   team: teamRecord,
   postseason: z.boolean(),
   champion: z.boolean(),
@@ -321,6 +324,7 @@ const gameState: z.ZodType<GameState> = z.object({
   coupons: count,
   potentialLevel: z.int().min(0).max(POTENTIAL_MAX_LEVEL),
   potentialFails: count,
+  postCareer: code.refine((value) => findPostCareer(value) !== undefined).optional(),
   potentialTries: z.array(count).max(200),
   potentialLog: z
     .array(
@@ -378,6 +382,7 @@ const action: z.ZodType<Action> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("buy_item"), item: code }),
   z.object({ type: z.literal("raise_potential"), method: z.enum(["money", "coupon"]) }),
   z.object({ type: z.literal("choose_goal"), goal: code }),
+  z.object({ type: z.literal("choose_path"), path: code }),
   z.object({ type: z.literal("advance") }),
   z.object({ type: z.literal("event_choice"), option: count }),
   z.object({ type: z.literal("retirement_decision"), retire: z.boolean() }),

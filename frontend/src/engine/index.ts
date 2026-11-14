@@ -29,3 +29,4 @@ export * from "./model/values";
 export * from "./model/rules";
 export type * from "./model/types";
 export { canChooseGoal, goalRole } from "./season/goals";
+export { canChoosePath } from "./season/postCareer";

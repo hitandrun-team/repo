@@ -1,0 +1,96 @@
+/* 은퇴 후 진로와 에필로그 팝업 */
+.paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chosen strong {
+  font-family: var(--font-title);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.dialog {
+  text-align: left;
+}
+
+.scene {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 2px dashed var(--border);
+}
+
+.avatar {
+  width: 72px;
+  height: auto;
+}
+
+.prop {
+  width: 40px;
+  height: 40px;
+  fill: var(--accent);
+  shape-rendering: crispEdges;
+}
+
+/* 장면: 선수가 살짝 들썩이고 소품이 깜빡인다 */
+.playing .avatar {
+  animation: bob 400ms steps(2) infinite;
+}
+
+.playing .prop {
+  animation: blink 600ms steps(2) infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.block {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  font-size: 13px;
+}
+
+.block strong {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.block ul {
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.block p {
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playing .avatar,
+  .playing .prop {
+    animation: none;
+  }
+}

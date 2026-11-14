@@ -25,6 +25,7 @@ export type CareerMoney = {
   peak: SalaryPoint | null;
   salaryTotal: number;
   prizeTotal: number;
+  incentiveTotal: number;
   signingBonus: number;
   income: number;
   // 은퇴 가치와 그 내역
@@ -47,7 +48,9 @@ export function careerMoney(game: GameState): CareerMoney {
   const awardCodes = game.history.flatMap((season) => season.awards);
   const prizeTotal = awardCodes.reduce((sum, code) => sum + (findAward(code)?.effect.money ?? 0), 0);
   const signingBonus = game.highSchool?.draft?.bonus ?? 0;
-  const income = salaryTotal + prizeTotal + signingBonus;
+  // 시즌 목표를 이뤄 받은 구단주 인센티브 (💬G38)
+  const incentiveTotal = game.history.reduce((sum, season) => sum + (season.goalPaid ?? 0), 0);
+  const income = salaryTotal + prizeTotal + signingBonus + incentiveTotal;
 
   const championships = game.history.filter((season) => season.champion).length;
   const marks = recordMarks(game);
@@ -63,6 +66,7 @@ export function careerMoney(game: GameState): CareerMoney {
     peak,
     salaryTotal,
     prizeTotal,
+    incentiveTotal,
     signingBonus,
     income,
     value: parts.reduce((sum, part) => sum + part.amount, 0),

@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { EmptyCareer } from "@/components/EmptyCareer";
-import { isHighSchool } from "@/engine";
+import { isHighSchool, nextTeam } from "@/engine";
 import { LoginPrompt } from "@/features/account/LoginPrompt";
 import { loginAvailable } from "@/features/account/login";
 import { useGame } from "@/store/GameProvider";
 import { useSession } from "@/store/session";
 import { BottomTabs, type PlayTab } from "./BottomTabs";
 import { DraftModal } from "./DraftModal";
+import { HandshakeModal } from "./HandshakeModal";
 import { ItemShop } from "./ItemShop";
 import { LevelChangeModal } from "./LevelChangeModal";
 import { MvpCelebration } from "./MvpCelebration";
@@ -35,6 +36,7 @@ export function PlayScreen() {
   const [canLogin] = useState(loginAvailable);
   const [tab, setTab] = useState<PlayTab>("home");
   const [plan, setPlan] = useState<TrainingPlan>({});
+  const [handshake, setHandshake] = useState(false);
 
   // 단계가 바뀌면 고르던 훈련은 비운다. 렌더 중에 값을 비교하는 React 권장 방식이다
   const stage = game ? `${game.seasonNo}-${game.phase}` : "";
@@ -153,10 +155,18 @@ export function PlayScreen() {
         !store.celebration && (
           <TransferOffers
             game={game}
-            onAct={(action) => dispatch({ type: "act", action })}
+            onAct={(action) => {
+              dispatch({ type: "act", action });
+              // 입단을 고른 경우에만 악수 장면을 띄운다. 잔류(null)는 띄우지 않는다
+              if (action.type === "transfer_decision" && action.offer !== null) setHandshake(true);
+            }}
             onOpenSummary={() => dispatch({ type: "summary_open" })}
           />
         )}
+      {/* 계약이 맺어져 다음 시즌 구단이 정해졌을 때만. 제안·결산 팝업과 겹치지 않게 한다 */}
+      {handshake && nextTeam(game) && !game.pendingDecision && !store.playback && !store.seasonSummary && (
+        <HandshakeModal game={game} onClose={() => setHandshake(false)} />
+      )}
     </div>
   );
 }

@@ -12,7 +12,8 @@ type Attrs = PitcherProfile["attributes"];
 export function battersFacedRates(attrs: Attrs, league: number) {
   const r = SIM.rates;
   const s = SIM.pitcherScales;
-  const hitSuppression = factor(attrs.breaking_ball, league, s.hitsByBreaking) * factor(attrs.stuff, league, s.hitsByStuff);
+  const hitSuppression =
+    factor(attrs.breaking_ball, league, s.hitsByBreaking) * factor(attrs.stuff, league, s.hitsByStuff) * factor(attrs.velocity, league, s.hitsByVelocity);
   return withOuts({
     k: r.so * factor(attrs.stuff, league, s.kByStuff) * factor(attrs.velocity, league, s.kByVelocity),
     bb: r.bb / factor(attrs.control, league, s.bb),

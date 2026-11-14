@@ -1,14 +1,15 @@
 import styles from "@/components/game.module.css";
 import { GOALS } from "@/content/goals";
 import { canChooseGoal, goalRole, isHighSchool, type Action, type GameState } from "@/engine";
+import { goalBonus } from "@/engine/season/goals";
 import { chaseBoard, currentGoal, goalTarget, managerNote } from "@/lib/story";
-import { formatRate, formatTwoDecimals } from "@/lib/stats";
+import { formatRate, formatSalary, formatTwoDecimals } from "@/lib/stats";
 import story from "./story.module.css";
 
 type Props = { game: GameState; onAct: (action: Action) => void };
 
 // 홈의 시즌 책상: 시즌 목표(고르기·진행도), 감독 한마디, 올스타 브레이크의 후반기 추격판 (💬G36).
-// 목표는 기록과 연출만 있고 돈·능력치 보상은 없다
+// 목표를 이루면 시즌 결산에서 구단주 인센티브를 받는다 (💬G38). 고르면 바꿀 수 없다
 export function SeasonDesk({ game, onAct }: Props) {
   if (isHighSchool(game) || game.careerStatus !== "active") return null;
   const choosing = canChooseGoal(game);
@@ -22,12 +23,15 @@ export function SeasonDesk({ game, onAct }: Props) {
       <h2 className={styles.sectionTitle}>{game.year}년 시즌 목표</h2>
       {choosing && (
         <>
-          <p className={styles.hint}>이번 시즌에 노릴 기록 하나를 골라요. 보상은 없고, 진행도와 결산에 남아요.</p>
+          <p className={styles.hint}>
+            이번 시즌에 노릴 기록 하나를 골라요. 고르면 구단주와의 약속으로 고정돼서 바꿀 수 없어요. 정규시즌 기록만 세고, 시즌 결산에서 이뤘으면 보너스를 받아요.
+          </p>
           <div className={story.goals}>
             {GOALS.filter((item) => item.role === role).map((item) => (
               <button key={item.code} type="button" onClick={() => onAct({ type: "choose_goal", goal: item.code })}>
                 {item.label} {format(item.stat, goalTarget(item, game.level, game.teamCode))}
                 {item.stat === "era" ? " 이하" : item.stat === "avg" ? " 이상" : "개"}
+                <small>달성 보너스 {formatSalary(goalBonus(game, item))}</small>
                 {item.min && <small>규정 {item.stat === "avg" ? "타석" : "아웃"} 기준 포함</small>}
               </button>
             ))}
@@ -40,7 +44,9 @@ export function SeasonDesk({ game, onAct }: Props) {
             <strong>
               {goal.goal.label} {goal.valueText} / {goal.targetText}
             </strong>
-            <span>{goal.done ? "달성" : goal.note}</span>
+            <span>
+              {goal.done ? "달성 · 결산에서 지급" : goal.note} · 보너스 {formatSalary(game.season.goalBonus ?? 0)}
+            </span>
           </p>
           <div className={story.goalTrack} role="progressbar" aria-label="시즌 목표 진행" aria-valuenow={Math.round(goal.ratio * 100)} aria-valuemin={0} aria-valuemax={100}>
             <span className={story.goalFill} style={{ width: `${goal.ratio * 100}%` }} />

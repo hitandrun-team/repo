@@ -529,24 +529,28 @@ export const SIM = {
   },
   // 능력치가 League OVR보다 이만큼 높으면 해당 결과가 2배(나쁜 결과는 절반)가 된다. 클수록 완만하다.
   // OVR이 오르면 기록이 눈에 띄게 달라지도록 맞췄다. 컨택은 타율에, 파워는 홈런에 크게 드러난다.
+  // 강점 능력치가 그 기록에 확실히 드러나도록 맞췄다 (💬G37, 2026-11-14 측정). 리그 평균 선수(능력치 = League OVR)는 배율 1이라 그대로다.
+  // 바꾼 값(이전): 타자 bb 65(90)·single 120(130), 투수 kByStuff 160(그대로)·kByVelocity 140(210)·bb 85(110)·hitsByBreaking 175(190),
+  // 새 값 hitsByVelocity 700: 빠른 공은 삼진뿐 아니라 맞혀도 약한 타구가 돼서 안타도 조금 줄인다
   batterScales: {
-    bb: 90,
+    bb: 65,
     so: 60,
     soByDiscipline: 120,
     hr: 26,
     triple: 30,
     double: 100,
-    single: 130,
+    single: 120,
     singleBySpeed: 320,
   },
   pitcherScales: {
     kByStuff: 160,
-    kByVelocity: 210,
-    bb: 110,
+    kByVelocity: 140,
+    bb: 85,
     hrByStuff: 56,
     hrByManagement: 80,
-    hitsByBreaking: 190,
+    hitsByBreaking: 175,
     hitsByStuff: 250,
+    hitsByVelocity: 700,
   },
   // 수비. 포지션마다 경기당 수비 기회(평균)와 기회 하나에서 실책이 나올 확률이 다르다.
   // 호수비 확률도 같은 값에서 출발해서, 능력치가 리그 평균이면 실책과 호수비 수가 비슷해진다.
@@ -575,4 +579,25 @@ export const SIM = {
   fatiguePerGame: { batter: 1.8, starter: 9, reliever: 4 },
   recoveryPerGame: 1.5,
   allstarRecovery: 25,
+};
+
+// 시즌 목표의 구단주 인센티브 (💬G38). 금액 = 연봉 × rates[목표], minBonus~maxBonus(만 원) 안으로 자른다.
+// 어려운 목표일수록 비율이 크다. 시즌마다 목표 하나만 고르고 고친 뒤에는 바꿀 수 없어서 많아야 연봉의 12%다.
+// 퓨처스는 경기·타석이 적고 상대가 약해서 쌓는 기록 목표를 futuresRate만큼 낮춘다
+export const GOAL_INCENTIVE = {
+  minBonus: 300,
+  maxBonus: 30000,
+  futuresRate: 0.6,
+  rates: {
+    hr_25: 0.12,
+    hits_160: 0.1,
+    avg_300: 0.12,
+    sb_25: 0.08,
+    wins_12: 0.1,
+    so_150: 0.1,
+    era_300: 0.12,
+    saves_25: 0.12,
+    holds_15: 0.08,
+    era_250: 0.1,
+  } as Record<string, number>,
 };

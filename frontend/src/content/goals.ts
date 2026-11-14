@@ -1,5 +1,7 @@
-// 시즌 목표 (FE.md 💬G36). 스프링캠프에서 하나 고르고, 진행도를 보여 준다. 보상은 없고 기록과 연출에만 쓴다.
-// 목표치는 1군 기준이고, 퓨처스는 futuresRate만큼, 리그는 AWARD_LEAGUE_SCALE만큼 고친다
+// 시즌 목표 (FE.md 💬G36, 💬G38). 스프링캠프에서 하나 고르면 그 시즌의 구단주 약속으로 고정된다.
+// 목표치는 1군 기준이고, 퓨처스는 GOAL_INCENTIVE.futuresRate만큼, 리그는 AWARD_LEAGUE_SCALE만큼 고친다.
+// 판정: 정규시즌 기록만 센다(포스트시즌 제외). 시즌 결산(포스트시즌까지 끝난 뒤)에 한 번 판정하고, 달성하면 그때 지급한다.
+// 인센티브 금액은 tuning.ts의 GOAL_INCENTIVE에 있다
 
 import type { AwardStat } from "./awards";
 
@@ -21,9 +23,6 @@ export const GOALS: SeasonGoal[] = [
   { code: "holds_15", role: "reliever", stat: "holds", target: 15, label: "홀드" },
   { code: "era_250", role: "reliever", stat: "era", target: 2.5, label: "평균자책점", min: 150 },
 ];
-
-// 퓨처스에서는 경기·타석이 적고 상대가 약해서 쌓는 기록 목표를 낮춘다
-export const GOAL_FUTURES_RATE = 0.6;
 
 export function findGoal(code: string): SeasonGoal | undefined {
   return GOALS.find((goal) => goal.code === code);

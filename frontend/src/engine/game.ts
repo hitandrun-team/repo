@@ -7,6 +7,7 @@ import { calculateOvr } from "./player/attributes";
 import { createPlayer, validateCreationInput } from "./player/createPlayer";
 import { raisePotential } from "./progression/potential";
 import { chooseGoal } from "./season/goals";
+import { choosePath } from "./season/postCareer";
 import { buyItem } from "./progression/shop";
 import { train } from "./progression/training";
 import { createRng, pick, seedToState, type Rng } from "./rng/rng";
@@ -218,7 +219,8 @@ function retireNow(draft: GameState): void {
 
 // step과 같고, 이번 행동으로 치른 경기별 기록도 함께 돌려준다. 진행 화면에서 쓴다
 export function stepWithLog(state: GameState, action: Action): { state: GameState; log: GameLogEntry[] } {
-  if (state.careerStatus === "retired") {
+  // 은퇴한 커리어는 은퇴 후 진로 고르기만 할 수 있다 (💬G39)
+  if (state.careerStatus === "retired" && action.type !== "choose_path") {
     throw new EngineError("은퇴한 커리어는 더 진행할 수 없습니다.");
   }
   // 원본은 건드리지 않고 복사본(draft)을 고친 뒤 돌려준다
@@ -235,6 +237,9 @@ export function stepWithLog(state: GameState, action: Action): { state: GameStat
       break;
     case "buy_item":
       buyItem(draft, action.item);
+      break;
+    case "choose_path":
+      choosePath(draft, action.path);
       break;
     case "choose_goal":
       chooseGoal(draft, action.goal);

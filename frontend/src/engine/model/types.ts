@@ -205,6 +205,8 @@ export type SeasonRecord = SplitLines & {
   awards: string[];
   items: string[];
   goal?: string;
+  // 목표를 이뤄 받은 인센티브. 못 이뤘으면 없다
+  goalPaid?: number;
 };
 
 // 진행 중인 시즌
@@ -220,8 +222,9 @@ export type SeasonProgress = SplitLines & {
   standings: Standing[];
   events: EventRecord[];
   items: string[];
-  // 이번 시즌에 고른 목표 (content/goals.ts). 보상은 없고 기록과 연출에만 쓴다
+  // 이번 시즌에 고른 목표 (content/goals.ts)와 약속받은 구단주 인센티브 (💬G38)
   goal?: string;
+  goalBonus?: number;
 };
 
 // 경기 하나의 기록. 진행 화면에서 보여 주는 용도라 세이브에는 넣지 않는다 (구간 합계만 저장한다)
@@ -307,6 +310,8 @@ export type GameState = {
   potentialFails: number;
   potentialTries: number[];
   potentialLog: PotentialAttempt[];
+  // 은퇴 후 진로 코드 (content/postCareer.ts). 고르기 전에는 없다
+  postCareer?: string;
   pendingDecision: PendingDecision;
   transferOffers: TransferOffer[];
   // 이벤트에 답할 때까지 경기가 멈춘다. 이때 phase는 first_half 또는 second_half다
@@ -343,6 +348,8 @@ export type Action =
   | { type: "buy_item"; item: string }
   | { type: "raise_potential"; method: PotentialMethod }
   | { type: "choose_goal"; goal: string }
+  // 은퇴 후 진로 (💬G39). 은퇴한 커리어에서만 받는다
+  | { type: "choose_path"; path: string }
   | { type: "advance" }
   | { type: "event_choice"; option: number }
   // offer는 고른 제안의 순서다. null이면 지금 구단에 남는다

@@ -48,6 +48,7 @@ export function CareerCard({ game }: { game: GameState }) {
           <div className={css.identity}>
             <h2 className={css.name}>{data.name}</h2>
             <p className={css.role}>{data.role}</p>
+            {data.after && <p className={css.role}>{data.after}</p>}
           </div>
 
           <ul className={css.teams} aria-label="뛴 구단">

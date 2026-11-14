@@ -71,6 +71,7 @@ export function CareerMoney({ game }: { game: GameState }) {
           <span>
             연봉 {formatSalary(money.salaryTotal)} · 상금 {formatSalary(money.prizeTotal)}
             {money.signingBonus > 0 && ` · 계약금 ${formatSalary(money.signingBonus)}`}
+            {money.incentiveTotal > 0 && ` · 목표 보너스 ${formatSalary(money.incentiveTotal)}`}
           </span>
         </div>
         <div className={css.valueTile}>
