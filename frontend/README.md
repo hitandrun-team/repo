@@ -88,3 +88,13 @@ node art/render-fx.mjs ../../pixelfx
 ```bash
 node art/render-fx.mjs ../../pixelfx logo-homerun
 ```
+
+### 입단식·에필로그 장면
+
+[pixelfx](https://github.com/patch-gg/pixelfx) 0.3.1 (MIT)의 Painter로 시트를 생성합니다. 양복 몸체·무대·소품은 `art/fx/ceremony.mjs`, 선수 얼굴은 기존 `lib/character/avatar.ts`를 사용합니다.
+
+```bash
+node art/render-ceremonies.mjs ../../pixelfx
+```
+
+`public/fx/ceremonies`의 장면은 `CeremonyScene`이 재생하며, 건너뛰기·동작 줄이기를 지원합니다. 디자인 점검은 [unslop](https://github.com/heydamir/unslop) (Damir Sokolovsky, CC BY 4.0)의 순서를 따릅니다.

@@ -606,3 +606,11 @@ export function specOfInput(input: CreationInput, side: "right" | "left"): Avata
     left: playerType === "batter" ? batting === "left" : throws === "left",
   };
 }
+
+// 입단식에서도 같은 얼굴·피부·헤어를 쓴다. 몸과 장비 없이 머리만 합성한다.
+export function drawCeremonyHead(look: Look): Pixels {
+  const { figure, scratch } = createAvatarBuffers();
+  const board = createBoard(figure, scratch);
+  head(board, paletteOf(look), look, 72, 45, false, true);
+  return figure;
+}

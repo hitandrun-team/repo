@@ -4,32 +4,32 @@ import { createSave, parseSave } from "@/storage/saveFile";
 import { BATTER, RELIEVER, nextAction, playCareer, playToWrapUp } from "./helpers";
 
 describe("커리어 전체와 은퇴 (GAME_RULES 2.4)", () => {
-  it("은퇴 권고를 계속 거절하면 만 45세가 되기 전 시즌 결산에서 강제 은퇴한다", () => {
+  it("만 40세 시즌 결산에서 선수 생활을 끝낸다", () => {
     const retired = playCareer(createGame("forced", BATTER));
     expect(retired.careerStatus).toBe("retired");
     expect(retired.retireReason).toBe("forced_age");
-    expect(retired.age).toBe(FORCED_RETIREMENT_AGE - 1);
-    // 시작 나이부터 44세까지 뛰고 45세가 되기 전에 은퇴한다
-    expect(retired.history).toHaveLength(FORCED_RETIREMENT_AGE - START_AGE);
+    expect(retired.age).toBe(FORCED_RETIREMENT_AGE);
+    // 만 40세 시즌 기록까지 보존한다
+    expect(retired.history).toHaveLength(FORCED_RETIREMENT_AGE - START_AGE + 1);
     expect(retired.history.map((season) => season.seasonNo)).toEqual(
       Array.from({ length: retired.history.length }, (_, i) => i + 1),
     );
   });
 
-  it("은퇴 권고는 만 40세부터 결산 때마다 나온다", () => {
+  it("만 40세 결산에서는 은퇴만 선택할 수 있다", () => {
     let state = createGame("recommend", RELIEVER);
     const recommendedAges = new Set<number>();
     while (state.careerStatus === "active") {
       if (state.pendingDecision === "retirement") recommendedAges.add(state.age);
       state = step(state, nextAction(state));
     }
-    expect([...recommendedAges].sort()).toEqual([40, 41, 42, 43]);
+    expect([...recommendedAges].sort()).toEqual([40]);
     expect(Math.min(...recommendedAges)).toBe(RETIREMENT_RECOMMEND_AGE);
   });
 
-  it("은퇴 권고를 받아들이면 자진 은퇴로 끝난다", () => {
+  it("만 40세에는 거절할 수 없고 의무 은퇴로 끝난다", () => {
     const retired = playCareer(createGame("voluntary", BATTER), 40);
-    expect(retired.retireReason).toBe("voluntary");
+    expect(retired.retireReason).toBe("forced_age");
     expect(retired.age).toBe(40);
   });
 

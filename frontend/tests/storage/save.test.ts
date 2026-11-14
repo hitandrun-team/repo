@@ -517,7 +517,8 @@ describe("화면에서 불러오기", () => {
     const verified = gameReducer(restored, { type: "verify" });
     expect(verified.replayCheck).toBe("same");
 
-    const next = gameReducer(restored, { type: "act", action: nextAction(save.state) });
+    let next = gameReducer(restored, { type: "act", action: nextAction(save.state) });
+    if (next.game?.phase === "wrap_up") next = gameReducer(next, { type: "act", action: nextAction(next.game) });
     expect(next.game?.seasonNo).toBe(2);
   });
 

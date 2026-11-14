@@ -104,6 +104,7 @@ export function leagueOvr(league: LeagueCode, level: Level): number {
 
 // 이적 규칙 (임시, GAME_RULES 12.6 TBD). 시즌 결산마다 제안이 올 수 있고, 계약 기간이 남아 있어도 된다
 export const TRANSFER = {
+  renewalYears: 1,
   // 국내에서 이만큼 뛰면 제안을 받을 수 있다. 그 전에는 그 시즌에 상을 받아야 한다
   minSeasons: 5,
   // 이 나이가 넘으면 해외 제안이 오지 않는다
@@ -386,7 +387,11 @@ export const ECONOMY = {
 // 자금은 시즌마다 한 번(스프링캠프·올스타 브레이크 합쳐서), 쿠폰은 가진 만큼. 쿠폰은 자금의 시즌 기회를 쓰지 않는다.
 // 자금 가격 = max(minPrice, 연봉 × salaryShare) × priceGrowth^(지금 성공 단계). 실패로는 오르지 않는다.
 // 쿠폰 판매는 결제가 정해지면 연다(장당 1,000원 예정)
+export const POST_CAREER_RULES = { minAge: 37, maxAge: 40 };
+
 export const POTENTIAL_SHOP = {
+  // 황혼기 감소가 시작되면 상한 확장 대신 남은 능력 유지에 집중한다
+  maxAge: AGING.declineFrom - 1,
   moneyAmount: 2,
   couponAmount: 3,
   minPrice: 3000,
@@ -395,6 +400,9 @@ export const POTENTIAL_SHOP = {
   successRates: [0.7, 0.5, 0.4, 0.25, 0.1],
   failBonus: 0.05,
 };
+
+// 고가 사치품은 사기 기본선 60에서 최대 100까지 분명한 차이를 준다 (2026-11-14).
+export const LUXURY_MORALE = { sportsCar: 24, yacht: 32, villa: 40 };
 
 export const SHOP = {
   itemsPerSeason: 1,

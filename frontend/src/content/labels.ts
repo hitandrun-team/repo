@@ -121,7 +121,7 @@ export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
 };
 
 export const RETIRE_REASON_LABELS: Record<RetireReason, string> = {
-  forced_age: "만 45세 의무 은퇴",
+  forced_age: "만 40세 의무 은퇴",
   voluntary: "자진 은퇴",
 };
 

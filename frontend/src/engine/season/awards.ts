@@ -112,3 +112,16 @@ export function computeAwards(record: SeasonRecord, state: GameState): AwardCont
 export function awardRaces(record: SeasonRecord, state: GameState): AwardRace[] {
   return AWARDS.flatMap((award) => (eligible(award, record, state) ? (raceOf(award, record, state) ?? []) : []));
 }
+
+// 화면에는 판정에 실제로 쓰는 조건과 값만 돌려준다. 수상 규칙을 화면에 복제하지 않는다.
+export function mvpChecks(record: SeasonRecord, state: GameState) {
+  const award = AWARDS.find((item) => item.code === (state.player.playerType === "batter" ? "mvp_batter" : "mvp_pitcher"))!;
+  const numbers = numbersFor(award, record, state);
+  const scale = AWARD_LEAGUE_SCALE[leagueOf(record.teamCode)];
+  return award.conditions.map((group) => group.map(({ stat, min, max }) => {
+    const value = numbers[stat] ?? 0;
+    const k = scale[stat] ?? 1;
+    const threshold = (min ?? max ?? 0) * k;
+    return { stat, value, threshold, lower: max !== undefined, met: value >= (min ?? -Infinity) * k && value <= (max ?? Infinity) * k };
+  }));
+}

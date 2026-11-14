@@ -121,7 +121,7 @@ describe("부상과 결장", () => {
     expect(record.injuries[0]).toEqual({ code: "knee_ligament", gameNumber: 72, games: GAMES_PER_HALF, seasonEnding: true });
     expect(record.gamesMissed).toBeGreaterThanOrEqual(GAMES_PER_HALF);
 
-    const next = step(wrapUp, { type: "advance" });
+    const next = advance(wrapUp);
     expect(next.injury).toBeNull();
     expect(next.season.injuries).toEqual([]);
     expect(next.season.gamesMissed).toBe(0);

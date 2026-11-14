@@ -274,9 +274,19 @@ export function offerTransfers(draft: GameState, rng: Rng): void {
 
   let offers = diversify(draft, candidates);
   if (offers.length === 0) offers = fallbackOffers(draft, league, rng);
-  if (offers.length === 0) return;
+  const renewal = renewalOffer(draft);
+  if (offers.length === 0 && !renewal) return;
   draft.transferOffers = withRanks(draft, offers, rng).sort((a, b) => b.salary - a.salary);
   draft.pendingDecision = "transfer";
+}
+
+// 계약이 만료되는 시즌에 현 구단이 제시하는 1년 재계약. 기록으로 계산하므로 별도 저장하지 않는다
+export function renewalOffer(state: GameState): TransferOffer | null {
+  if (state.careerStatus !== "active" || state.contracts.length === 0) return null;
+  const contract = currentContract(state);
+  if (contract.teamCode !== state.teamCode || contract.endSeason > state.seasonNo) return null;
+  const league = leagueOf(state.teamCode);
+  return { teamCode: state.teamCode, years: TRANSFER.renewalYears, salary: salaryFor(state.ovr, levelFor(state.ovr, league), league) };
 }
 
 // 제안 화면에 쓰는 "이 구단이 나를 원하는 이유" 한 줄
@@ -298,13 +308,14 @@ export function offerReason(state: GameState, offer: TransferOffer): string {
 // 제안에 답한다. 고르면 다음 시즌부터의 계약을 맺어 두고, 실제 이동은 시즌이 바뀔 때 일어난다
 export function decideTransfer(draft: GameState, choice: number | null): void {
   if (draft.pendingDecision !== "transfer") throw new EngineError("지금은 이적 제안이 없습니다.");
-  if (choice !== null) {
-    const offer = draft.transferOffers[choice];
+  const renewal = choice === null ? renewalOffer(draft) : null;
+  if (choice !== null || renewal) {
+    const offer = renewal ?? draft.transferOffers[choice!];
     if (!offer) throw new EngineError("없는 제안입니다.");
     const target = leagueOf(offer.teamCode);
     draft.contracts.push({
       // 윗 해외 리그로 가면 해외 진출, 같은 리그·아래 리그나 국내 복귀(대만에서 한국으로 오는 것도)는 FA 계약이다
-      type: target !== "KBO" && higher(target, leagueOf(draft.teamCode)) ? "posting" : "fa",
+      type: renewal ? "re_sign" : target !== "KBO" && higher(target, leagueOf(draft.teamCode)) ? "posting" : "fa",
       teamCode: offer.teamCode,
       startSeason: draft.seasonNo + 1,
       endSeason: draft.seasonNo + offer.years,

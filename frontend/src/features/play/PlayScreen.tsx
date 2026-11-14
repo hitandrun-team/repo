@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { EmptyCareer } from "@/components/EmptyCareer";
-import { isHighSchool, nextTeam } from "@/engine";
+import { isHighSchool, nextTeam, postCareerEligible, FORCED_RETIREMENT_AGE } from "@/engine";
+import { PostCareerDialog } from "@/features/career/PostCareer";
 import { LoginPrompt } from "@/features/account/LoginPrompt";
 import { loginAvailable } from "@/features/account/login";
 import { useGame } from "@/store/GameProvider";
@@ -22,7 +23,7 @@ import { PlayerPanel } from "./PlayerPanel";
 import { PlayerTab } from "./PlayerTab";
 import { RecordsTab } from "./RecordsTab";
 import { SchoolPlayback } from "./SchoolPlayback";
-import { SeasonDesk } from "./SeasonDesk";
+import { ChaseBoard, SeasonDesk } from "./SeasonDesk";
 import { SeasonSummaryModal } from "./SeasonSummaryModal";
 import { SeasonTab } from "./SeasonTab";
 import { TransferOffers } from "./TransferOffers";
@@ -37,6 +38,7 @@ export function PlayScreen() {
   const [tab, setTab] = useState<PlayTab>("home");
   const [plan, setPlan] = useState<TrainingPlan>({});
   const [handshake, setHandshake] = useState(false);
+  const [dismissedRetirement, setDismissedRetirement] = useState<string | null>(null);
 
   // 단계가 바뀌면 고르던 훈련은 비운다. 렌더 중에 값을 비교하는 React 권장 방식이다
   const stage = game ? `${game.seasonNo}-${game.phase}` : "";
@@ -78,6 +80,7 @@ export function PlayScreen() {
             plan={plan}
             onPlanChange={setPlan}
           />
+          <ChaseBoard game={game} />
           <PhaseActions
             game={game}
             onAct={(action) => dispatch({ type: "act", action })}
@@ -104,6 +107,9 @@ export function PlayScreen() {
       )}
       {tab === "records" && <RecordsTab game={game} />}
       <BottomTabs current={tab} onSelect={setTab} />
+      {game.careerStatus === "retired" && postCareerEligible(game) && dismissedRetirement !== game.seed && !store.playback && !store.seasonSummary && !store.celebration && (
+        <PostCareerDialog game={game} onAct={(action) => dispatch({ type: "act", action })} onClose={() => setDismissedRetirement(game.seed)} />
+      )}
       {store.playback && isHighSchool(store.playback.before) && (
         <SchoolPlayback
           game={game}
@@ -149,7 +155,7 @@ export function PlayScreen() {
         />
       )}
       {/* 제안은 시즌 결산을 닫은 뒤에 뜬다 */}
-      {game.pendingDecision === "transfer" &&
+      {game.pendingDecision === "transfer" && game.age < FORCED_RETIREMENT_AGE &&
         !store.playback &&
         !store.seasonSummary &&
         !store.celebration && (

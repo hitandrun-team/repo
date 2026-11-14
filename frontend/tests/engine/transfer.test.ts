@@ -245,7 +245,7 @@ describe("이적 제안", () => {
       for (let seed = 1; seed <= 300; seed++) {
         const draft = structuredClone(withAwards(star(), awards));
         offerTransfers(draft, createRng(seed));
-        if (draft.pendingDecision) offered++;
+        if (draft.transferOffers.length > 0) offered++;
       }
       return offered / 300;
     };

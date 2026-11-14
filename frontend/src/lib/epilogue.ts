@@ -4,7 +4,7 @@
 import { findAward } from "@/content/awards";
 import { findPostCareer, type EpilogueCondition, type PostCareerContent } from "@/content/postCareer";
 import { findTeam, leagueOf } from "@/content/teams";
-import type { GameState } from "@/engine";
+import { postCareerEligible, type GameState } from "@/engine";
 import { createRng, pick, seedToState } from "@/engine/rng/rng";
 
 export type Epilogue = { path: PostCareerContent; facts: string[]; lines: string[] };
@@ -39,6 +39,7 @@ export function careerFacts(game: GameState): string[] {
 
 // 조건이 맞는 문장 하나(있으면)와 일반 문장 하나를 뽑는다
 export function epilogue(game: GameState, code = game.postCareer): Epilogue | null {
+  if (!postCareerEligible(game)) return null;
   const path = code ? findPostCareer(code) : undefined;
   if (!path) return null;
   const met = conditions(game);

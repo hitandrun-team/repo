@@ -98,7 +98,7 @@ describe("내구성", () => {
     expect(getAttribute(start.player, "durability")).toBeGreaterThanOrEqual(ATTRIBUTE.initialDurability - ATTRIBUTE.durabilityNoise);
 
     const old = playCareer(start);
-    expect(getAttribute(old.player, "durability")).toBeLessThanOrEqual(getAttribute(start.player, "durability") - 20);
+    expect(getAttribute(old.player, "durability")).toBeLessThanOrEqual(getAttribute(start.player, "durability") - 15);
   });
 
   it("훈련으로는 거의 오르지 않는다", () => {

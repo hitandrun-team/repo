@@ -1,3 +1,4 @@
+import { POST_CAREER_RULES } from "@/content/tuning";
 import { findPostCareer } from "@/content/postCareer";
 import { findAward } from "@/content/awards";
 import { ARCHETYPE_LABELS, POSITION_LABELS } from "@/content/labels";
@@ -115,6 +116,6 @@ export function careerCardData(game: GameState): CareerCardData | null {
     badges: [`${summary.seasons}시즌`, `최고 OVR ${summary.bestOvr}`, `우승 ${summary.champions}회`, `수상 ${summary.awards}회`],
     headline: headline.length > 0 ? headline.join(" · ") : null,
     earnings: `통산 연봉 ${formatSalary(history.reduce((sum, season) => sum + season.salary, 0))}`,
-    after: game.postCareer ? (findPostCareer(game.postCareer)?.card ?? null) : null,
+    after: game.careerStatus === "retired" && game.age >= POST_CAREER_RULES.minAge && game.age <= POST_CAREER_RULES.maxAge && game.postCareer ? (findPostCareer(game.postCareer)?.card ?? null) : null,
   };
 }

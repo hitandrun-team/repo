@@ -178,6 +178,14 @@ function RaiseDialog({ game, method, onRaise, onClose }: DialogProps) {
             </div>
           </dl>
           <p>{retryText(game)}</p>
+          {method === "coupon" && canRaisePotential(game, "coupon") === null && (
+            <button type="button" onClick={() => {
+              if (!sent.current) return;
+              sent.current = false;
+              setLogIndex(null);
+              setRevealed(false);
+            }}>쿠폰으로 다시 도전 · 남은 {game.coupons}장</button>
+          )}
           <button type="button" className={styles.primary} autoFocus onClick={() => dialog.current?.close()}>
             확인
           </button>
@@ -234,7 +242,7 @@ export function PotentialShop({ game, onRaise }: Props) {
         </button>
       </div>
       <small>
-        자금: {byMoney ?? "시즌마다 한 번"} · 쿠폰: {byCoupon ?? "가진 만큼, 자금 기회와 따로"}
+        자금: {byMoney ?? "시즌마다 한 번"} · 쿠폰: {byCoupon ?? "시즌 횟수 제한 없음, 보유 수량만큼"}
       </small>
       {last && (
         <p className={last.success ? styles.potentialSuccess : styles.potentialFail}>

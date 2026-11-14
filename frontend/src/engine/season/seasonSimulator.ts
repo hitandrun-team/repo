@@ -2,7 +2,7 @@ import { leagueOf, type LeagueCode } from "@/content/teams";
 import { ECONOMY, FIRST_TEAM_OVR, LEAGUE_RULES, SIM, TRAINING } from "@/content/tuning";
 import { matchRole, simulateMatch, withoutPlayer, type MatchResult } from "../match/matchSimulator";
 import { addBattingLines, addPitchingLines, emptyBattingLine, emptyPitchingLine } from "../model/lines";
-import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RETIREMENT_RECOMMEND_AGE } from "../model/rules";
+import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF } from "../model/rules";
 import type { BattingLine, Contract, GameLogEntry, GameState, PitchingLine, SeasonProgress, SeasonRecord } from "../model/types";
 import type { Level, RetireReason, Split } from "../model/values";
 import { applyAging } from "../progression/aging";
@@ -182,14 +182,13 @@ export function finishSeason(draft: GameState): void {
   if (paid > 0) record.goalPaid = paid;
   draft.history.push(record);
 
-  const nextAge = draft.age + 1;
-  draft.pendingDecision =
-    draft.age >= RETIREMENT_RECOMMEND_AGE && nextAge < FORCED_RETIREMENT_AGE ? "retirement" : null;
+  draft.pendingDecision = draft.age >= FORCED_RETIREMENT_AGE ? "retirement" : null;
 }
 
 export function retire(draft: GameState, reason: RetireReason): void {
   draft.careerStatus = "retired";
   draft.retireReason = reason;
+  draft.transferOffers = [];
   draft.pendingDecision = null;
 }
 

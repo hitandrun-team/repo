@@ -36,6 +36,9 @@ export function potentialGain(state: GameState, method: PotentialMethod): number
 
 // 올릴 수 없으면 이유를, 올릴 수 있으면 null을 돌려준다
 export function canRaisePotential(state: GameState, method: PotentialMethod): string | null {
+  if (state.careerStatus !== "active") return "은퇴한 선수는 강화할 수 없습니다.";
+  if (state.age > POTENTIAL_SHOP.maxAge) return `잠재력 강화는 만 ${POTENTIAL_SHOP.maxAge}세까지 가능해요. 황혼기에는 강화할 수 없어요.`;
+  if (state.pendingDecision || state.pendingEvent) return "먼저 진행 중인 선택을 마쳐 주세요.";
   if (state.phase !== "preseason" && state.phase !== "allstar") {
     return "잠재력은 스프링캠프와 올스타 브레이크에서만 올릴 수 있습니다.";
   }

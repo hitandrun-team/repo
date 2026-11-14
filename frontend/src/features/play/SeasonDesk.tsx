@@ -14,7 +14,6 @@ export function SeasonDesk({ game, onAct }: Props) {
   if (isHighSchool(game) || game.careerStatus !== "active") return null;
   const choosing = canChooseGoal(game);
   const goal = currentGoal(game);
-  const chase = game.phase === "allstar" ? chaseBoard(game) : [];
   const role = goalRole(game);
   const format = (stat: string, value: number) => (stat === "avg" ? formatRate(value) : stat === "era" ? formatTwoDecimals(value) : String(value));
 
@@ -60,9 +59,21 @@ export function SeasonDesk({ game, onAct }: Props) {
         {managerNote(game)}
       </p>
 
+
+    </section>
+  );
+}
+
+// 훈련 아래에서 시즌 목표와 별도로 살펴보는 타이틀 경쟁
+export function ChaseBoard({ game }: { game: GameState }) {
+  if (isHighSchool(game) || game.careerStatus !== "active" || game.phase !== "allstar") return null;
+  const chase = chaseBoard(game);
+  if (chase.length === 0) return null;
+  return (
+    <section className={styles.card}>
       {chase.length > 0 && (
         <>
-          <h3 className={styles.sectionTitle}>후반기 추격판</h3>
+          <h2 className={styles.sectionTitle}>후반기 추격판</h2>
           <p className={styles.hint}>1위 기록은 시즌 결산 판정과 같은 경쟁자 기록이에요. 쌓는 기록은 지금 페이스로 시즌 끝을 어림해요.</p>
           <ul className={story.chase}>
             {chase.map((line) => (

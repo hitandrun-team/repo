@@ -4,7 +4,7 @@ import { useEffect, useRef, type SyntheticEvent } from "react";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
 import { CONFERENCE_LABELS, LEAGUE_LABELS, conferenceOf, leagueOf } from "@/content/teams";
-import { currentContract, offerReason, teamOvr, type Action, type GameState, type TransferOffer } from "@/engine";
+import { currentContract, offerReason, renewalOffer, teamOvr, type Action, type GameState, type TransferOffer } from "@/engine";
 import { formatSalary } from "@/lib/stats";
 import modal from "./modal.module.css";
 
@@ -37,6 +37,7 @@ type Props = {
 export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const offers = game.transferOffers;
+  const renewal = renewalOffer(game);
   const current = currentContract(game).salary;
   const league = leagueOf(game.teamCode);
   const returning = league !== "KBO" && offers.every((offer) => leagueOf(offer.teamCode) === "KBO");
@@ -81,6 +82,16 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
         내 OVR <strong>{game.ovr}</strong> · 지금 연봉 {formatSalary(current)} · 구단마다 팀 평균 OVR을 함께 보여 줘요
       </p>
       <ul className={modal.offers}>
+        {renewal && (
+          <li>
+            <div>
+              <span className={modal.offerName}><TeamName code={game.teamCode} /> <span className={modal.offerKind}>재계약</span></span>
+              <small>{LEAGUE_LABELS[league]} · {renewal.years}년 · 연봉 {formatSalary(renewal.salary)} ({salaryChange(renewal, current)})</small>
+              <small>이번 계약이 끝나면 다음 시즌부터 적용돼요.</small>
+            </div>
+            <button type="button" onClick={() => onAct({ type: "transfer_decision", offer: null })}>재계약</button>
+          </li>
+        )}
         {offers.map((offer, index) => (
           <li key={offer.teamCode}>
             <div>
@@ -104,9 +115,7 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
         ))}
       </ul>
       <div className={styles.actions}>
-        <button type="button" onClick={() => onAct({ type: "transfer_decision", offer: null })}>
-          지금 구단에 남는다
-        </button>
+        {!renewal && <button type="button" onClick={() => onAct({ type: "transfer_decision", offer: null })}>지금 구단에 남는다</button>}
         <button type="button" onClick={onOpenSummary}>
           시즌 결산 보기
         </button>

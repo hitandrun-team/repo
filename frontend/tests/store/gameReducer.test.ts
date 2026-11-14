@@ -226,6 +226,7 @@ describe("게임 화면 상태", () => {
     expect(state.game?.phase).toBe("wrap_up");
     expect(state.seasonSummary).toBe(true);
 
+    if (state.game?.pendingDecision === "transfer") state = gameReducer(state, { type: "act", action: { type: "transfer_decision", offer: null } });
     state = gameReducer(state, { type: "act", action: { type: "advance" } });
     expect(state.game?.phase).toBe("preseason");
     expect(state.seasonSummary).toBe(false);

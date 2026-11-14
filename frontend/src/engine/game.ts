@@ -159,6 +159,10 @@ function playPhase(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
 // 허브에서 다음으로 넘어가면 그 사이의 진행 단계 경기를 치른다.
 // 스프링캠프 → (전반기 72경기) → 올스타 브레이크 → (후반기 72경기, 포스트시즌) → 시즌 결산 → 다음 시즌
 function advance(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
+  if (draft.phase === "wrap_up" && !isHighSchool(draft) && draft.age >= FORCED_RETIREMENT_AGE) {
+    retire(draft, "forced_age");
+    return;
+  }
   if (draft.pendingDecision === "retirement") {
     throw new EngineError("은퇴 권고에 먼저 답해 주세요.");
   }
@@ -178,10 +182,6 @@ function advance(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
         startProCareer(draft, rng);
         return;
       }
-      if (draft.age + 1 >= FORCED_RETIREMENT_AGE) {
-        retire(draft, "forced_age");
-        return;
-      }
       startNextSeason(draft, rng);
       return;
     default:
@@ -193,6 +193,11 @@ function advance(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
 function decideRetirement(draft: GameState, wantsToRetire: boolean): void {
   if (draft.pendingDecision !== "retirement") {
     throw new EngineError("지금은 은퇴 권고가 없습니다.");
+  }
+  if (draft.age >= FORCED_RETIREMENT_AGE) {
+    if (!wantsToRetire) throw new EngineError("만 40세 시즌을 마치면 은퇴해야 해요.");
+    retire(draft, "forced_age");
+    return;
   }
   if (wantsToRetire) {
     retire(draft, "voluntary");
@@ -214,7 +219,7 @@ export function canRetire(state: GameState): boolean {
 function retireNow(draft: GameState): void {
   if (!canRetire(draft)) throw new EngineError("은퇴는 프로 시즌을 마친 시즌 결산에서만 할 수 있습니다.");
   draft.transferOffers = [];
-  retire(draft, "voluntary");
+  retire(draft, draft.age >= FORCED_RETIREMENT_AGE ? "forced_age" : "voluntary");
 }
 
 // step과 같고, 이번 행동으로 치른 경기별 기록도 함께 돌려준다. 진행 화면에서 쓴다
@@ -222,6 +227,10 @@ export function stepWithLog(state: GameState, action: Action): { state: GameStat
   // 은퇴한 커리어는 은퇴 후 진로 고르기만 할 수 있다 (💬G39)
   if (state.careerStatus === "retired" && action.type !== "choose_path") {
     throw new EngineError("은퇴한 커리어는 더 진행할 수 없습니다.");
+  }
+  // 예전 세이브에 이적 제안이 남아 있어도 의무 은퇴 나이에는 계약을 더 맺지 않는다.
+  if (state.careerStatus === "active" && state.phase === "wrap_up" && state.age >= FORCED_RETIREMENT_AGE && !["retire", "retirement_decision", "advance"].includes(action.type)) {
+    throw new EngineError("만 40세 시즌을 마치면 은퇴해야 해요.");
   }
   // 원본은 건드리지 않고 복사본(draft)을 고친 뒤 돌려준다
   const draft = structuredClone(state);

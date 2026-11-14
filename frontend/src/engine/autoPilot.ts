@@ -1,5 +1,6 @@
 import { BATTER_FOCUS, PITCHER_FOCUS } from "@/content/tuning";
 import type { Action, GameState, TrainingTarget } from "./model/types";
+import { FORCED_RETIREMENT_AGE } from "./model/rules";
 import { attributeKeys, getAttribute } from "./player/attributes";
 import { developmentLimit } from "./progression/growth";
 
@@ -22,7 +23,7 @@ export function suggestAction(state: GameState, retireAt?: number): Action {
   if (state.pendingEvent) return { type: "event_choice", option: 0 };
   if (state.pendingDecision === "transfer") return { type: "transfer_decision", offer: null };
   if (state.pendingDecision === "retirement") {
-    return { type: "retirement_decision", retire: retireAt !== undefined && state.age >= retireAt };
+    return { type: "retirement_decision", retire: state.age >= FORCED_RETIREMENT_AGE || (retireAt !== undefined && state.age >= retireAt) };
   }
   if (state.specialTrainingsLeft > 0) return { type: "special_training", attribute: suggestTraining(state) };
   if (state.trainingsLeft > 0) return { type: "train", attribute: suggestTraining(state) };
