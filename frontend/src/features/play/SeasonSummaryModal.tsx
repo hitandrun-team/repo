@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { StatCards } from "@/components/StatCards";
+import { AllStarRecord } from "@/components/AllStarRecord";
 import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
 import { LEVEL_LABELS } from "@/content/labels";
@@ -14,10 +15,32 @@ import { PostseasonBracket } from "./PostseasonBracket";
 import { StandingsTable } from "./StandingsTable";
 import { TitleRaces } from "./TitleRaces";
 import modal from "./modal.module.css";
+import story from "./story.module.css";
+import { keyStats, seasonVerdict } from "@/lib/story";
 
 const RANK_CLASSES = { accent: modal.rankAccent, special: modal.rankSpecial };
 
+// 수비 능력치의 시즌 결과도 결산에서 확인한다.
+const BATTER_CARDS = ["경기", "타율", "출루율", "장타율", "OPS", "안타", "홈런", "타점", "득점", "도루", "WAR", "수비율", "실책", "호수비"];
+const PITCHER_CARDS = ["경기", "승", "패", "세이브", "홀드", "이닝", "평균자책점", "WHIP", "탈삼진", "피홈런", "WAR"];
+
 type Props = { game: GameState; onClose: () => void };
+
+// 결산 대표 장면: 실제 기록으로 정한 시즌 한 줄 평과 대표 기록 몇 개
+function SeasonScene({ game, record }: { game: GameState; record: GameState["history"][number] }) {
+  const verdict = seasonVerdict(game, record);
+  return (
+    <div className={modal.scene}>
+      <strong>{verdict.title}</strong>
+      <span>{verdict.reason}</span>
+      <span>
+        {keyStats(game, record)
+          .map(([label, value]) => `${label} ${value}`)
+          .join(" · ")}
+      </span>
+    </div>
+  );
+}
 
 // 시즌이 끝나면 뜨는 결산 팝업. 순위, 기록, 수상, 연봉을 한곳에서 보여 준다 (GAME_RULES 2.3)
 export function SeasonSummaryModal({ game, onClose }: Props) {
@@ -34,6 +57,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
   if (!record) return null;
 
   const isBatter = game.player.playerType === "batter";
+  // 타이틀과 수상은 정규시즌 기록으로 정하므로 결산도 정규시즌 기록을 먼저 보여 준다. 포스트시즌은 대진 아래에 따로
   const batting = regularBatting(record);
   const pitching = regularPitching(record);
   const tone = record.rank ? rankTone(record.rank, record.level, postseasonCut(record.teamCode)) : undefined;
@@ -65,19 +89,22 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
           )}
         </p>
 
+        <SeasonScene game={game} record={record} />
+        <AllStarRecord record={record.allStar} />
+        {record.goalPaid && (
+          <p className={story.moment} role="status">
+            구단주: &ldquo;약속은 약속이지. 보너스는 입금했네.&rdquo; · 목표 달성 보너스 {formatSalary(record.goalPaid)}
+          </p>
+        )}
+
+        <h3 className={modal.subtitle}>정규시즌 기록</h3>
         <StatCards
           batting={isBatter ? batting : undefined}
           pitching={isBatter ? undefined : pitching}
+          position={game.player.position}
+          only={isBatter ? BATTER_CARDS : PITCHER_CARDS}
           tones={isBatter ? battingTones(batting) : pitchingTones(pitching)}
         />
-
-        {record.postseason && (
-          <>
-            <h3 className={modal.subtitle}>포스트시즌</h3>
-            {record.bracket.length > 0 && <PostseasonBracket bracket={record.bracket} teamCode={record.teamCode} />}
-            <StatCards batting={record.batting?.postseason} pitching={record.pitching?.postseason} />
-          </>
-        )}
 
         {awards.length > 0 && (
           <>
@@ -95,14 +122,28 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
 
         <TitleRaces game={game} record={record} />
 
-        <p className={modal.money}>
-          <span>연봉 {formatSalary(record.salary)}</span>
-          {prize > 0 && <span>상금 {formatSalary(prize)}</span>}
-          <span>보유 자금 {formatSalary(game.money)}</span>
-        </p>
+        {record.postseason && record.bracket.length > 0 && (
+          <>
+            <h3 className={modal.subtitle}>포스트시즌</h3>
+            <PostseasonBracket bracket={record.bracket} teamCode={record.teamCode} />
+            <StatCards
+              batting={isBatter ? record.batting?.postseason : undefined}
+              pitching={isBatter ? undefined : record.pitching?.postseason}
+              position={game.player.position}
+              only={isBatter ? BATTER_CARDS : PITCHER_CARDS}
+            />
+          </>
+        )}
 
         <h3 className={modal.subtitle}>{LEVEL_LABELS[record.level]} 순위표</h3>
         <StandingsTable game={game} />
+
+        <p className={modal.money}>
+          <span>연봉 {formatSalary(record.salary)}</span>
+          {prize > 0 && <span>상금 {formatSalary(prize)}</span>}
+          {record.goalPaid && <span>목표 보너스 {formatSalary(record.goalPaid)}</span>}
+          <span>보유 자금 {formatSalary(game.money)}</span>
+        </p>
       </div>
 
       <button ref={confirm} type="button" className={`${styles.primary} ${modal.confirm}`} onClick={() => dialog.current?.close()}>

@@ -12,10 +12,10 @@ describe("결정성: 시드 + 선택 기록 → 같은 결과", () => {
   it("세이브(JSON)로 저장했다가 이어 해도 끊김 없이 같은 결과가 나온다", () => {
     const actions: Action[] = [];
     const halfway = playToWrapUp(createGame("resume", BATTER), actions);
-    const continued = playToWrapUp(step(halfway, { type: "advance" }));
+    const continued = playToWrapUp(advance(halfway));
 
     const loaded = JSON.parse(JSON.stringify(halfway));
-    const resumed = playToWrapUp(step(loaded, { type: "advance" }));
+    const resumed = playToWrapUp(advance(loaded));
     expect(resumed).toEqual(continued);
   });
 

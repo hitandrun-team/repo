@@ -5,6 +5,9 @@ import { ENGINE_VERSION, FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RULES_VERSION, S
 import type { Action, CreationInput, GameLogEntry, GameState } from "./model/types";
 import { calculateOvr } from "./player/attributes";
 import { createPlayer, validateCreationInput } from "./player/createPlayer";
+import { raisePotential } from "./progression/potential";
+import { chooseGoal } from "./season/goals";
+import { choosePath } from "./season/postCareer";
 import { buyItem } from "./progression/shop";
 import { train } from "./progression/training";
 import { createRng, pick, seedToState, type Rng } from "./rng/rng";
@@ -21,7 +24,8 @@ import {
 import { resolveEvent } from "./season/events";
 import { playPostseason } from "./season/postseason";
 import { statusAtAllstar } from "./season/status";
-import { decideTransfer, offerTransfers } from "./season/transfer";
+import { decideTransfer, offerTransfers, requestTrade } from "./season/transfer";
+import { decideAllStar, selectAllStar } from "./season/allStar";
 import { holdDraft, isHighSchool, playTournaments, startProCareer } from "./season/highSchool";
 
 // 엔진의 진입점. 모든 진행은 "현재 상태 + 선택 → 다음 상태" 하나로 처리한다.
@@ -62,6 +66,11 @@ export function createGame(seed: string, input: CreationInput): GameState {
     trainingsLeft: TRAINING.perHub,
     specialTrainingsLeft: 0,
     retirementRefusals: 0,
+    coupons: 0,
+    potentialLevel: 0,
+    potentialFails: 0,
+    potentialTries: [],
+    potentialLog: [],
     pendingDecision: null,
     transferOffers: [],
     pendingEvent: null,
@@ -106,6 +115,11 @@ export function createCareer(seed: string, input: CreationInput): GameState {
     trainingsLeft: TRAINING.perHub,
     specialTrainingsLeft: 0,
     retirementRefusals: 0,
+    coupons: 0,
+    potentialLevel: 0,
+    potentialFails: 0,
+    potentialTries: [],
+    potentialLog: [],
     pendingDecision: null,
     transferOffers: [],
     pendingEvent: null,
@@ -123,6 +137,7 @@ function playPhase(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
     if (draft.pendingEvent) return;
     draft.status = statusAtAllstar(draft.status);
     draft.phase = "allstar";
+    selectAllStar(draft);
     draft.trainingsLeft = TRAINING.perHub;
     draft.specialTrainingsLeft = TRAINING.specialAtAllstar;
     return;
@@ -146,6 +161,10 @@ function playPhase(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
 // 허브에서 다음으로 넘어가면 그 사이의 진행 단계 경기를 치른다.
 // 스프링캠프 → (전반기 72경기) → 올스타 브레이크 → (후반기 72경기, 포스트시즌) → 시즌 결산 → 다음 시즌
 function advance(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
+  if (draft.phase === "wrap_up" && !isHighSchool(draft) && draft.age >= FORCED_RETIREMENT_AGE) {
+    retire(draft, "forced_age");
+    return;
+  }
   if (draft.pendingDecision === "retirement") {
     throw new EngineError("은퇴 권고에 먼저 답해 주세요.");
   }
@@ -157,16 +176,16 @@ function advance(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
       playPhase(draft, rng, log);
       return;
     case "allstar":
+      // 후반기로 바로 넘어가는 선택은 남아 있는 친선 경기 참여를 사양한 것으로 남긴다.
+      if (!isHighSchool(draft)) {
+        if (draft.season.allStar?.status === "pending") decideAllStar(draft, false);
+      }
       draft.phase = "second_half";
       playPhase(draft, rng, log);
       return;
     case "wrap_up":
       if (isHighSchool(draft)) {
         startProCareer(draft, rng);
-        return;
-      }
-      if (draft.age + 1 >= FORCED_RETIREMENT_AGE) {
-        retire(draft, "forced_age");
         return;
       }
       startNextSeason(draft, rng);
@@ -180,6 +199,11 @@ function advance(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
 function decideRetirement(draft: GameState, wantsToRetire: boolean): void {
   if (draft.pendingDecision !== "retirement") {
     throw new EngineError("지금은 은퇴 권고가 없습니다.");
+  }
+  if (draft.age >= FORCED_RETIREMENT_AGE) {
+    if (!wantsToRetire) throw new EngineError("만 40세 시즌을 마치면 은퇴해야 해요.");
+    retire(draft, "forced_age");
+    return;
   }
   if (wantsToRetire) {
     retire(draft, "voluntary");
@@ -201,13 +225,18 @@ export function canRetire(state: GameState): boolean {
 function retireNow(draft: GameState): void {
   if (!canRetire(draft)) throw new EngineError("은퇴는 프로 시즌을 마친 시즌 결산에서만 할 수 있습니다.");
   draft.transferOffers = [];
-  retire(draft, "voluntary");
+  retire(draft, draft.age >= FORCED_RETIREMENT_AGE ? "forced_age" : "voluntary");
 }
 
 // step과 같고, 이번 행동으로 치른 경기별 기록도 함께 돌려준다. 진행 화면에서 쓴다
 export function stepWithLog(state: GameState, action: Action): { state: GameState; log: GameLogEntry[] } {
-  if (state.careerStatus === "retired") {
+  // 은퇴한 커리어는 은퇴 후 진로 고르기만 할 수 있다 (💬G39)
+  if (state.careerStatus === "retired" && action.type !== "choose_path") {
     throw new EngineError("은퇴한 커리어는 더 진행할 수 없습니다.");
+  }
+  // 예전 세이브에 이적 제안이 남아 있어도 의무 은퇴 나이에는 계약을 더 맺지 않는다.
+  if (state.careerStatus === "active" && state.phase === "wrap_up" && state.age >= FORCED_RETIREMENT_AGE && !["retire", "retirement_decision", "advance"].includes(action.type)) {
+    throw new EngineError("만 40세 시즌을 마치면 은퇴해야 해요.");
   }
   // 원본은 건드리지 않고 복사본(draft)을 고친 뒤 돌려준다
   const draft = structuredClone(state);
@@ -215,6 +244,12 @@ export function stepWithLog(state: GameState, action: Action): { state: GameStat
   const log: GameLogEntry[] = [];
 
   switch (action.type) {
+    case "allstar_decision":
+      decideAllStar(draft, action.participate);
+      break;
+    case "request_trade":
+      requestTrade(draft, rng);
+      break;
     case "train":
       train(draft, action.attribute, rng, false);
       break;
@@ -223,6 +258,15 @@ export function stepWithLog(state: GameState, action: Action): { state: GameStat
       break;
     case "buy_item":
       buyItem(draft, action.item);
+      break;
+    case "choose_path":
+      choosePath(draft, action.path);
+      break;
+    case "choose_goal":
+      chooseGoal(draft, action.goal);
+      break;
+    case "raise_potential":
+      raisePotential(draft, action.method, rng);
       break;
     case "advance":
       advance(draft, rng, log);

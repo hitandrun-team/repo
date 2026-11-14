@@ -107,7 +107,7 @@ describe("게임 화면 상태", () => {
     const created = run([{ type: "edit", input: { name: "시험선수" } }, { type: "create", seed: "welcome" }]);
     expect(created.welcome).toBe(true);
     expect(gameReducer(created, { type: "welcome_close" }).welcome).toBe(false);
-    const save = { saveVersion: 10 as const, savedAt: "", createdWith: created.createdWith!, actions: [], state: created.game! };
+    const save = { saveVersion: 16 as const, savedAt: "", createdWith: created.createdWith!, actions: [], state: created.game! };
     expect(gameReducer(created, { type: "restore", save }).welcome).toBe(false);
     expect(gameReducer(created, { type: "reset" }).welcome).toBe(false);
   });
@@ -226,6 +226,7 @@ describe("게임 화면 상태", () => {
     expect(state.game?.phase).toBe("wrap_up");
     expect(state.seasonSummary).toBe(true);
 
+    if (state.game?.pendingDecision === "transfer") state = gameReducer(state, { type: "act", action: { type: "transfer_decision", offer: null } });
     state = gameReducer(state, { type: "act", action: { type: "advance" } });
     expect(state.game?.phase).toBe("preseason");
     expect(state.seasonSummary).toBe(false);

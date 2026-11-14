@@ -28,6 +28,7 @@ import {
   PITCHER_POSITIONS,
   PLAYER_TYPES,
   POTENTIAL_GRADES,
+  POTENTIAL_MAX_LEVEL,
   RETIRE_REASONS,
   THROWING_HANDS,
   type Action,
@@ -36,6 +37,8 @@ import {
   type GameState,
   type PitchingLine,
 } from "@/engine";
+import { findGoal } from "@/content/goals";
+import { findPostCareer } from "@/content/postCareer";
 import { SAVE_VERSION, migrateSave } from "./migrate";
 
 export type SaveFile = {
@@ -71,10 +74,14 @@ const battingLine: z.ZodType<BattingLine> = z
     sb: count,
     bb: count,
     so: count,
+    chances: count,
+    errors: count,
+    greatPlays: count,
   })
   .refine(
     (line) =>
       line.games <= GAMES_PER_HALF &&
+      line.errors + line.greatPlays <= line.chances &&
       line.ab <= line.pa &&
       line.hits <= line.ab &&
       line.doubles + line.triples + line.hr <= line.hits,
@@ -150,8 +157,19 @@ const standingsTable = z.array(standing).superRefine((rows, context) => {
 
 const eventRecord = z.object({ code, gameNumber: count, option: count, success: z.boolean() });
 
+const allStarRecord = z.object({
+  ovr: count, popularity: statusValue, score: z.number().min(0).max(100),
+  selection: z.enum(["starter", "reserve", "none"]),
+  status: z.enum(["pending", "played", "declined", "injured", "unselected"]),
+  batting: battingLine.optional(), pitching: pitchingLine.optional(),
+});
+
 const seasonCommon = {
+  allStar: allStarRecord.optional(),
   ...splitLines,
+  goal: code.refine((value) => findGoal(value) !== undefined).optional(),
+  goalBonus: amount.optional(),
+  goalPaid: amount.optional(),
   team: teamRecord,
   postseason: z.boolean(),
   champion: z.boolean(),
@@ -177,6 +195,7 @@ const seasonRecord = z.object({
 });
 
 const seasonProgress = z.object({
+  tradeRequested: z.boolean().optional(),
   ...seasonCommon,
   rotationSlot: count,
   // 리그마다 구단 수가 다르다 (대만 6, 한국 10, 일본 12, 미국 14)
@@ -311,6 +330,26 @@ const gameState: z.ZodType<GameState> = z.object({
   trainingsLeft: count,
   specialTrainingsLeft: count,
   retirementRefusals: count,
+  coupons: count,
+  potentialLevel: z.int().min(0).max(POTENTIAL_MAX_LEVEL),
+  potentialFails: count,
+  postCareer: code.refine((value) => findPostCareer(value) !== undefined).optional(),
+  potentialTries: z.array(count).max(200),
+  potentialLog: z
+    .array(
+      z.object({
+        seasonNo: count,
+        phase: z.enum(PHASES),
+        method: z.enum(["money", "coupon"]),
+        success: z.boolean(),
+        levelBefore: z.int().min(0).max(POTENTIAL_MAX_LEVEL),
+        capBefore: attributeValue,
+        capAfter: attributeValue,
+        chance: z.number().min(0).max(1),
+        cost: amount,
+      }),
+    )
+    .max(500),
   pendingDecision: z.enum(["retirement", "transfer"]).nullable(),
   transferOffers: z
     .array(
@@ -320,6 +359,8 @@ const gameState: z.ZodType<GameState> = z.object({
         salary: amount,
         rank: count.optional(),
         callUp: z.boolean().optional(),
+        star: z.boolean().optional(),
+        trade: z.boolean().optional(),
       }),
     )
     .max(TRANSFER.maxOffers),
@@ -346,9 +387,14 @@ const creationInput: z.ZodType<CreationInput> = z.object({
 const trainingTarget = z.union([z.enum(BATTER_ATTRIBUTES), z.enum(PITCHER_ATTRIBUTES)]);
 
 const action: z.ZodType<Action> = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("allstar_decision"), participate: z.boolean() }),
+  z.object({ type: z.literal("request_trade") }),
   z.object({ type: z.literal("train"), attribute: trainingTarget }),
   z.object({ type: z.literal("special_training"), attribute: trainingTarget }),
   z.object({ type: z.literal("buy_item"), item: code }),
+  z.object({ type: z.literal("raise_potential"), method: z.enum(["money", "coupon"]) }),
+  z.object({ type: z.literal("choose_goal"), goal: code }),
+  z.object({ type: z.literal("choose_path"), path: code }),
   z.object({ type: z.literal("advance") }),
   z.object({ type: z.literal("event_choice"), option: count }),
   z.object({ type: z.literal("retirement_decision"), retire: z.boolean() }),

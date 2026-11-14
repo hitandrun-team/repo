@@ -14,6 +14,9 @@ export function emptyBattingLine(): BattingLine {
     sb: 0,
     bb: 0,
     so: 0,
+    chances: 0,
+    errors: 0,
+    greatPlays: 0,
   };
 }
 

@@ -7,10 +7,18 @@ export { EngineError } from "./errors";
 export { validateCreationInput, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NAME_PATTERN } from "./player/createPlayer";
 export { attributeKeys, getAttribute } from "./player/attributes";
 export { currentContract } from "./season/seasonSimulator";
-export { nextTeam } from "./season/transfer";
+export { nextTeam, offerReason, renewalOffer, canRequestTrade } from "./season/transfer";
 export { eventChance } from "./season/events";
-export { awardRaces, type AwardRace } from "./season/awards";
+export { awardRaces, mvpChecks, representativeAward, type AwardRace } from "./season/awards";
 export { canBuyItem, itemPrice, priceMultiplier, shopStock } from "./progression/shop";
+export {
+  POTENTIAL_MAX_LEVEL,
+  canRaisePotential,
+  potentialChance,
+  potentialGain,
+  potentialOdds,
+  potentialPrice,
+} from "./progression/potential";
 export { trainingOutlook, type TrainingOutlook } from "./progression/growth";
 export { postseasonResult, seriesWinner } from "./season/postseason";
 export { focusAttribute, focusAttributes } from "./progression/effects";
@@ -20,3 +28,5 @@ export { sumBattingLines, sumPitchingLines } from "./model/lines";
 export * from "./model/values";
 export * from "./model/rules";
 export type * from "./model/types";
+export { canChooseGoal, goalRole } from "./season/goals";
+export { canChoosePath, postCareerEligible } from "./season/postCareer";

@@ -118,12 +118,12 @@
   color: var(--sub-strong);
 }
 
-/* 발자취 표시: 빨간 실밥색 다이아몬드 */
+/* 지나간 이정표: 먹선 다이아몬드. 빨간 실밥은 지금 진행 중인 표시에만 쓴다 */
 .mark {
   width: 8px;
   height: 8px;
   margin-left: 4px;
-  border: 1.5px solid var(--stitch);
+  border: 1.5px solid var(--border-strong);
   transform: rotate(45deg);
 }
 

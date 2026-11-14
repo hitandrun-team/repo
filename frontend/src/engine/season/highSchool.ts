@@ -37,7 +37,7 @@ function playSchoolGame(draft: GameState, rng: Rng, round: number): SchoolGame {
   const shift = statusShift(status);
 
   if (player.playerType === "batter") {
-    const result = simulateBattingGame(rng, shifted(player.attributes, shift), league, edge);
+    const result = simulateBattingGame(rng, shifted(player.attributes, shift), league, player.position, edge);
     return { teamWon: result.teamRuns > result.opponentRuns, batting: result.line };
   }
   const attrs = shifted(player.attributes, shift);

@@ -8,10 +8,11 @@ import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { findTeam } from "@/content/teams";
 import { SCHOOL_PHASE_LABELS } from "@/content/highSchool";
 import { LEVEL_LABELS, PHASE_LABELS } from "@/content/labels";
-import { FORCED_RETIREMENT_AGE, PHASES, START_AGE, isHighSchool, type GameState } from "@/engine";
+import { FORCED_RETIREMENT_AGE, START_AGE, isHighSchool, type GameState } from "@/engine";
 import { specOfPlayer, type AvatarSpec } from "@/lib/character/avatar";
 import { motionFor, poseAt, type Pose } from "@/lib/character/poses";
 import { randomAppearance } from "@/lib/character/random";
+import { seasonProgress } from "@/lib/timeline";
 import { useGame } from "@/store/GameProvider";
 import home from "./home.module.css";
 
@@ -110,12 +111,11 @@ function factsOf(game: GameState | null): CardFacts {
     };
   }
   const school = isHighSchool(game);
-  const index = PHASES.indexOf(game.phase);
   const retired = game.careerStatus === "retired";
   return {
     title: game.player.name,
     meta: `${findTeam(game.teamCode)?.name ?? ""} · ${school ? "고3" : LEVEL_LABELS[game.level]}`,
-    progress: retired ? null : index / (PHASES.length - 1),
+    progress: retired ? null : seasonProgress(game.phase),
     progressLabel: retired ? "은퇴" : school ? SCHOOL_PHASE_LABELS[game.phase] : PHASE_LABELS[game.phase],
     cells: [
       ["OVR", String(game.ovr)],

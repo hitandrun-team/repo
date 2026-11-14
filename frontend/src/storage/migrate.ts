@@ -2,9 +2,10 @@
 
 import { DEFAULT_BATTER_GEAR, DEFAULT_GEAR, DEFAULT_LOOK, DEFAULT_PITCHER_GEAR } from "@/content/appearance";
 import { PRO_TEAMS } from "@/content/teams";
+import { POTENTIAL_SHOP } from "@/content/tuning";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 16;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -225,6 +226,47 @@ function migrateV9(raw: SaveV9): unknown {
   return { ...raw, saveVersion: 10, state: { ...raw.state, highSchool: null } };
 }
 
+// v11에서 타격 기록에 수비 칸이 생겼다. 예전 기록은 수비를 세지 않았으므로 0으로 채운다
+function withDefense(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withDefense);
+  if (typeof value !== "object" || value === null) return value;
+  const entries = Object.entries(value).map(([key, item]) => [key, withDefense(item)]);
+  const isBattingLine = "pa" in value && "doubles" in value && !("chances" in value);
+  return Object.fromEntries(isBattingLine ? [...entries, ["chances", 0], ["errors", 0], ["greatPlays", 0]] : entries);
+}
+
+function migrateV10(raw: SaveV9): unknown {
+  if (!raw.state) return raw;
+  return { ...raw, saveVersion: 11, state: withDefense(raw.state) };
+}
+
+// v12에서 잠재력 쿠폰과 자금으로 잠재력을 올린 기록이 생겼다. 예전 커리어는 둘 다 없이 시작한다
+function migrateV11(raw: SaveV9): unknown {
+  if (!raw.state) return raw;
+  return { ...raw, saveVersion: 12, state: { ...raw.state, coupons: 0, potentialRaises: [] } };
+}
+
+type SaveV12 = { state?: { potentialRaises?: number[] } };
+
+// v13에서 자금 강화가 확률형 5단계가 됐다. 예전에는 도전이 곧 성공이었으므로, 올린 기록을 성공 단계로 바꾸고(5회 넘으면 5단계)
+// 그 시즌들을 도전 기록으로 옮긴다. 잠재력 상한과 자금은 그대로 둔다
+function migrateV12(raw: SaveV12): unknown {
+  if (!raw.state) return raw;
+  const { potentialRaises = [], ...state } = raw.state;
+  return {
+    ...raw,
+    saveVersion: 13,
+    state: { ...state, potentialLevel: Math.min(POTENTIAL_SHOP.successRates.length, potentialRaises.length), potentialTries: potentialRaises },
+  };
+}
+
+// v14에서 자금·쿠폰 강화가 같은 단계와 실패 보정을 쓴다. 성공 단계(자금 강화 성공으로 쌓인 것)와 잠재력 상한은 그대로 두고,
+// 기록이 없던 실패 횟수와 쿠폰 사용은 추정하지 않고 0·빈 기록으로 시작한다
+function migrateV13(raw: SaveV9): unknown {
+  if (!raw.state) return raw;
+  return { ...raw, saveVersion: 14, state: { ...raw.state, potentialFails: 0, potentialLog: [] } };
+}
+
 export function migrateSave(raw: unknown): MigrateResult {
   const version = (raw as { saveVersion?: unknown } | null)?.saveVersion;
   if (typeof version !== "number") {
@@ -241,5 +283,20 @@ export function migrateSave(raw: unknown): MigrateResult {
   const v7 = version <= 6 ? migrateV6(v6 as SaveV6) : v6;
   const v8 = version <= 7 ? migrateV7(v7 as SaveV7) : v7;
   const v9 = version <= 8 ? migrateV8(v8 as SaveV8) : v8;
-  return { ok: true, value: version <= 9 ? migrateV9(v9 as SaveV9) : v9 };
+  const v10 = version <= 9 ? migrateV9(v9 as SaveV9) : v9;
+  const v11 = version <= 10 ? migrateV10(v10 as SaveV9) : v10;
+  const v12 = version <= 11 ? migrateV11(v11 as SaveV9) : v11;
+  const v13 = version <= 12 ? migrateV12(v12 as SaveV12) : v12;
+  const v14 = version <= 13 ? migrateV13(v13 as SaveV9) : v13;
+  // v15에서 은퇴 후 진로(postCareer)·시즌 목표 인센티브(goalBonus·goalPaid)가 생겼다. 모두 없어도 되는 칸이라 버전만 올린다
+  const v15 = version <= 14 ? { ...(v14 as object), saveVersion: 15 } : v14;
+  // 옛 올스타 기록은 만들어 내지 않는다. 계약 중 일반 이적 제안만 정리하고, 이미 맺은 계약·과거 수상은 보존한다.
+  if (version <= 15) {
+    const saved = v15 as { state?: { seasonNo?: number; contracts?: { endSeason: number }[]; pendingDecision?: string | null } };
+    const state = saved.state;
+    const deal = Array.isArray(state?.contracts) ? state.contracts.at(-1) : undefined;
+    const invalidOffers = state?.pendingDecision === "transfer" && typeof deal?.endSeason === "number" && typeof state.seasonNo === "number" && deal.endSeason > state.seasonNo;
+    return { ok: true, value: { ...(v15 as object), saveVersion: 16, ...(invalidOffers ? { state: { ...state, pendingDecision: null, transferOffers: [] } } : {}) } };
+  }
+  return { ok: true, value: v15 };
 }

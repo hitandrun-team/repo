@@ -1,6 +1,7 @@
 import { AWARD_LEAGUE_SCALE } from "@/content/awards";
-import { LEAGUE_TEAMS, leagueOf, type LeagueCode } from "@/content/teams";
-import { FIRST_TEAM_OVR, LEAGUE_RULES, TRANSFER } from "@/content/tuning";
+import { LEAGUE_CODES, LEAGUE_TEAMS, findTeam, leagueOf, type LeagueCode } from "@/content/teams";
+import { FIRST_TEAM_OVR, LEAGUE_RULES, TRADE, TRANSFER, leagueOvr } from "@/content/tuning";
+import { FORCED_RETIREMENT_AGE } from "../model/rules";
 import { EngineError } from "../errors";
 import type { GameState, Standing, TransferOffer } from "../model/types";
 import { era, ops, regularBatting, regularPitching } from "@/lib/stats";
@@ -10,14 +11,16 @@ import { currentContract, levelFor, salaryFor } from "./seasonSimulator";
 import { postseasonCut, rankOf, simulatedStandings } from "./standings";
 
 // 이적 제안. 시즌 결산에 해외 구단이나 같은 리그 구단의 제안이 오고, 고르면 다음 시즌부터 그 구단 소속이 된다.
-// 계약 기간이 남아 있어도 온다. 입단하면 남은 계약은 새 계약으로 바뀐다.
+// 계약 만료 시즌에만 FA 제안을 받는다. 계약 중에는 같은 리그의 트레이드 요청만 가능하다.
 // 해외에서 나이가 들거나 퓨처스로 내려가면 국내 복귀 제안이 온다. 한국에서 자리를 잃은 베테랑에게는 대만 구단이 제안한다.
 
-function makeOffer(draft: GameState, rng: Rng, teamCode: string, minYears: number, maxYears: number): TransferOffer {
+// callUp이면 첫 시즌 1군을 보장하므로 연봉도 1군 기준이다
+function makeOffer(draft: GameState, rng: Rng, teamCode: string, minYears: number, maxYears: number, callUp = false): TransferOffer {
   const league = leagueOf(teamCode);
-  const base = salaryFor(draft.ovr, levelFor(draft.ovr, league), league);
+  const base = salaryFor(draft.ovr, callUp ? "first_team" : levelFor(draft.ovr, league), league);
   const percent = intBetween(rng, TRANSFER.minSalaryPercent, TRANSFER.maxSalaryPercent);
-  return { teamCode, years: intBetween(rng, minYears, maxYears), salary: Math.round((base * percent) / 10000) * 100 };
+  const offer = { teamCode, years: intBetween(rng, minYears, maxYears), salary: Math.round((base * percent) / 10000) * 100 };
+  return callUp ? { ...offer, callUp: true } : offer;
 }
 
 // 겹치지 않게 구단을 뽑는다. except에 든 구단은 빼고, 남은 구단보다 많이 뽑지 않는다
@@ -32,11 +35,47 @@ function drawTeams(rng: Rng, leagues: LeagueCode[], count: number, except: strin
   return teams;
 }
 
-// 이 선수를 원하는 윗 리그. 상을 받은 시즌에는 OVR 기준을 낮춰 준다. 제안이 올 만한 때가 아니면 빈 목록이다
+const higher = (a: LeagueCode, b: LeagueCode) => LEAGUE_RULES[a].ovrBonus > LEAGUE_RULES[b].ovrBonus;
+// 수준이 낮은 리그부터 (대만 → 한국 → 일본 → 미국)
+const BY_LEVEL = [...LEAGUE_CODES].sort((a, b) => LEAGUE_RULES[a].ovrBonus - LEAGUE_RULES[b].ovrBonus);
+
+// 이 선수를 원하는 윗 리그 (수준이 낮은 리그부터). 상을 받은 시즌에는 OVR 기준을 낮춰 준다. 제안이 올 만한 때가 아니면 빈 목록이다
 function reachableLeagues(draft: GameState, league: LeagueCode, awards: number): LeagueCode[] {
   if (draft.age > TRANSFER.maxAge) return [];
   const rating = draft.ovr + Math.min(awards, 3) * TRANSFER.awardOvrBonus;
-  return LEAGUE_RULES[league].next.filter((next) => rating >= LEAGUE_RULES[next].offerOvr);
+  return BY_LEVEL.filter((next) => higher(next, league) && rating >= LEAGUE_RULES[next].offerOvr);
+}
+
+// 이 선수가 1군에서 뛸 수 있는 아래 리그
+function lowerLeagues(draft: GameState, league: LeagueCode): LeagueCode[] {
+  return BY_LEVEL.filter((lower) => higher(league, lower) && levelFor(draft.ovr, lower) === "first_team");
+}
+
+// 아래 리그 1군 평균보다 얼마나 앞서는지 (OVR)
+function edgeIn(draft: GameState, league: LeagueCode): number {
+  return draft.ovr - leagueOvr(league, "first_team");
+}
+
+export function isRichTeam(teamCode: string): boolean {
+  return TRANSFER.richTeams.includes(teamCode);
+}
+
+const isWeakTeam = (teamCode: string) => (findTeam(teamCode)?.rating ?? 0) < 0;
+
+// 핵심 선수 특별 영입 (💬G35). 지금 연봉과 시장가치 중 큰 쪽에 프리미엄을 얹되, 시장가치 × starCap을 넘지 않는다.
+// 시장가치는 지금 리그·OVR로만 정하므로 특별 영입으로 옮길 때마다 연봉이 불어나지 않는다
+function starOffer(draft: GameState, rng: Rng, teamCode: string): TransferOffer {
+  const market = salaryFor(draft.ovr, "first_team", leagueOf(draft.teamCode));
+  const edge = Math.min(TRANSFER.starMaxEdgePremium, Math.max(0, edgeIn(draft, leagueOf(teamCode))) * TRANSFER.starPremiumPerOvr);
+  const premium =
+    intBetween(rng, TRANSFER.starMinPremium, TRANSFER.starMaxPremium) +
+    edge +
+    (isRichTeam(teamCode) ? TRANSFER.richPremium : 0) +
+    (isWeakTeam(teamCode) ? TRANSFER.weakTeamPremium : 0);
+  const current = currentContract(draft).salary;
+  const salary = Math.min((Math.max(current, market) * premium) / 100, market * TRANSFER.starCap);
+  const years = intBetween(rng, TRANSFER.minYears, TRANSFER.maxYears);
+  return { teamCode, years, salary: Math.round(salary / 100) * 100, star: true };
 }
 
 function wantsReturn(draft: GameState, league: LeagueCode): boolean {
@@ -125,29 +164,44 @@ function moveOffers(draft: GameState, league: LeagueCode, rng: Rng): TransferOff
   const awards = awardCount(draft);
   const near = nearTitles(draft);
   const weakTeam = onWeakTeam(draft);
-  const teams: string[] = [];
+  const offers: TransferOffer[] = [];
+  const contract = (team: string) => makeOffer(draft, rng, team, TRANSFER.minYears, TRANSFER.maxYears);
 
-  const leagues = reachableLeagues(draft, league, awards);
-  if (leagues.length > 0 && chance(rng, offerChance(TRANSFER.baseChance, TRANSFER.awardChance, awards, near, weakTeam))) {
-    // 닿을 수 있는 가장 윗 리그의 제안은 꼭 하나 넣는다. 일본을 거치지 않고 바로 미국으로 갈 수 있다
-    teams.push(...drawTeams(rng, [leagues[leagues.length - 1]], 1, [draft.teamCode]));
-    teams.push(...drawTeams(rng, leagues, intBetween(rng, 0, TRANSFER.maxOffers - 1), [draft.teamCode, ...teams]));
+  // 윗 리그 도전: 닿을 수 있는 가장 윗 리그의 제안은 꼭 하나 넣는다. 일본을 거치지 않고 바로 미국으로 갈 수 있다
+  const upper = reachableLeagues(draft, league, awards);
+  if (upper.length > 0 && chance(rng, offerChance(TRANSFER.baseChance, TRANSFER.awardChance, awards, near, weakTeam))) {
+    const teams = drawTeams(rng, [upper[upper.length - 1]], 1, [draft.teamCode]);
+    teams.push(...drawTeams(rng, upper, intBetween(rng, 0, TRANSFER.maxOffers - 1), [draft.teamCode, ...teams]));
+    offers.push(...teams.map(contract));
   }
-  const room = TRANSFER.maxOffers - teams.length;
-  // 팀의 주축이면 상이 없어도 같은 리그 구단이 노린다
+
+  // 아래 리그: 나이·부진과 상관없이 그 리그 1군에서 뛸 수 있으면 리그마다 따로 뽑는다. 일부는 핵심 선수 특별 영입이다
+  for (const lower of lowerLeagues(draft, league)) {
+    if (!chance(rng, offerChance(TRANSFER.lowerChance, TRANSFER.lowerAwardChance, awards, near, weakTeam))) continue;
+    const [team] = drawTeams(rng, [lower], 1, [draft.teamCode]);
+    const star = chance(rng, TRANSFER.starShare + TRANSFER.starShareByEdge * Math.max(0, edgeIn(draft, lower)));
+    offers.push(star ? starOffer(draft, rng, team) : contract(team));
+  }
+
+  // 같은 리그: 팀의 주축이면 상이 없어도 같은 리그 구단이 노린다
   const standout = standoutSeason(draft) ? TRANSFER.standoutSameLeagueChance : 0;
-  if (room > 0 && chance(rng, Math.min(TRANSFER.maxChance, offerChance(TRANSFER.sameLeagueChance, TRANSFER.sameLeagueAwardChance, awards, near, weakTeam) + standout))) {
-    teams.push(...drawTeams(rng, [league], intBetween(rng, 1, room), [draft.teamCode]));
+  const sameChance = offerChance(TRANSFER.sameLeagueChance, TRANSFER.sameLeagueAwardChance, awards, near, weakTeam) + standout;
+  if (chance(rng, Math.min(TRANSFER.maxChance, sameChance))) {
+    offers.push(...drawTeams(rng, [league], intBetween(rng, 1, TRANSFER.maxOffers), [draft.teamCode]).map(contract));
   }
-  return teams.map((team) => makeOffer(draft, rng, team, TRANSFER.minYears, TRANSFER.maxYears));
+  return offers;
 }
 
-// 한국에서 서른이 넘어 퓨처스에 있거나 1군 기준을 겨우 넘는 선수. 대만 구단이 주전 자리를 제안한다
+// 한국에서 서른이 넘어 퓨처스에 있거나 1군 기준을 겨우 넘는 선수, 또는 퓨처스에 오래 머문 선수. 대만 구단이 주전 자리를 제안한다
 function taiwanOffers(draft: GameState, league: LeagueCode, rng: Rng, room: number): TransferOffer[] {
-  const fading = draft.level === "futures" || draft.ovr < FIRST_TEAM_OVR + TRANSFER.taiwanOvrMargin;
-  if (league !== "KBO" || room <= 0 || draft.age < TRANSFER.taiwanAge || !fading || !chance(rng, TRANSFER.taiwanChance)) return [];
+  const fading =
+    draft.age >= TRANSFER.taiwanAge && (draft.level === "futures" || draft.ovr < FIRST_TEAM_OVR + TRANSFER.taiwanOvrMargin);
+  const recent = draft.history.slice(-TRANSFER.taiwanStuckSeasons);
+  const stuck = recent.length === TRANSFER.taiwanStuckSeasons && recent.every((record) => record.level === "futures");
+  if (league !== "KBO" || room <= 0 || !(fading || stuck) || !chance(rng, TRANSFER.taiwanChance)) return [];
   const teams = drawTeams(rng, ["CPBL"], intBetween(rng, 1, Math.min(2, room)), [draft.teamCode]);
-  return teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
+  // 주전 기회를 주는 제안이라 OVR이 대만 1군 기준에 못 미쳐도 첫 시즌은 1군에서 뛴다 (💬G34)
+  return teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears, true));
 }
 
 // 해외에서 맺은 계약이 이번 시즌으로 끝났는지. 해마다 1년씩 맺는 재계약은 빼서 매년 뜨지 않게 한다
@@ -179,49 +233,125 @@ function withRanks(draft: GameState, offers: TransferOffer[], rng: Rng): Transfe
   });
 }
 
+// 최대 maxOffers개를 고른다. 같은 구단은 한 번만, 여러 리그에서 후보가 나오면 리그마다 하나씩 먼저 고르고(후보가 나온 순서),
+// 자리가 남으면 다시 리그를 돌며 채운다. 그래서 같은 리그 구단이 자리를 다 차지해 다른 리그 제안이 사라지지 않는다
+export function diversify(draft: GameState, candidates: TransferOffer[]): TransferOffer[] {
+  const seen = new Set([draft.teamCode]);
+  const byLeague = new Map<LeagueCode, TransferOffer[]>();
+  for (const offer of candidates) {
+    if (seen.has(offer.teamCode)) continue;
+    seen.add(offer.teamCode);
+    const league = leagueOf(offer.teamCode);
+    byLeague.set(league, [...(byLeague.get(league) ?? []), offer]);
+  }
+  const picked: TransferOffer[] = [];
+  while (picked.length < TRANSFER.maxOffers && [...byLeague.values()].some((list) => list.length > 0)) {
+    for (const list of byLeague.values()) {
+      const next = list.shift();
+      if (next && picked.length < TRANSFER.maxOffers) picked.push(next);
+    }
+  }
+  return picked;
+}
+
+// 이적 시장. 복귀·퓨처스 1군 보장·윗 리그 도전·아래 리그 영입·같은 리그 이적을 각각 따로 뽑아 후보로 모은 뒤 고른다.
+// 한 경로가 다른 경로를 막지 않는다: 복귀 대상이라도 1군에서 뛰면 다른 리그 제안도 받을 수 있다
 export function offerTransfers(draft: GameState, rng: Rng): void {
   if (draft.pendingDecision) return;
+  if (draft.contracts.length === 0 || currentContract(draft).endSeason > draft.seasonNo) return;
   const league = leagueOf(draft.teamCode);
-  let offers: TransferOffer[] = [];
+  const candidates: TransferOffer[] = [];
 
-  if (wantsReturn(draft, league)) {
-    if (chance(rng, TRANSFER.returnChance)) {
-      const teams = drawTeams(rng, ["KBO"], TRANSFER.returnOffers, [draft.teamCode]);
-      offers = teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears));
-    }
-  } else if (draft.level === "futures") {
-    offers = standoutFuturesSeason(draft) ? callUpOffers(draft, league, rng) : [];
-    if (offers.length === 0) offers = futuresOffers(draft, rng);
-  } else if (canMove(draft, league)) {
-    offers = moveOffers(draft, league, rng);
+  if (wantsReturn(draft, league) && chance(rng, TRANSFER.returnChance)) {
+    const teams = drawTeams(rng, ["KBO"], TRANSFER.returnOffers, [draft.teamCode]);
+    candidates.push(...teams.map((team) => makeOffer(draft, rng, team, 1, TRANSFER.returnYears)));
   }
-  offers = [...offers, ...taiwanOffers(draft, league, rng, TRANSFER.maxOffers - offers.length)];
-  if (offers.length === 0) offers = fallbackOffers(draft, league, rng);
+  if (draft.level === "futures") {
+    const callUps = standoutFuturesSeason(draft) ? callUpOffers(draft, league, rng) : [];
+    candidates.push(...(callUps.length > 0 ? callUps : futuresOffers(draft, rng)));
+  } else if (canMove(draft, league)) {
+    candidates.push(...moveOffers(draft, league, rng));
+  }
+  candidates.push(...taiwanOffers(draft, league, rng, TRANSFER.maxOffers));
 
-  if (offers.length === 0) return;
+  let offers = diversify(draft, candidates);
+  if (offers.length === 0) offers = fallbackOffers(draft, league, rng);
+  const renewal = renewalOffer(draft);
+  if (offers.length === 0 && !renewal) return;
   draft.transferOffers = withRanks(draft, offers, rng).sort((a, b) => b.salary - a.salary);
   draft.pendingDecision = "transfer";
+}
+
+// 계약이 만료되는 시즌에 현 구단이 제시하는 1년 재계약. 기록으로 계산하므로 별도 저장하지 않는다
+export function renewalOffer(state: GameState): TransferOffer | null {
+  if (state.careerStatus !== "active" || state.contracts.length === 0) return null;
+  const contract = currentContract(state);
+  if (contract.teamCode !== state.teamCode || contract.endSeason > state.seasonNo) return null;
+  const league = leagueOf(state.teamCode);
+  return { teamCode: state.teamCode, years: TRANSFER.renewalYears, salary: salaryFor(state.ovr, levelFor(state.ovr, league), league) };
+}
+
+// 제안 화면에 쓰는 "이 구단이 나를 원하는 이유" 한 줄
+export function offerReason(state: GameState, offer: TransferOffer): string {
+  if (offer.trade) return "트레이드 요청을 받은 구단이 남은 계약을 그대로 인수하려 해요";
+  const from = leagueOf(state.teamCode);
+  const to = leagueOf(offer.teamCode);
+  if (offer.callUp) return to === from ? "퓨처스에서의 활약을 보고 1군 자리를 약속했어요" : "주전 기회를 주려고 데려가려 해요";
+  if (offer.star) {
+    if (isRichTeam(offer.teamCode)) return "자금력이 넉넉한 구단이 간판선수로 데려가려 해요";
+    if (isWeakTeam(offer.teamCode)) return "전력 보강이 급한 구단이 중심 선수로 노려요";
+    return "리그에서 손꼽히는 전력으로 보고 큰돈을 걸었어요";
+  }
+  if (higher(to, from)) return "더 큰 무대에서도 통할 기록으로 봐요";
+  if (to === "KBO" && from !== "KBO" && (state.level === "futures" || state.age >= TRANSFER.returnAge)) return "국내로 돌아오라고 불러요";
+  if (to === from) return state.level === "futures" ? "출전 기회를 주려는 구단이에요" : "팀 전력에 보탬이 될 선수로 봐요";
+  return "1군 전력으로 쓰려고 데려가려 해요";
 }
 
 // 제안에 답한다. 고르면 다음 시즌부터의 계약을 맺어 두고, 실제 이동은 시즌이 바뀔 때 일어난다
 export function decideTransfer(draft: GameState, choice: number | null): void {
   if (draft.pendingDecision !== "transfer") throw new EngineError("지금은 이적 제안이 없습니다.");
-  if (choice !== null) {
-    const offer = draft.transferOffers[choice];
+  const renewal = choice === null ? renewalOffer(draft) : null;
+  if (choice !== null || renewal) {
+    const offer = renewal ?? draft.transferOffers[choice!];
     if (!offer) throw new EngineError("없는 제안입니다.");
-    const target = leagueOf(offer.teamCode);
+    const previous = currentContract(draft);
+    if (!renewal && offer.trade) {
+      if (leagueOf(offer.teamCode) !== leagueOf(draft.teamCode) || offer.teamCode === draft.teamCode || previous.endSeason <= draft.seasonNo) {
+        throw new EngineError("트레이드는 계약 기간 중 같은 리그의 다른 구단하고만 할 수 있어요.");
+      }
+    } else if (!renewal && previous.endSeason > draft.seasonNo) {
+      throw new EngineError("FA 이적은 현재 계약이 끝나는 시즌에 할 수 있어요.");
+    }
     draft.contracts.push({
-      // 윗 해외 리그로 가면 해외 진출, 같은 리그나 국내 복귀(대만에서 한국으로 오는 것도)는 FA 계약이다
-      type: target !== "KBO" && LEAGUE_RULES[leagueOf(draft.teamCode)].next.includes(target) ? "posting" : "fa",
+      type: renewal ? "re_sign" : offer.trade ? "trade" : "fa",
       teamCode: offer.teamCode,
       startSeason: draft.seasonNo + 1,
-      endSeason: draft.seasonNo + offer.years,
-      salary: offer.salary,
+      endSeason: offer.trade ? previous.endSeason : draft.seasonNo + offer.years,
+      salary: offer.trade ? previous.salary : offer.salary,
       ...(offer.callUp ? { callUp: true } : {}),
     });
   }
   draft.transferOffers = [];
   draft.pendingDecision = null;
+}
+
+// 시즌 도중 이동하면 한 시즌의 팀별 기록이 섞이므로, 첫 버전은 결산 뒤 다음 시즌 합류로 제한한다.
+export function canRequestTrade(state: GameState): boolean {
+  if (state.careerStatus !== "active" || state.seasonNo === 0 || state.age >= FORCED_RETIREMENT_AGE || state.phase !== "wrap_up" || state.pendingDecision || state.pendingEvent || state.season.tradeRequested || state.contracts.length === 0) return false;
+  const contract = currentContract(state);
+  return contract.teamCode === state.teamCode && contract.startSeason <= state.seasonNo && contract.endSeason > state.seasonNo;
+}
+
+export function requestTrade(draft: GameState, rng: Rng): void {
+  if (!canRequestTrade(draft)) throw new EngineError("계약이 남은 시즌의 결산에서 한 번만 트레이드를 요청할 수 있어요.");
+  draft.season.tradeRequested = true;
+  const contract = currentContract(draft);
+  if (!chance(rng, TRADE.interestChance)) return;
+  const teams = drawTeams(rng, [leagueOf(draft.teamCode)], TRADE.maxOffers, [draft.teamCode]);
+  const offers = teams.map((teamCode) => ({ teamCode, years: contract.endSeason - draft.seasonNo, salary: contract.salary, trade: true }));
+  draft.transferOffers = withRanks(draft, offers, rng);
+  if (offers.length > 0) draft.pendingDecision = "transfer";
 }
 
 // 다음 시즌에 옮겨 갈 구단. 이적 계약이 없으면 null이다

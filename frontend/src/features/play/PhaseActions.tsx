@@ -6,10 +6,12 @@ import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, canRetire, isHighSchool, nextTea
 import styles from "@/components/game.module.css";
 import { RetireConfirmModal } from "./RetireConfirmModal";
 import { plannedCount, planWarnings, type TrainingPlan } from "./trainingPlan";
+import { preparationReminders } from "@/lib/preparation";
 import { UnusedTrainingModal } from "./UnusedTrainingModal";
 
 type Props = {
   game: GameState;
+  shopVisited?: boolean;
   onAct: (action: Action) => void;
   plan: TrainingPlan;
   onPlanConfirm: () => void;
@@ -30,7 +32,7 @@ function advanceLabel(game: GameState): string {
     case "allstar":
       return `후반기 ${GAMES_PER_HALF}경기 치르기`;
     case "wrap_up":
-      return game.age + 1 >= FORCED_RETIREMENT_AGE ? "은퇴하기 (만 45세)" : "다음 시즌 시작";
+      return game.age >= FORCED_RETIREMENT_AGE ? "은퇴하기 (만 40세)" : "다음 시즌 시작";
     default:
       return "다음 단계";
   }
@@ -50,7 +52,7 @@ function Tokens({ label, total, used, special = false }: { label: string; total:
   );
 }
 
-export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: Props) {
+export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear, shopVisited = false }: Props) {
   // 훈련을 남기고 진행하려 할 때 띄우는 확인 팝업
   const [confirming, setConfirming] = useState(false);
   // 자진 은퇴 확인 팝업
@@ -73,18 +75,14 @@ export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: 
     );
   }
 
-  if (game.pendingDecision === "retirement") {
+  if (game.pendingDecision === "retirement" || (game.phase === "wrap_up" && game.age >= FORCED_RETIREMENT_AGE)) {
     return (
       <section className={styles.decision}>
-        <strong>은퇴 권고</strong>
-        <p>만 {game.age}세 시즌이 끝났어요. 구단이 은퇴를 권했어요. 계속 뛰면 노쇠 폭이 커져요.</p>
-        {/* 어느 쪽도 부추기지 않도록 두 선택지를 같은 강도로 둔다 */}
+        <strong>시즌을 마쳤어요</strong>
+        <p>만 {game.age}세 시즌이 끝났어요. 선수 생활을 마무리하고 다음 이야기를 선택해요.</p>
         <div className={styles.actions}>
-          <button type="button" onClick={() => onAct({ type: "retirement_decision", retire: true })}>
-            은퇴한다
-          </button>
-          <button type="button" onClick={() => onAct({ type: "retirement_decision", retire: false })}>
-            더 뛸 수 있다
+          <button type="button" className={styles.primary} onClick={() => onAct({ type: "retire" })}>
+            은퇴하기
           </button>
         </div>
       </section>
@@ -95,12 +93,12 @@ export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: 
   const movingTo = nextTeam(game);
   const planned = plannedCount(plan, "normal") + plannedCount(plan, "special");
   const warnings = planWarnings(game, plan);
-  const unused = isHub ? game.trainingsLeft + game.specialTrainingsLeft : 0;
-  // 시즌 결산에서는 권고가 없어도 스스로 은퇴할 수 있다. 만 45세 강제 은퇴 시즌에는 진행 버튼이 곧 은퇴다
-  const mayRetire = canRetire(game) && game.age + 1 < FORCED_RETIREMENT_AGE;
+  const { unused, missingGoal, remindShop } = preparationReminders(game, shopVisited);
+  // 시즌 결산에서는 권고가 없어도 스스로 은퇴할 수 있다. 만 40세 의무 은퇴 시즌에는 진행 버튼이 곧 은퇴다
+  const mayRetire = canRetire(game) && game.age < FORCED_RETIREMENT_AGE;
 
   function advance() {
-    if (unused > 0) setConfirming(true);
+    if (unused > 0 || missingGoal || remindShop) setConfirming(true);
     else onAct({ type: "advance" });
   }
 
@@ -164,6 +162,8 @@ export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear }: 
         <UnusedTrainingModal
           normal={game.trainingsLeft}
           special={game.specialTrainingsLeft}
+          missingGoal={missingGoal}
+          remindShop={remindShop}
           onClose={() => setConfirming(false)}
           onProceed={() => {
             setConfirming(false);

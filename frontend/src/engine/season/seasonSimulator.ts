@@ -2,7 +2,7 @@ import { leagueOf, type LeagueCode } from "@/content/teams";
 import { ECONOMY, FIRST_TEAM_OVR, LEAGUE_RULES, SIM, TRAINING } from "@/content/tuning";
 import { matchRole, simulateMatch, withoutPlayer, type MatchResult } from "../match/matchSimulator";
 import { addBattingLines, addPitchingLines, emptyBattingLine, emptyPitchingLine } from "../model/lines";
-import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF, RETIREMENT_RECOMMEND_AGE } from "../model/rules";
+import { FORCED_RETIREMENT_AGE, GAMES_PER_HALF } from "../model/rules";
 import type { BattingLine, Contract, GameLogEntry, GameState, PitchingLine, SeasonProgress, SeasonRecord } from "../model/types";
 import type { Level, RetireReason, Split } from "../model/values";
 import { applyAging } from "../progression/aging";
@@ -10,6 +10,7 @@ import { applyEffect } from "../progression/effects";
 import { rollInjury } from "../progression/injury";
 import { seasonBoost } from "../progression/shop";
 import { chance, intBetween, type Rng } from "../rng/rng";
+import { payGoalBonus } from "./goals";
 import { computeAwards } from "./awards";
 import { rollEvent } from "./events";
 import { restChance } from "./rest";
@@ -154,6 +155,7 @@ export function finishSeason(draft: GameState): void {
   const contract = currentContract(draft);
   draft.money += contract.salary;
   const record: SeasonRecord = {
+    ...(draft.season.allStar ? { allStar: structuredClone(draft.season.allStar) } : {}),
     seasonNo: draft.seasonNo,
     year: draft.year,
     age: draft.age,
@@ -172,20 +174,22 @@ export function finishSeason(draft: GameState): void {
     gamesMissed: draft.season.gamesMissed,
     awards: [],
     items: draft.season.items,
+    ...(draft.season.goal ? { goal: draft.season.goal } : {}),
   };
   const awards = computeAwards(record, draft);
   record.awards = awards.map((award) => award.code);
   for (const award of awards) applyEffect(draft, award.effect);
+  const paid = payGoalBonus(draft);
+  if (paid > 0) record.goalPaid = paid;
   draft.history.push(record);
 
-  const nextAge = draft.age + 1;
-  draft.pendingDecision =
-    draft.age >= RETIREMENT_RECOMMEND_AGE && nextAge < FORCED_RETIREMENT_AGE ? "retirement" : null;
+  draft.pendingDecision = draft.age >= FORCED_RETIREMENT_AGE ? "retirement" : null;
 }
 
 export function retire(draft: GameState, reason: RetireReason): void {
   draft.careerStatus = "retired";
   draft.retireReason = reason;
+  draft.transferOffers = [];
   draft.pendingDecision = null;
 }
 

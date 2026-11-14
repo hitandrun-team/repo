@@ -30,18 +30,23 @@ import { regularBatting, regularPitching } from "@/lib/stats";
 import type { Playback } from "@/store/gameReducer";
 import { formNumber, formTone } from "./formText";
 import modal from "./modal.module.css";
+import story from "./story.module.css";
+import { keyMoments } from "@/lib/story";
+import { useReducedMotion } from "@/lib/motion";
+import { MatchScene } from "./MatchScene";
 
 // 경기 하나를 보여 주는 시간(밀리초)
 const NORMAL_DELAY = 90;
 const FAST_DELAY = 25;
 const VISIBLE_HIGHLIGHTS = 5;
+const MOMENT_GAMES = 6;
 
-const BATTER_CARDS = ["타율", "안타", "홈런", "타점", "도루"];
-const STARTER_CARDS = ["승", "패", "평균자책점", "이닝", "탈삼진"];
-const RELIEVER_CARDS = ["세이브", "홀드", "평균자책점", "이닝", "탈삼진"];
+const BATTER_CARDS = ["타율", "안타", "홈런", "타점", "도루", "WAR", "수비율", "호수비"];
+const STARTER_CARDS = ["승", "패", "평균자책점", "이닝", "탈삼진", "WAR"];
+const RELIEVER_CARDS = ["세이브", "홀드", "평균자책점", "이닝", "탈삼진", "WAR"];
 
 // 숫자가 오를 때 튀어 오르는 기록. 비율 기록은 뺀다
-const POP_CARDS = ["안타", "홈런", "타점", "도루", "승", "세이브", "홀드", "탈삼진"];
+const POP_CARDS = ["안타", "홈런", "타점", "도루", "호수비", "승", "세이브", "홀드", "탈삼진"];
 
 const REGULAR_GAMES = GAMES_PER_HALF * 2;
 
@@ -178,18 +183,20 @@ type Props = {
 export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   const { before, log } = playback;
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   // 움직임을 줄이는 설정을 켠 사용자에게는 바로 결과를 보여 준다
-  const [reducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const reducedMotion = useReducedMotion();
   const [counted, setCounted] = useState(0);
   const [skipping, setSkipping] = useState(reducedMotion);
   const [fast, setFast] = useState(false);
   // 고른 이벤트가 시즌 이벤트 목록의 몇 번째인지. 값이 있는 동안은 결과 팝업을 띄우고 경기를 멈춘다
   const [resultIndex, setResultIndex] = useState<number | null>(null);
   const result = resultIndex === null ? undefined : game.season.events[resultIndex];
-  const shown = skipping ? log.length : counted;
+  const shown = skipping || reducedMotion ? log.length : counted;
   const done = shown >= log.length;
   const event = done ? game.pendingEvent : null;
 
+  const moments = useMemo(() => keyMoments(log, before), [log, before]);
   const highlights = useMemo(
     () =>
       [...buildHighlights(log, before), ...buildEventHighlights(game, before)].sort((a, b) => a.gameNumber - b.gameNumber),
@@ -197,7 +204,12 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   );
 
   useEffect(() => {
-    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+    if (dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+      // 첫 버튼으로 자동 스크롤되면 새 구장 장면과 진행 제목이 가려진다.
+      heading.current?.focus({ preventScroll: true });
+      dialog.current.scrollTop = 0;
+    }
   }, []);
 
   useEffect(() => {
@@ -218,6 +230,9 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   const postseasonGame = lastGame - REGULAR_GAMES;
   const total = GAMES_PER_HALF;
   const progress = Math.min(total, lastGame - splitStart);
+
+  // 중요 장면: 프로 첫 기록·부상 복귀·통산 이정표·시리즈를 끝낸 경기. 그 경기 뒤 몇 경기 동안만 짧게 띄운다
+  const moment = moments.filter((item) => item.gameNumber <= lastGame && lastGame - item.gameNumber < MOMENT_GAMES).pop();
 
   // 포스트시즌에 들어가면 그 기록만 순서대로 보여 준다
   const recent = highlights
@@ -258,7 +273,7 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
         onClose={handleClose}
         aria-labelledby="playback-title"
       >
-        <h2 id="playback-title" className={modal.title}>
+        <h2 id="playback-title" className={modal.title} ref={heading} tabIndex={-1}>
           {SPLIT_LABELS[split]} {done && !event ? "종료" : "진행 중"}
         </h2>
 
@@ -279,12 +294,14 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
           <span>출전 {isBatter ? totals.batting.games : totals.pitching.games}경기</span>
         </p>
 
+        <MatchScene player={before.player} playing={!done && !result} fast={fast} />
         <RankRow status={status} team={totals.team} game={before} inPostseason={totals.inPostseason} series={lastEntry?.series} />
         <FormRow status={lastEntry?.status ?? before.status} />
 
         <StatCards
           batting={isBatter ? totals.batting : undefined}
           pitching={isBatter ? undefined : totals.pitching}
+          position={before.player.position}
           only={cards}
           tones={isBatter ? battingTones(totals.batting) : pitchingTones(totals.pitching)}
           pop={POP_CARDS}
@@ -293,15 +310,22 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
         {event ? (
           <EventPanel game={game} event={event} onChoose={choose} />
         ) : (
-          <ul className={modal.highlights}>
-            {recent.length === 0 && <li className={modal.waiting}>경기가 진행되고 있어요</li>}
-            {recent.map((highlight) => (
-              <li key={`${highlight.gameNumber}-${highlight.text}`} className={modal[highlight.tone]}>
-                <span>{highlight.gameNumber > REGULAR_GAMES ? `PS ${highlight.gameNumber - REGULAR_GAMES}` : `${highlight.gameNumber}경기`}</span>
-                {highlight.text}
-              </li>
-            ))}
-          </ul>
+          <>
+            {moment && (
+              <p key={`${moment.gameNumber}-${moment.text}`} className={story.moment} role="status">
+                {moment.text}
+              </p>
+            )}
+            <ul className={modal.highlights}>
+              {recent.length === 0 && <li className={modal.waiting}>경기가 진행되고 있어요</li>}
+              {recent.map((highlight) => (
+                <li key={`${highlight.gameNumber}-${highlight.text}`} className={modal[highlight.tone]}>
+                  <span>{highlight.gameNumber > REGULAR_GAMES ? `PS ${highlight.gameNumber - REGULAR_GAMES}` : `${highlight.gameNumber}경기`}</span>
+                  {highlight.text}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
 
         {!event && (

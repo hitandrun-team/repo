@@ -88,3 +88,15 @@ node art/render-fx.mjs ../../pixelfx
 ```bash
 node art/render-fx.mjs ../../pixelfx logo-homerun
 ```
+
+### 입단식·에필로그 장면
+
+[pixelfx](https://github.com/patch-gg/pixelfx) 0.3.1 (MIT)의 Painter로 시트를 생성합니다. 무대·소품은 `art/fx/ceremony.mjs`와 `art/post-career-designs.mjs`, 얼굴부터 양복까지 인물 전체는 `lib/character/avatar.ts`의 공통 렌더러를 사용합니다.
+
+```bash
+node art/render-ceremonies.mjs ../../pixelfx
+```
+
+은퇴 후 진로 9개 배경은 별도 픽셀 아트 MCP로 제작하며 [재생성 방법·편집 원본](art/ceremonies/README.md)을 참고합니다.
+
+`public/fx/ceremonies`의 장면은 `CeremonyScene`이 재생하며, 건너뛰기·동작 줄이기를 지원합니다. 디자인 점검은 [unslop](https://github.com/heydamir/unslop) (Damir Sokolovsky, CC BY 4.0)의 순서를 따릅니다.

@@ -104,6 +104,7 @@ export function leagueOvr(league: LeagueCode, level: Level): number {
 
 // 이적 규칙 (임시, GAME_RULES 12.6 TBD). 시즌 결산마다 제안이 올 수 있고, 계약 기간이 남아 있어도 된다
 export const TRANSFER = {
+  renewalYears: 1,
   // 국내에서 이만큼 뛰면 제안을 받을 수 있다. 그 전에는 그 시즌에 상을 받아야 한다
   minSeasons: 5,
   // 이 나이가 넘으면 해외 제안이 오지 않는다
@@ -138,7 +139,27 @@ export const TRANSFER = {
   fallbackOffers: 2,
   fallbackMaxYears: 3,
   maxChance: 0.9,
+  // 최종 제안은 이만큼까지. 여러 리그에서 후보가 나오면 리그마다 하나씩 먼저 고른다
   maxOffers: 3,
+  // 아래 리그 영입 (💬G35). 아래 리그에서 1군 기준을 넘으면 리그마다 lowerChance(+상·아까운 타이틀·약팀 보너스)로 제안이 온다.
+  // 그중 starShare(+ 전력 우위 1 OVR마다 starShareByEdge)는 "핵심 선수 특별 영입"이다
+  lowerChance: 0.2,
+  lowerAwardChance: 0.1,
+  starShare: 0.4,
+  starShareByEdge: 0.01,
+  // 특별 영입 연봉 = max(지금 연봉, 시장가치) × 프리미엄. 시장가치는 지금 리그 1군에서 이 OVR이 받는 기준 연봉이다.
+  // 프리미엄(%) = 영입 의지 starMinPremium~starMaxPremium + 전력 우위 1 OVR마다 starPremiumPerOvr(최대 starMaxEdgePremium)
+  //   + 부자 구단 richPremium + 약팀(전력 rating < 0) weakTeamPremium.
+  // 상한은 시장가치 × starCap이라 지금 연봉이 아무리 높아도 이적할 때마다 계속 불어나지 않는다
+  starMinPremium: 105,
+  starMaxPremium: 125,
+  starPremiumPerOvr: 1,
+  starMaxEdgePremium: 20,
+  richPremium: 15,
+  weakTeamPremium: 5,
+  starCap: 1.6,
+  // 자금력이 큰 구단. 전력(rating)과 따로 본다
+  richTeams: ["seoul_twins", "daegu_lions", "incheon_landers", "taichung_brothers", "tokyo_giants", "fukuoka_hawks", "osaka_tigers"],
   minYears: 2,
   maxYears: 4,
   // 해외에서 이 나이가 되거나 퓨처스로 내려가면 국내 복귀 제안이 온다
@@ -154,10 +175,12 @@ export const TRANSFER = {
   callUpMinPa: 250,
   callUpMaxEra: 2.5,
   callUpMinOuts: 90,
-  // 한국에서 이 나이가 넘었는데 퓨처스에 있거나 1군 기준을 겨우 넘는 선수에게 대만 구단이 주전 자리를 제안한다
+  // 한국에서 이 나이가 넘었는데 퓨처스에 있거나 1군 기준을 겨우 넘는 선수, 또는 나이와 상관없이
+  // 퓨처스에 taiwanStuckSeasons 시즌 연속 머문 선수에게 대만 구단이 주전 자리를 제안한다
   taiwanAge: 30,
   taiwanOvrMargin: 4,
-  taiwanChance: 0.35,
+  taiwanStuckSeasons: 2,
+  taiwanChance: 0.5,
   returnOffers: 2,
   returnYears: 2,
   // 리그 기준 연봉에 곱하는 범위 (퍼센트)
@@ -255,6 +278,17 @@ export const STATUS_DRIFT = {
 };
 
 // GAME_RULES 4.1~4.2. 훈련 횟수와 성장량은 12.2 TBD (진행 단계 중 훈련은 💬G4)
+// 올스타는 정규시즌과 별도다. 인기만 높은 후보와 실력만 높은 후보 모두 기회가 있도록 7:3으로 본다 (2026-11-14).
+export const ALL_STAR = {
+  ovrWeight: 0.7, popularityWeight: 0.3,
+  reserveScore: 61, starterScore: 73,
+  minBatterGames: 20, minPitcherGames: 3,
+  battingAppearances: 2, pitchingOuts: 3, maxPitchingRuns: 4,
+  participationPopularity: 3, participationMorale: 2,
+};
+
+export const TRADE = { interestChance: 0.65, maxOffers: 3 };
+
 export const TRAINING = {
   perHub: 2,
   specialAtAllstar: 1,
@@ -358,6 +392,29 @@ export const ECONOMY = {
 };
 
 // 상점 규칙 (GAME_RULES 4.3 TBD). 허브마다 무작위로 몇 개만 뜨고, 시즌에 이만큼만 살 수 있다
+// 선수 탭의 잠재력 강화 (💬G32). 자금과 잠재력 쿠폰은 같은 5단계·같은 실패 보정을 쓴다.
+// 성공 확률 = min(100%, successRates[지금 단계] + 지금 단계에서 실패한 횟수 × failBonus). 성공하면 단계 +1, 실패 보정은 0으로.
+// 성공하면 잠재력 상한이 자금 +moneyAmount, 쿠폰 +couponAmount (99 넘지 않음). 실패하면 단계와 상한은 그대로이고 비용(자금·쿠폰)만 쓴다.
+// 자금은 시즌마다 한 번(스프링캠프·올스타 브레이크 합쳐서), 쿠폰은 가진 만큼. 쿠폰은 자금의 시즌 기회를 쓰지 않는다.
+// 자금 가격 = max(minPrice, 연봉 × salaryShare) × priceGrowth^(지금 성공 단계). 실패로는 오르지 않는다.
+// 쿠폰 판매는 결제가 정해지면 연다(장당 1,000원 예정)
+export const POST_CAREER_RULES = { minAge: 37, maxAge: 40 };
+
+export const POTENTIAL_SHOP = {
+  // 황혼기 감소가 시작되면 상한 확장 대신 남은 능력 유지에 집중한다
+  maxAge: AGING.declineFrom - 1,
+  moneyAmount: 2,
+  couponAmount: 3,
+  minPrice: 3000,
+  salaryShare: 0.5,
+  priceGrowth: 1.5,
+  successRates: [0.7, 0.5, 0.4, 0.25, 0.1],
+  failBonus: 0.05,
+};
+
+// 고가 사치품은 사기 기본선 60에서 최대 100까지 분명한 차이를 준다 (2026-11-14).
+export const LUXURY_MORALE = { sportsCar: 24, yacht: 32, villa: 40 };
+
 export const SHOP = {
   itemsPerSeason: 1,
   minStock: 5,
@@ -465,6 +522,21 @@ export const EVENT_RULES = {
 };
 
 // 경기 시뮬레이션의 리그 평균 비율 (타석당). 능력치가 League OVR보다 높을수록 유리하게 조정된다
+// WAR(대체 선수 대비 승리 기여). 리그 평균 선수와 비교한 득점에 대체 선수 보정을 더하고, runsPerWin 점마다 1승으로 센다.
+// 타격은 wOBA 가중치로 센다. 리그 평균 타자는 SIM.rates대로 치므로 평균 wOBA도 거기서 나온다.
+// 포지션 보정은 144경기 기준이고 수비가 어려운 자리일수록 크다. 투수는 실점률을 리그 평균(측정값)과 비교한다
+export const WAR = {
+  runsPerWin: 10,
+  wobaWeights: { bb: 0.69, single: 0.89, double: 1.27, triple: 1.62, hr: 2.1 },
+  wobaScale: 1.15,
+  positionRuns: { C: 11, "1B": -11, "2B": 2, "3B": 2, SS: 7, LF: -7, CF: 2, RF: -7 },
+  // 대체 선수와의 차이: 타자는 600타석에 20점, 투수는 9이닝에 선발 1점·불펜 0.5점
+  replacementRunsPerPa: 20 / 600,
+  replacementRa9: { SP: 1, RP: 0.5 },
+  // 리그 평균 투수(능력치 = League OVR)의 9이닝당 실점. 선발 4.17·불펜 4.06을 쟀다 (2026-11-14)
+  leagueRa9: 4.15,
+};
+
 export const SIM = {
   rates: {
     bb: 0.085,
@@ -476,24 +548,37 @@ export const SIM = {
   },
   // 능력치가 League OVR보다 이만큼 높으면 해당 결과가 2배(나쁜 결과는 절반)가 된다. 클수록 완만하다.
   // OVR이 오르면 기록이 눈에 띄게 달라지도록 맞췄다. 컨택은 타율에, 파워는 홈런에 크게 드러난다.
+  // 강점 능력치가 그 기록에 확실히 드러나도록 맞췄다 (💬G37, 2026-11-14 측정). 리그 평균 선수(능력치 = League OVR)는 배율 1이라 그대로다.
+  // 바꾼 값(이전): 타자 bb 65(90)·single 120(130), 투수 kByStuff 160(그대로)·kByVelocity 140(210)·bb 85(110)·hitsByBreaking 175(190),
+  // 새 값 hitsByVelocity 700: 빠른 공은 삼진뿐 아니라 맞혀도 약한 타구가 돼서 안타도 조금 줄인다
   batterScales: {
-    bb: 90,
+    bb: 65,
     so: 60,
     soByDiscipline: 120,
     hr: 26,
     triple: 30,
     double: 100,
-    single: 130,
+    single: 120,
     singleBySpeed: 320,
   },
   pitcherScales: {
     kByStuff: 160,
-    kByVelocity: 210,
-    bb: 110,
+    kByVelocity: 140,
+    bb: 85,
     hrByStuff: 56,
     hrByManagement: 80,
-    hitsByBreaking: 190,
+    hitsByBreaking: 175,
     hitsByStuff: 250,
+    hitsByVelocity: 700,
+  },
+  // 수비. 포지션마다 경기당 수비 기회(평균)와 기회 하나에서 실책이 나올 확률이 다르다.
+  // 호수비 확률도 같은 값에서 출발해서, 능력치가 리그 평균이면 실책과 호수비 수가 비슷해진다.
+  // 수비 능력치가 리그보다 scale만큼 높으면 실책은 절반, 호수비는 2배가 된다. 호수비와 실책은 runValue 확률로 실점 하나를 막거나 내준다
+  defense: {
+    chances: { C: 7.5, "1B": 8.5, "2B": 4.8, "3B": 2.8, SS: 4.5, LF: 2.0, CF: 2.6, RF: 2.1 },
+    errorRate: { C: 0.008, "1B": 0.006, "2B": 0.016, "3B": 0.045, SS: 0.03, LF: 0.016, CF: 0.012, RF: 0.016 },
+    scale: 55,
+    runValue: 0.75,
   },
   runsPerGame: 4.5,
   // 구단 전력 차이가 득점에 주는 영향. 전력이 0.05 앞서면 우리 팀 득점은 그 배만큼 늘고 상대 득점은 준다
@@ -513,4 +598,31 @@ export const SIM = {
   fatiguePerGame: { batter: 1.8, starter: 9, reliever: 4 },
   recoveryPerGame: 1.5,
   allstarRecovery: 25,
+};
+
+// 시즌 목표의 구단주 인센티브 (💬G38). 금액 = 연봉 × rates[목표], minBonus~maxBonus(만 원) 안으로 자른다.
+// 어려운 목표일수록 비율이 크다. 시즌마다 목표 하나만 고르고 고친 뒤에는 바꿀 수 없어서 일반 목표는 연봉의 8~12%, 도전 목표는 25%다.
+// 퓨처스는 경기·타석이 적고 상대가 약해서 쌓는 기록 목표를 futuresRate만큼 낮춘다
+export const GOAL_INCENTIVE = {
+  minBonus: 300,
+  maxBonus: 30000,
+  futuresRate: 0.6,
+  // 2026-11-14: KBO 고정 능력치 90·32시드 도전 달성은 타자 7·선발 12·불펜 3회(G45).
+  // 목표를 어렵게 고른 만큼 보상 비율은 일반의 약 2~3배로 제한한다.
+  challenge: { minBonus: 1000, maxBonus: 60000, hits: 200, starterStrikeouts: 230, relieverStrikeouts: 75 },
+  rates: {
+    hits_200: 0.25,
+    so_230: 0.25,
+    so_75_rp: 0.25,
+    hr_25: 0.12,
+    hits_160: 0.1,
+    avg_300: 0.12,
+    sb_25: 0.08,
+    wins_12: 0.1,
+    so_150: 0.1,
+    era_300: 0.12,
+    saves_25: 0.12,
+    holds_15: 0.08,
+    era_250: 0.1,
+  } as Record<string, number>,
 };

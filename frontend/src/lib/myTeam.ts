@@ -163,6 +163,7 @@ export const DEFAULT_TEAM_NAME = "히트앤런 드림즈";
 export type MyTeam = {
   name: string;
   color: TeamColor;
+  emblem?: string;
   // 자리마다 들어간 선수의 서버 커리어 번호
   slots: Partial<Record<SlotCode, number>>;
 };

@@ -1,0 +1,276 @@
+/* 경기 화면의 시즌 이야기: 목표, 감독 한마디, 추격판, 사건 기록지, 중요 장면, 강화 판정 연출 */
+
+.goals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.goals button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  height: auto;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.goals small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.goalRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.goalRow span {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* 목표 진행: 빨간 실밥은 진행 표시에만 쓴다. 달성하면 브론즈 */
+.goalTrack {
+  height: 6px;
+  border-bottom: 2px dashed var(--border);
+  position: relative;
+}
+
+.goalFill {
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  border-bottom: 2px dashed var(--stitch);
+}
+
+.goalDone .goalFill {
+  border-bottom-style: solid;
+  border-color: var(--sub);
+}
+
+.manager {
+  padding-left: 12px;
+  border-left: 2px solid var(--border-strong);
+  font-size: 14px;
+}
+
+.manager strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.chase {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chase li {
+  display: grid;
+  grid-template-columns: minmax(72px, auto) 1fr auto;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.chase li:last-child {
+  border-bottom: none;
+}
+
+.chase span {
+  color: var(--text-muted);
+}
+
+.chase span span {
+  white-space: nowrap;
+}
+
+.chase em {
+  font-style: normal;
+  color: var(--text-muted);
+}
+
+.chase li.ahead em {
+  color: var(--accent);
+}
+
+/* 시즌 사건 기록지 */
+.log {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+
+.log li {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.log li:last-child {
+  border-bottom: none;
+}
+
+.log time {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.log li.special span {
+  color: var(--sub-strong);
+}
+
+.log li.danger span {
+  color: var(--danger);
+}
+
+/* 몸 상태 안내 */
+.body {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* 훈련 결과 */
+.trained {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trained strong {
+  font-weight: 500;
+}
+
+.trained small {
+  color: var(--text-muted);
+}
+
+/* 진행 팝업의 중요 장면: 픽셀 별 둘이 튀고 글자가 떠오른다 */
+.moment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--sub);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--sub-strong);
+  font-weight: 500;
+  animation: momentIn 600ms var(--ease) both;
+}
+
+.moment::before,
+.moment::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--sub);
+  box-shadow:
+    6px 0 0 var(--sub),
+    -6px 0 0 var(--sub),
+    0 6px 0 var(--sub),
+    0 -6px 0 var(--sub);
+  transform: scale(0.6);
+  animation: momentSpark 900ms steps(3) both;
+}
+
+@keyframes momentIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes momentSpark {
+  0% {
+    transform: scale(0.2);
+  }
+  60% {
+    transform: scale(0.8);
+  }
+  100% {
+    transform: scale(0.6);
+  }
+}
+
+/* 강화 판정 연출: 기록지 칸 다섯 개 위로 빨간 실밥이 지나간다 */
+.reveal {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  padding: 12px 0;
+}
+
+.reveal i {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border-strong);
+}
+
+.reveal i.revealDone {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.reveal i.revealNext {
+  animation: revealBlink 450ms steps(2) infinite;
+}
+
+.revealStitch {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 100%;
+  border-bottom: 2px dashed var(--stitch);
+  transform-origin: left;
+  animation: revealSweep 1800ms linear both;
+}
+
+@keyframes revealBlink {
+  50% {
+    background: var(--surface-muted);
+  }
+}
+
+@keyframes revealSweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moment,
+  .moment::before,
+  .moment::after,
+  .reveal i.revealNext,
+  .revealStitch {
+    animation: none;
+  }
+}

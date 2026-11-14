@@ -20,7 +20,7 @@ import {
   type MyTeam,
   type RetiredPlayer,
 } from "@/lib/myTeam";
-import { parseMyTeam } from "@/storage/myTeam";
+import { parseMyTeam, readTeamEmblem, writeTeamEmblem } from "@/storage/myTeam";
 import { STARTER, playCareer } from "../engine/helpers";
 
 // 카드(최고 OVR)만 필요한 검사용 은퇴 선수
@@ -157,4 +157,25 @@ describe("내 구단 파싱", () => {
     });
   });
 
+});
+
+
+describe("사진 엠블럼 저장", () => {
+  it("계정별로 PNG 사진을 저장하고 삭제하며 외부 주소는 거절한다", () => {
+    const data = new Map<string, string>();
+    const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value), removeItem: (key: string) => void data.delete(key) };
+    const emblem = "data:image/png;base64,iVBORw0KGgoAAAA=";
+    expect(writeTeamEmblem(storage, 1, emblem)).toBe(true);
+    expect(readTeamEmblem(storage, 1)).toBe(emblem);
+    expect(readTeamEmblem(storage, 2)).toBeUndefined();
+    expect(writeTeamEmblem(storage, 1, "https://example.com/logo.svg")).toBe(false);
+    expect(readTeamEmblem(storage, 1)).toBe(emblem);
+    expect(writeTeamEmblem(storage, 1)).toBe(true);
+    expect(readTeamEmblem(storage, 1)).toBeUndefined();
+  });
+
+  it("잘못된 사진이 있어도 구단 이름과 선수 배치는 보존한다", () => {
+    const team = { name: "드림즈", color: "navy", slots: { SS: 1 } };
+    expect(parseMyTeam(JSON.stringify({ ...team, emblem: "javascript:alert(1)" }))).toEqual(team);
+  });
 });

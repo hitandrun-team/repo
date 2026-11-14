@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createCareer, createGame, step, type Action, type GameLogEntry, type GameState } from "@/engine";
 import { INITIAL_STORE, gameReducer } from "@/store/gameReducer";
-import { SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
+import { browserSaveStorage, SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
 import { USA_TEAMS } from "@/content/teams";
 import { SAVE_VERSION } from "@/storage/migrate";
 import { createSave, parseSave, type SaveFile } from "@/storage/saveFile";
@@ -92,6 +92,17 @@ describe("저장과 불러오기", () => {
     writeSave(storage, seasonSave());
     clearSave(storage);
     expect(loadSave(storage)).toBeNull();
+  });
+});
+
+describe("localStorage 속성 접근 제한", () => {
+  it("시크릿 창에서 저장소 속성이 예외를 던져도 실패 결과로 처리한다", () => {
+    vi.stubGlobal("window", { get localStorage() { throw new Error("storage blocked"); } });
+    try {
+      expect(loadSave(browserSaveStorage)?.ok).toBe(false);
+      expect(writeSave(browserSaveStorage, createSave(BATTER, [], createGame("blocked", BATTER)))).toBe(false);
+      expect(() => clearSave(browserSaveStorage)).not.toThrow();
+    } finally { vi.unstubAllGlobals(); }
   });
 });
 
@@ -333,6 +344,39 @@ describe("고3 시즌 세이브 (형식 v10)", () => {
     expect(result.save.state.highSchool).toBeNull();
   });
 
+  it("v10 세이브의 타격 기록은 수비 칸을 0으로 채워 읽는다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 10;
+    const strip = (value: unknown): void => {
+      if (typeof value !== "object" || value === null) return;
+      if ("chances" in value) for (const key of ["chances", "errors", "greatPlays"]) delete (value as Record<string, unknown>)[key];
+      Object.values(value).forEach(strip);
+    };
+    strip(raw.state);
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.state.season.batting?.first_half).toMatchObject({ chances: 0, errors: 0, greatPlays: 0 });
+  });
+
+  it("v12 세이브의 자금 강화 기록은 성공 단계로 바꾸고, 5회가 넘으면 5단계로 읽는다", () => {
+    const raw = JSON.parse(JSON.stringify(seasonSave()));
+    raw.saveVersion = 12;
+    const { potentialLevel, potentialTries, potentialFails, potentialLog, ...state } = raw.state;
+    void [potentialLevel, potentialTries, potentialFails, potentialLog];
+    raw.state = { ...state, potentialRaises: [1, 1, 1, 1, 1, 1, 1] };
+    const result = parseSave(JSON.stringify(raw));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.save.saveVersion).toBe(SAVE_VERSION);
+    expect(result.save.state.potentialLevel).toBe(5);
+    expect(result.save.state.potentialTries).toHaveLength(7);
+    expect(result.save.state.player.potentialCap).toBe(raw.state.player.potentialCap);
+    expect(result.save.state.money).toBe(raw.state.money);
+    // v14: 실패 횟수와 쿠폰 사용 기록은 추정하지 않는다
+    expect(result.save.state.potentialFails).toBe(0);
+    expect(result.save.state.potentialLog).toEqual([]);
+  });
+
   it("없는 대회, 프로가 아닌 지명 구단, 범위를 벗어난 대회 기록을 막는다", () => {
     const edited = (edit: (raw: any) => void) => { // eslint-disable-line @typescript-eslint/no-explicit-any
       const raw = JSON.parse(JSON.stringify(schoolSave()));
@@ -484,7 +528,8 @@ describe("화면에서 불러오기", () => {
     const verified = gameReducer(restored, { type: "verify" });
     expect(verified.replayCheck).toBe("same");
 
-    const next = gameReducer(restored, { type: "act", action: nextAction(save.state) });
+    let next = gameReducer(restored, { type: "act", action: nextAction(save.state) });
+    if (next.game?.phase === "wrap_up") next = gameReducer(next, { type: "act", action: nextAction(next.game) });
     expect(next.game?.seasonNo).toBe(2);
   });
 

@@ -81,7 +81,7 @@ export type Player = (BatterProfile | PitcherProfile) & {
 
 export type Status = Record<StatusKey, number>;
 
-// ERD season_batting_stats와 같은 칸
+// ERD season_batting_stats와 같은 칸 + 수비 기록(chances·errors·greatPlays). 수비 칸은 ERD에 아직 없어서 서버에는 안 올라간다
 export type BattingLine = {
   games: number;
   pa: number;
@@ -95,6 +95,10 @@ export type BattingLine = {
   sb: number;
   bb: number;
   so: number;
+  // 수비 기회, 실책, 호수비
+  chances: number;
+  errors: number;
+  greatPlays: number;
 };
 
 // ERD season_pitching_stats와 같은 칸 + er(자책점).
@@ -121,6 +125,17 @@ export type SplitLines = {
 };
 
 export type TeamRecord = { wins: number; losses: number };
+
+// 선정 당시 점수와 별도 친선 경기 기록. 정규시즌·통산·타이틀에는 합산하지 않는다.
+export type AllStarRecord = {
+  ovr: number;
+  popularity: number;
+  score: number;
+  selection: "starter" | "reserve" | "none";
+  status: "pending" | "played" | "declined" | "injured" | "unselected";
+  batting?: BattingLine;
+  pitching?: PitchingLine;
+};
 
 // 리그 순위표 한 줄. strength는 이번 시즌 구단 전력이고, 다른 구단끼리의 승부에만 쓴다 (GAME_RULES 5.3)
 export type Standing = TeamRecord & { teamCode: string; strength: number };
@@ -182,6 +197,7 @@ export type SeriesProgress = { stage: PostseasonStage; opponent: string; wins: n
 
 // 끝난 시즌 하나 (ERD career_seasons + 구간별 기록)
 export type SeasonRecord = SplitLines & {
+  allStar?: AllStarRecord;
   seasonNo: number;
   year: number;
   age: number;
@@ -200,10 +216,15 @@ export type SeasonRecord = SplitLines & {
   // 받은 상과 산 아이템의 코드
   awards: string[];
   items: string[];
+  goal?: string;
+  // 목표를 이뤄 받은 인센티브. 못 이뤘으면 없다
+  goalPaid?: number;
 };
 
 // 진행 중인 시즌
 export type SeasonProgress = SplitLines & {
+  allStar?: AllStarRecord;
+  tradeRequested?: boolean;
   team: TeamRecord;
   postseason: boolean;
   champion: boolean;
@@ -215,6 +236,9 @@ export type SeasonProgress = SplitLines & {
   standings: Standing[];
   events: EventRecord[];
   items: string[];
+  // 이번 시즌에 고른 목표 (content/goals.ts)와 약속받은 구단주 인센티브 (💬G38)
+  goal?: string;
+  goalBonus?: number;
 };
 
 // 경기 하나의 기록. 진행 화면에서 보여 주는 용도라 세이브에는 넣지 않는다 (구간 합계만 저장한다)
@@ -260,7 +284,8 @@ export type HighSchoolRecord = { school: string; tournaments: TournamentRecord[]
 
 // 시즌 결산에 온 이적 제안. years는 계약 기간, rank는 그 구단의 지난 시즌 순위다 (옛 세이브에는 없다)
 // callUp: 퓨처스에서 활약한 선수에게 1군 자리를 보장하는 제안. 받아들이면 첫 시즌은 OVR과 상관없이 1군에서 뛴다
-export type TransferOffer = { teamCode: string; years: number; salary: number; rank?: number; callUp?: boolean };
+// star: 핵심 선수 특별 영입 (아래 리그의 고액 제안, 💬G35). 출전을 보장하지는 않는다
+export type TransferOffer = { teamCode: string; years: number; salary: number; rank?: number; callUp?: boolean; star?: boolean; trade?: boolean };
 
 // 엔진의 현재 상태 전체. 로컬 세이브와 서버의 career_saves.snapshot에 그대로 들어간다.
 export type GameState = {
@@ -292,6 +317,15 @@ export type GameState = {
   trainingsLeft: number;
   specialTrainingsLeft: number;
   retirementRefusals: number;
+  // 잠재력 쿠폰 보유 수 (💬G32)
+  coupons: number;
+  // 잠재력 강화 (자금·쿠폰 공통): 성공한 단계(0~5), 지금 단계에서 실패한 횟수(실패 보정), 자금으로 도전한 시즌들, 도전 기록
+  potentialLevel: number;
+  potentialFails: number;
+  potentialTries: number[];
+  potentialLog: PotentialAttempt[];
+  // 은퇴 후 진로 코드 (content/postCareer.ts). 고르기 전에는 없다
+  postCareer?: string;
   pendingDecision: PendingDecision;
   transferOffers: TransferOffer[];
   // 이벤트에 답할 때까지 경기가 멈춘다. 이때 phase는 first_half 또는 second_half다
@@ -305,11 +339,33 @@ export type GameState = {
 
 export type TrainingTarget = BatterAttribute | PitcherAttribute;
 
+// 잠재력을 무엇으로 올리는지: 보유 자금 또는 잠재력 쿠폰
+export type PotentialMethod = "money" | "coupon";
+
+// 강화 도전 하나의 결과. 엔진이 한 번 정해서 남기고, 화면은 이것만 다시 보여 준다. cost는 자금(만 원) 또는 쿠폰 장수
+export type PotentialAttempt = {
+  seasonNo: number;
+  phase: Phase;
+  method: PotentialMethod;
+  success: boolean;
+  levelBefore: number;
+  capBefore: number;
+  capAfter: number;
+  chance: number;
+  cost: number;
+};
+
 // 사용자의 선택 하나. 선택 기록(career_saves.actions)에는 이것들이 순서대로 쌓인다.
 export type Action =
+  | { type: "allstar_decision"; participate: boolean }
+  | { type: "request_trade" }
   | { type: "train"; attribute: TrainingTarget }
   | { type: "special_training"; attribute: TrainingTarget }
   | { type: "buy_item"; item: string }
+  | { type: "raise_potential"; method: PotentialMethod }
+  | { type: "choose_goal"; goal: string }
+  // 은퇴 후 진로 (💬G39). 은퇴한 커리어에서만 받는다
+  | { type: "choose_path"; path: string }
   | { type: "advance" }
   | { type: "event_choice"; option: number }
   // offer는 고른 제안의 순서다. null이면 지금 구단에 남는다

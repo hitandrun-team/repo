@@ -239,7 +239,7 @@ function hairTop(q: Pixels, x: number, brim: number, style: number, c: number): 
 }
 
 // 머리. (x, y)는 얼굴 가운데다. 투수와 타자가 같은 머리를 쓴다
-function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet: boolean, bare: boolean): void {
+function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet: boolean, bare: boolean, neck = { left: -4, right: 10, bottom: 21 }): void {
   const { skin, skinLine, cap } = p;
   const hair = look.hair === 1 ? stubbleOf(p.hair, skin) : p.hair;
   const brim = y - 12;
@@ -252,7 +252,7 @@ function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet
   // 얼굴과 목. 한 덩어리로 그려서 사이에 선이 생기지 않는다. 턱은 시선 쪽으로 좁아진다
   board.raw((q) => {
     poly(q, [[x - 19, brim], [x + 21, brim], [x + 21, y + 8], [x + 17, y + 12], [x + 12, y + 15], [x + 4, y + 15], [x - 5, y + 11], [x - 12, y + 7], [x - 17, y + 3], [x - 19, y]], skin[1]);
-    poly(q, [[x - 4, y + 10], [x + 10, y + 13], [x + 10, y + 21], [x - 4, y + 21]], skin[1]);
+    poly(q, [[x + neck.left, y + 10], [x + neck.right, y + 13], [x + neck.right, y + neck.bottom], [x + neck.left, y + neck.bottom]], skin[1]);
   });
   // 턱 아래 그늘: 선 대신 어두운 살색으로 턱선을 보여 준다
   poly(f, [[x - 4, y + 11], [x + 4, y + 15], [x + 10, y + 15], [x + 10, y + 18], [x - 4, y + 15]], skin[0]);
@@ -476,7 +476,7 @@ function drawBallFlight(p: Pixels, [x0, y0]: Point, flight: number): void {
   put(p, x, y, SEAM);
 }
 
-function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose): void {
+function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose, ball = true): void {
   const { look, playerType, gear } = spec;
   const isBatter = playerType === "batter";
   const holdsTrophy = spec.holding === "trophy";
@@ -505,7 +505,7 @@ function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose
   const farArm = () => {
     arm(board, p, farShoulder, at(raw.farElbow), farHand, width);
     skinHand(board, p, farHand);
-    if (raw.ballFlight === 0) ballSprite(board, farHand[0] + 3, farHand[1] - 6);
+    if (ball && raw.ballFlight === 0) ballSprite(board, farHand[0] + 3, farHand[1] - 6);
   };
 
   // 글러브 쪽 팔
@@ -555,7 +555,7 @@ function drawFigure(figure: Pixels, scratch: Pixels, spec: AvatarSpec, raw: Pose
     gloveArm();
   }
 
-  if (raw.ballFlight > 0) drawBallFlight(figure, [farHand[0] + 4, farHand[1] - 4], raw.ballFlight);
+  if (ball && raw.ballFlight > 0) drawBallFlight(figure, [farHand[0] + 4, farHand[1] - 4], raw.ballFlight);
 }
 
 // 등번호. 64픽셀에서는 가슴에 넣으면 팔과 글러브에 가려서 그림 왼쪽 위에 카드 번호처럼 쓴다.
@@ -564,7 +564,7 @@ function drawNumber(p: Pixels, { look }: AvatarSpec): void {
   digits(p, 2, 2, String(look.number).padStart(2, "0"), color(UNIFORMS[look.uniform].trim[0]));
 }
 
-export type DrawOptions = { background: boolean };
+export type DrawOptions = { background: boolean; number?: boolean; ball?: boolean };
 
 export function createAvatarBuffers() {
   return {
@@ -576,16 +576,16 @@ export function createAvatarBuffers() {
 
 export type AvatarBuffers = ReturnType<typeof createAvatarBuffers>;
 
-export function drawAvatar(buffers: AvatarBuffers, spec: AvatarSpec, pose: Pose, { background }: DrawOptions): Pixels {
+export function drawAvatar(buffers: AvatarBuffers, spec: AvatarSpec, pose: Pose, { background, number = true, ball = true }: DrawOptions): Pixels {
   const { frame, figure, scratch } = buffers;
   frame.data.fill(0);
   figure.data.fill(0);
   if (background) drawField(frame, spec.playerType === "batter");
 
-  drawFigure(figure, scratch, spec, pose);
+  drawFigure(figure, scratch, spec, pose, ball);
   overlay(frame, figure, spec.left);
   // 트로피를 든 축하 그림에는 카드 번호를 넣지 않는다 (트로피 자리와 겹친다)
-  if (!spec.holding) drawNumber(frame, spec);
+  if (!spec.holding && number) drawNumber(frame, spec);
   return frame;
 }
 
@@ -605,4 +605,49 @@ export function specOfInput(input: CreationInput, side: "right" | "left"): Avata
     gear: playerType === "batter" ? gear.batter : gear.pitcher,
     left: playerType === "batter" ? batting === "left" : throws === "left",
   };
+}
+
+// 입단식·진로 인물 전체를 선수 그림과 같은 격자·외곽선·명암으로 그린다.
+export function drawCeremonyActor(look: Look, time: number, handshake: boolean): Pixels {
+  const figure = createPixels(96, 96, UNIT), scratch = createPixels(96, 96, UNIT);
+  const board = createBoard(figure, scratch), palette = paletteOf(look);
+  const suit = colors(["#182a47", "#23395d", "#344d70"]);
+  const shirt = colors(["#d9d7cf", "#f4f1e8", "#ffffff"]);
+  const shoes = colors(["#17151b", "#26232c", "#454049"]);
+  // 얼굴과 옷의 접점을 한 격자에서 맞춘다. 얼굴 중심 27px, 턱 34px, 칼라 35px.
+  const x = 48, faceX = 47, faceY = 27, collarY = 35;
+  const at = (px: number, py: number): Point => [px * UNIT, py * UNIT];
+  const shape = (q: Pixels, points: readonly Point[], c: number) => poly(q, points.map(([px, py]) => at(px, py)), c);
+  const reach = handshake ? Math.max(0, Math.min(1, (time - .55) / .4)) : .18 + Math.sin(time * Math.PI) * .08;
+  const bob = time > 1 && time < 1.8 ? Math.round(Math.sin((time - 1) * Math.PI * 5) * 1.5) : 0;
+  const hand: Point = [x + 12 + (handshake ? 12 : 24) * reach, 62 - (handshake ? 12 : 10) * reach + bob];
+
+  const elbow: Point = handshake ? [x + 12 - 2 * reach, 56 - 3 * reach + bob * .35] : [x + 14, 56];
+
+  for (const offset of [-6, 6]) {
+    board.part(suit, (q, c) => capsule(q, at(x + offset, 62), at(x + offset, 82), 3 * UNIT, c));
+    board.part(shoes, (q, c) => shape(q, [[x + offset - 4, 82], [x + offset + 4, 82], [x + offset + 5, 85], [x + offset - 4, 85]], c), 1, 1);
+  }
+  board.part(suit, (q, c) => {
+    capsule(q, at(x - 9, 40), at(x - 13, 61), 2.5 * UNIT, c);
+  });
+  board.part(palette.skin, (q, c) => rect(q, (x - 15) * UNIT, 61 * UNIT, 4 * UNIT, 5 * UNIT, c), 1, 1);
+  // 넉넉한 소매를 몸통 뒤에 먼저 그려 어깨·팔꿈치의 검은 접합선이 재킷에 가려지게 한다.
+  board.part(suit, (q, c) => {
+    capsule(q, at(x + 8, 40), at(...elbow), 3.25 * UNIT, c, 3 * UNIT);
+    capsule(q, at(...elbow), at(hand[0] - 3, hand[1]), 3 * UNIT, c, 2.5 * UNIT);
+  });
+  board.part(suit, (q, c) => shape(q, [[x - 5, collarY], [x + 5, collarY], [x + 10, 39], [x + 10, 63], [x - 10, 63], [x - 10, 39]], c));
+  shape(figure, [[x - 4, collarY], [x + 4, collarY], [x + 3, 55], [x - 3, 55]], shirt[1]);
+  line(figure, at(hand[0] - 3, hand[1] - 1), at(hand[0] - 3, hand[1] + 1), shirt[1]);
+  board.part(palette.skin, (q, c) => shape(q, [[hand[0] - 2, hand[1] - 1], [hand[0], hand[1] - 2], [hand[0] + 2, hand[1] - 1], [hand[0] + 2, hand[1] + 1], [hand[0], hand[1] + 2], [hand[0] - 2, hand[1] + 1]], c), 1, 1);
+
+  head(board, palette, look, faceX * UNIT, faceY * UNIT, false, true, { left: -7, right: 11, bottom: (collarY + 1 - faceY) * UNIT });
+  // 목 위에 칼라를 겹쳐 피부가 셔츠 안으로 들어가게 한다. 머리는 잘라 붙이지 않는다.
+  shape(figure, [[x - 4, collarY - 1], [x, collarY + 1], [x - 2, collarY + 5], [x - 5, collarY + 1]], shirt[2]);
+  shape(figure, [[x + 4, collarY - 1], [x, collarY + 1], [x + 2, collarY + 5], [x + 5, collarY + 1]], shirt[1]);
+  shape(figure, [[x, collarY + 2], [x + 1, collarY + 4], [x + 1, 52], [x, 54], [x - 1, 52], [x - 1, collarY + 4]], suit[0]);
+  shape(figure, [[x - 5, collarY], [x - 8, 39], [x - 6, 42], [x - 7, 43], [x - 3, 49]], suit[2]);
+  shape(figure, [[x + 5, collarY], [x + 8, 39], [x + 6, 42], [x + 7, 43], [x + 3, 49]], suit[0]);
+  return figure;
 }

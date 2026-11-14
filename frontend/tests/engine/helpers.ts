@@ -60,6 +60,11 @@ export function postseasonGames(record: SeasonRecord): number {
 
 // 다음 허브까지 진행한다. 도중에 나온 이벤트에는 첫 번째 선택지로 답한다
 export function advance(state: GameState, log: Action[] = []): GameState {
+  if (state.pendingDecision === "transfer") {
+    const choice: Action = { type: "transfer_decision", offer: null };
+    log.push(choice);
+    state = step(state, choice);
+  }
   log.push({ type: "advance" });
   return answerEvents(step(state, { type: "advance" }), log);
 }

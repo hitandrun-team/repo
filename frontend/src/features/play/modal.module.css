@@ -179,9 +179,10 @@
   gap: 8px;
   min-height: 172px;
   padding: 12px;
-  border: 1px solid var(--sub);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: var(--sub-soft);
+  /* 일반 이벤트라서 브론즈 대신 종이색. 브론즈는 수상 같은 특별한 순간에만 쓴다 */
+  background: var(--surface);
 }
 
 .event h3 {
@@ -194,7 +195,7 @@
 
 .eventTag {
   font-size: 12px;
-  color: var(--sub-strong);
+  color: var(--text-muted);
 }
 
 .options {
@@ -323,6 +324,11 @@
 .races span {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* 좁은 화면에서도 "나 …"와 "경쟁자 …"는 각각 한 덩어리로 두고, 둘 사이에서만 줄을 바꾼다 */
+.races span span {
+  white-space: nowrap;
 }
 
 .races em {
@@ -496,8 +502,8 @@
 
 /* 이적 제안 목록 */
 .offers {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-auto-rows: 1fr;
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -514,12 +520,32 @@
   padding: 10px 12px;
 }
 
+@media (max-width: 400px) {
+  .offers li {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
 .offerName {
   display: block;
   font-weight: 600;
 }
 
 /* 1군 보장 제안 표시 */
+.offerKind {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* 이 구단이 나를 원하는 이유 한 줄 */
+.offerReason {
+  color: var(--text);
+}
+
 .callUp {
   margin-left: 8px;
   padding: 0 6px;
@@ -640,4 +666,25 @@
   width: 192px;
   height: 192px;
   margin-bottom: -14px;
+}
+
+/* 결산 대표 장면: 시즌 한 줄 평 */
+.scene {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-left: 3px solid var(--border-strong);
+  background: var(--surface-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scene strong {
+  font-family: var(--font-title);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.scene span {
+  color: var(--text-muted);
 }

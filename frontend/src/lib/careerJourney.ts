@@ -24,12 +24,12 @@ export type Stint = {
 };
 
 // 통산 기록 이정표. 이 숫자를 넘은 시즌에 한 줄씩 남긴다
-const BATTER_MARKS: { key: "hr" | "hits" | "rbi"; label: string; steps: number[] }[] = [
+export const BATTER_MARKS: { key: "hr" | "hits" | "rbi"; label: string; steps: number[] }[] = [
   { key: "hr", label: "홈런", steps: [100, 200, 300, 400, 500, 600] },
   { key: "hits", label: "안타", steps: [1000, 2000, 3000] },
   { key: "rbi", label: "타점", steps: [1000, 1500] },
 ];
-const PITCHER_MARKS: { key: "wins" | "so" | "saves"; label: string; steps: number[] }[] = [
+export const PITCHER_MARKS: { key: "wins" | "so" | "saves"; label: string; steps: number[] }[] = [
   { key: "wins", label: "승", steps: [100, 150, 200, 250, 300] },
   { key: "so", label: "탈삼진", steps: [1000, 2000, 3000] },
   { key: "saves", label: "세이브", steps: [100, 200, 300, 400] },

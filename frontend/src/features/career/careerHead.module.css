@@ -1,0 +1,138 @@
+/* 커리어 머리칸: 선수 이름 + 기록지풍 시즌 칸 */
+.head {
+  gap: 20px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.overline,
+.meta {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.name {
+  font-family: var(--font-title);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.2;
+  /* 한글 이름이 글자 사이에서 쪼개지지 않게 하고, 정말 길 때만 줄을 바꾼다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.ovr {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.ovr span,
+.ovr small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ovr strong {
+  font-family: var(--font-title);
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--accent);
+}
+
+/* 기록지 칸: 칸마다 네 변을 긋고 1px씩 겹쳐서 격자를 만든다. 시즌이 적으면 칸 수만큼만 선이 그어진다 */
+.seasons {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  padding: 1px 0 0 1px;
+}
+
+.seasons li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  margin: -1px 0 0 -1px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.seasons strong {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.year,
+.level {
+  font-size: 11px;
+}
+
+.seasons li.first {
+  color: var(--text);
+}
+
+.seasons li.first .year,
+.seasons li.first .level {
+  color: var(--text-muted);
+}
+
+/* 수상한 시즌: 칸 오른쪽 위의 브론즈 점 */
+.award {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sub);
+}
+
+/* 진행 중인 시즌: 빨간 실밥 밑줄 (시그니처) */
+.current::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 4px;
+  border-bottom: 2px dashed var(--stitch);
+}
+
+/* 휴대폰: OVR을 이름 아래 한 줄로 내려서 이름과 소속에 폭을 준다 */
+@media (max-width: 520px) {
+  .top {
+    flex-wrap: wrap;
+  }
+
+  .name {
+    font-size: 26px;
+  }
+
+  .ovr {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .ovr strong {
+    font-size: 36px;
+  }
+}

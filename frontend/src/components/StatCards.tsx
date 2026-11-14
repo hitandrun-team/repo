@@ -1,7 +1,25 @@
 import { useState } from "react";
-import type { BattingLine, PitchingLine } from "@/engine";
+import {
+  isBatterPosition,
+  type BattingLine,
+  type PitchingLine,
+} from "@/engine";
 import type { StatTone } from "@/lib/highlights";
-import { avg, era, formatInnings, formatRate, formatTwoDecimals, obp, ops, slg, whip } from "@/lib/stats";
+import {
+  avg,
+  batterWar,
+  era,
+  fieldingPct,
+  formatInnings,
+  formatRate,
+  formatTwoDecimals,
+  formatWar,
+  obp,
+  ops,
+  pitcherWar,
+  slg,
+  whip,
+} from "@/lib/stats";
 import styles from "./game.module.css";
 
 type Item = { label: string; value: string | number };
@@ -36,9 +54,29 @@ function pitchingItems(line: PitchingLine): Item[] {
   ];
 }
 
+// 포지션을 알면 WAR와 수비 기록 카드도 만든다
+function positionItems(
+  batting: BattingLine | undefined,
+  pitching: PitchingLine | undefined,
+  position: string,
+): Item[] {
+  if (batting && isBatterPosition(position)) {
+    return [
+      { label: "WAR", value: formatWar(batterWar(batting, position)) },
+      { label: "수비율", value: formatRate(fieldingPct(batting)) },
+      { label: "실책", value: batting.errors },
+      { label: "호수비", value: batting.greatPlays },
+    ];
+  }
+  if (pitching && (position === "SP" || position === "RP"))
+    return [{ label: "WAR", value: formatWar(pitcherWar(pitching, position)) }];
+  return [];
+}
+
 type Props = {
   batting?: BattingLine;
   pitching?: PitchingLine;
+  position?: string;
   // 이 이름의 카드만 보여 준다
   only?: string[];
   // 카드 이름별 강조 단계
@@ -60,7 +98,10 @@ function PopValue({ value }: { value: number }) {
   }
   const popped = shown.gain > 0;
   return (
-    <span key={shown.times} className={popped ? styles.statPop : styles.statStill}>
+    <span
+      key={shown.times}
+      className={popped ? styles.statPop : styles.statStill}
+    >
       {value}
       {popped && <span className={styles.statGain}>+{shown.gain}</span>}
     </span>
@@ -68,8 +109,31 @@ function PopValue({ value }: { value: number }) {
 }
 
 // 타자·투수 기록을 숫자 카드로 보여 준다
-export function StatCards({ batting, pitching, only, tones, pop }: Props) {
-  const all = batting ? battingItems(batting) : pitching ? pitchingItems(pitching) : [];
+// 카드와 표가 같이 쓰는 기록 목록. 포지션을 주면 WAR와 수비 기록이 붙는다
+export function statItems(
+  batting?: BattingLine,
+  pitching?: PitchingLine,
+  position?: string,
+): Item[] {
+  return [
+    ...(batting
+      ? battingItems(batting)
+      : pitching
+        ? pitchingItems(pitching)
+        : []),
+    ...(position ? positionItems(batting, pitching, position) : []),
+  ];
+}
+
+export function StatCards({
+  batting,
+  pitching,
+  position,
+  only,
+  tones,
+  pop,
+}: Props) {
+  const all = statItems(batting, pitching, position);
   const items = only ? all.filter((item) => only.includes(item.label)) : all;
   return (
     <ul className={styles.statCards}>
@@ -78,7 +142,13 @@ export function StatCards({ batting, pitching, only, tones, pop }: Props) {
         return (
           <li key={label} className={tone && TONE_CLASSES[tone]}>
             <span>{label}</span>
-            <strong>{pop?.includes(label) && typeof value === "number" ? <PopValue value={value} /> : value}</strong>
+            <strong>
+              {pop?.includes(label) && typeof value === "number" ? (
+                <PopValue value={value} />
+              ) : (
+                value
+              )}
+            </strong>
           </li>
         );
       })}

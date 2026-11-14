@@ -18,7 +18,7 @@ export function AutoSeasonUpload() {
   const prevCount = useRef<number | null>(null);
   const prevPhase = useRef<string | null>(null);
   const stateRef = useRef({ game, createdWith, actions, session });
-  stateRef.current = { game, createdWith, actions, session };
+  useEffect(() => { stateRef.current = { game, createdWith, actions, session }; }, [game, createdWith, actions, session]);
 
   useEffect(() => {
     if (!store.ready) return;

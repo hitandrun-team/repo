@@ -1,0 +1,236 @@
+/* 커리어 화면의 이야기: 한 줄 평, 궤적, 대표 시즌, 다음 이정표, 진열장 */
+
+.verdict {
+  gap: 4px;
+}
+
+.verdict strong {
+  font-family: var(--font-title);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.verdict span:last-child {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.overline {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.chart {
+  width: 100%;
+  height: auto;
+  max-height: 160px;
+}
+
+.line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+/* 진행 중인 시즌으로 가는 선은 빨간 실밥 점선 */
+.currentLine {
+  stroke: var(--stitch);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.dot {
+  fill: var(--accent);
+}
+
+.dotAward {
+  fill: var(--sub);
+}
+
+.dotCurrent {
+  fill: var(--surface);
+  stroke: var(--stitch);
+  stroke-width: 1.5;
+}
+
+.seasons {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.seasons button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: auto;
+  min-width: 56px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.seasons button small {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.seasons button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.detail {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  background: var(--surface-muted);
+  border-radius: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail span {
+  color: var(--text-muted);
+}
+
+.detail .awardText {
+  color: var(--sub-strong);
+}
+
+.featured {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.featured li {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.featured li:last-child {
+  border-bottom: none;
+}
+
+.featured div {
+  display: grid;
+  gap: 2px;
+}
+
+.featured div span {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.year {
+  font-family: var(--font-title);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.pickList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.pickList button {
+  height: auto;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.pickList button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.milestones {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.milestones li {
+  display: grid;
+  grid-template-columns: minmax(96px, auto) 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.milestones li > span:last-child {
+  color: var(--text-muted);
+}
+
+.track {
+  height: 6px;
+  background: var(--surface-muted);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.case {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  font-size: 13px;
+}
+
+.case li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.case li > :not(svg) {
+  grid-column: 2;
+}
+
+.case li > svg {
+  grid-row: span 2;
+}
+
+.case li strong {
+  font-weight: 500;
+}
+
+.case li span {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pixel {
+  width: 24px;
+  height: 24px;
+  fill: var(--sub);
+  shape-rendering: crispEdges;
+}

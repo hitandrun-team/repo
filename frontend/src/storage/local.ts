@@ -7,6 +7,13 @@ export const SAVE_KEY = "hitandrun-save-v1";
 
 export type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
+// localStorage 속성 자체가 막히는 브라우저에서도 아래 읽기·쓰기의 try 안에서 접근한다.
+export const browserSaveStorage: SaveStorage = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+  removeItem: (key) => window.localStorage.removeItem(key),
+};
+
 // 저장된 세이브가 없으면 null
 export function loadSave(storage: SaveStorage): SaveResult | null {
   let text: string | null;

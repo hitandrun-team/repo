@@ -297,26 +297,13 @@ async function _pushCareer(client: ServerClient, save: SaveFile): Promise<PushOu
   const { seed, careerStatus, retireReason } = save.state;
 
   const current = await myCareer(client);
-  let replacedOld = false;
-  if (current.ok && current.value.seed !== seed) {
-    // 서버에 다른 커리어가 활성 상태. 로컬에서 은퇴 후 새 커리어를 시작한 경우이므로
-    // 서버 커리어를 먼저 은퇴 처리하고 이어서 새 커리어를 올린다.
-    const retireOld = await serverRequest(client, `${API_PREFIX}/careers/me/retirement`, {
-      method: "POST",
-      body: { retire_reason: "replaced" },
-      schema: careerSchema,
-    });
-    // 404는 이미 은퇴·삭제된 경우 → 활성 커리어 없음으로 처리해서 새 커리어 생성으로 이어 간다
-    if (!retireOld.ok && !(retireOld.error.kind === "http" && retireOld.error.status === 404)) {
-      return fail(retireOld.error);
-    }
-    replacedOld = true;
-  }
+  // 새 브라우저의 로컬 커리어만 보고 기존 서버 선수를 은퇴시킬 수는 없다.
+  if (current.ok && current.value.seed !== seed) return fail({ kind: "other_career", careerId: current.value.id });
   if (!current.ok && !notFound(current.error)) return fail(current.error);
 
   let careerId: number;
   let created = false;
-  if (current.ok && !replacedOld) {
+  if (current.ok) {
     careerId = current.value.id;
   } else {
     if (careerStatus === "retired") {

@@ -1,0 +1,125 @@
+{
+  "tool": "davidkim9/pixel-art-mcp",
+  "version": "0.2.0",
+  "sourceCommit": "b99835bb76041c2364933a6ab7724f0c90f44fd0",
+  "scenes": [
+    {
+      "code": "youtuber",
+      "label": "유튜버 · 심야 작업실",
+      "actorX": 48,
+      "paletteColors": 24,
+      "layers": [
+        "distant",
+        "room-and-props",
+        "foreground"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "code": "entertainer",
+      "label": "예능인 · 방송 무대",
+      "actorX": 80,
+      "paletteColors": 24,
+      "layers": [
+        "distant",
+        "room-and-props",
+        "foreground"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "code": "manager",
+      "label": "감독 · 더그아웃",
+      "actorX": 72,
+      "paletteColors": 24,
+      "layers": [
+        "distant",
+        "room-and-props",
+        "foreground"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "code": "coach",
+      "label": "코치 · 실내 훈련장",
+      "actorX": 35,
+      "paletteColors": 24,
+      "layers": [
+        "distant",
+        "room-and-props",
+        "foreground"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "code": "youth_coach",
+      "label": "유소년 코치 · 오후의 야구장",
+      "actorX": 49,
+      "paletteColors": 24,
+      "layers": [
+        "distant",
+        "room-and-props",
+        "foreground"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "code": "commentator",
+      "label": "해설위원 · 야간 중계석",
+      "actorX": 45,
+      "paletteColors": 24,
+      "layers": [
+        "distant",
+        "room-and-props",
+        "foreground"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "code": "academy",
+      "label": "아카데미 · 훈련센터 입구",
+      "actorX": 119,
+      "paletteColors": 24,
+      "layers": [
+        "distant",
+        "room-and-props",
+        "foreground"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "code": "front_office",
+      "label": "프런트 · 구단 사무실",
+      "actorX": 52,
+      "paletteColors": 24,
+      "layers": [
+        "distant",
+        "room-and-props",
+        "foreground"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "code": "farmer",
+      "label": "귀농 · 노을 과수원",
+      "actorX": 41,
+      "paletteColors": 24,
+      "layers": [
+        "distant",
+        "room-and-props",
+        "foreground"
+      ],
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "toolCalls": 180
+}

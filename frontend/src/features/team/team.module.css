@@ -158,6 +158,13 @@
   line-height: 1;
 }
 
+.customEmblem {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
 .identityForm {
   display: flex;
   flex-direction: column;

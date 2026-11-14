@@ -2,6 +2,7 @@
 // 가격 단위는 만원이다. 상점에는 이 중 몇 개만 무작위로 뜨고, 시즌에 하나만 살 수 있다.
 // 화면에는 무엇이 좋아지는지만 적고 수치는 보여 주지 않는다. 비쌀수록 많이 오른다는 것을 플레이하면서 알아 가게 한다 (FE.md 💬G3, 💬G12)
 
+import { LUXURY_MORALE } from "./tuning";
 import type { Effect } from "@/engine/model/types";
 import type { Attribute, PlayerType } from "@/engine/model/values";
 
@@ -293,7 +294,7 @@ const MORALE_ITEMS: ItemContent[] = [
     description: "구장 가는 길이 즐거워서 시즌 내내 사기가 오른다.",
     price: 15000,
     weight: 3,
-    effect: { season: { morale: 16 } },
+    effect: { season: { morale: LUXURY_MORALE.sportsCar } },
   },
   {
     code: "yacht",
@@ -301,7 +302,7 @@ const MORALE_ITEMS: ItemContent[] = [
     description: "쉬는 날이 기다려져서 시즌 내내 사기가 오른다.",
     price: 50000,
     weight: 2,
-    effect: { season: { morale: 20 } },
+    effect: { season: { morale: LUXURY_MORALE.yacht } },
   },
   {
     code: "private_villa",
@@ -309,7 +310,7 @@ const MORALE_ITEMS: ItemContent[] = [
     description: "성공을 실감해서 시즌 내내 사기가 오른다.",
     price: 100000,
     weight: 2,
-    effect: { season: { morale: 25 } },
+    effect: { season: { morale: LUXURY_MORALE.villa } },
   },
 ];
 

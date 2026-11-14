@@ -2,6 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { TeamName } from "@/components/TeamName";
+import { AllStarRecord } from "@/components/AllStarRecord";
 import { LEVEL_LABELS, SPLIT_LABELS } from "@/content/labels";
 import {
   SPLITS,
@@ -10,18 +11,24 @@ import {
   type BattingLine,
   type GameState,
   type Level,
+  isBatterPosition,
   type PitchingLine,
   type SplitLines,
   type TeamRecord,
+  type AllStarRecord as AllStar,
 } from "@/engine";
 import {
   avg,
+  batterWar,
   era,
+  fieldingPct,
   formatInnings,
   formatRate,
   formatSalary,
   formatTwoDecimals,
+  formatWar,
   obp,
+  pitcherWar,
   regularBatting,
   regularPitching,
   slg,
@@ -30,6 +37,7 @@ import {
 import styles from "@/components/game.module.css";
 
 type Row = SplitLines & {
+  allStar?: AllStar;
   key: string;
   year: string;
   age: number | null;
@@ -69,9 +77,16 @@ function rowsOf(game: GameState): Row[] {
   return rows;
 }
 
-type LineProps = { batting: BattingLine; pitching: PitchingLine; isBatter: boolean };
+type LineProps = { batting: BattingLine; pitching: PitchingLine; isBatter: boolean; position: string };
 
-function LineCells({ batting: b, pitching: p, isBatter }: LineProps) {
+function warOf({ batting, pitching, position }: Omit<LineProps, "isBatter">): string {
+  if (isBatterPosition(position)) return formatWar(batterWar(batting, position));
+  if (position === "SP" || position === "RP") return formatWar(pitcherWar(pitching, position));
+  return "";
+}
+
+function LineCells({ batting: b, pitching: p, isBatter, position }: LineProps) {
+  const war = <td>{warOf({ batting: b, pitching: p, position })}</td>;
   return isBatter ? (
     <>
       <td>{formatRate(avg(b))}</td>
@@ -80,6 +95,7 @@ function LineCells({ batting: b, pitching: p, isBatter }: LineProps) {
       <td>{b.hr}</td>
       <td>{b.rbi}</td>
       <td>{b.sb}</td>
+      {war}
     </>
   ) : (
     <>
@@ -91,12 +107,25 @@ function LineCells({ batting: b, pitching: p, isBatter }: LineProps) {
       <td>{formatTwoDecimals(era(p))}</td>
       <td>{formatTwoDecimals(whip(p))}</td>
       <td>{p.so}</td>
+      {war}
     </>
   );
 }
 
+// 타자 시즌을 펼치면 정규시즌 수비 기록을 한 줄로 보여 준다
+function DefenseRow({ line, columns }: { line: BattingLine; columns: number }) {
+  return (
+    <tr className={styles.rowDetail}>
+      <th scope="row">수비</th>
+      <td colSpan={columns} className={styles.cellTeam}>
+        수비 기회 {line.chances} · 실책 {line.errors} · 호수비 {line.greatPlays} · 수비율 {formatRate(fieldingPct(line))}
+      </td>
+    </tr>
+  );
+}
+
 // 시즌을 펼치면 나오는 구간별 줄. 나이부터 순위까지 6칸은 시즌 줄과 같아서 비워 둔다
-function SplitRows({ row, isBatter }: { row: Row; isBatter: boolean }) {
+function SplitRows({ row, isBatter, position }: { row: Row; isBatter: boolean; position: string }) {
   return SPLITS.map((split) => {
     const batting = row.batting?.[split];
     const pitching = row.pitching?.[split];
@@ -108,7 +137,7 @@ function SplitRows({ row, isBatter }: { row: Row; isBatter: boolean }) {
         <td colSpan={6} />
         <td>{isBatter ? lines.batting.games : lines.pitching.games}</td>
         <td />
-        <LineCells {...lines} isBatter={isBatter} />
+        <LineCells {...lines} isBatter={isBatter} position={position} />
         <td />
       </tr>
     );
@@ -126,10 +155,13 @@ export function SeasonTable({ game }: { game: GameState }) {
   }
 
   const isBatter = game.player.playerType === "batter";
+  const { position } = game.player;
+  const playing = rows.some((row) => row.current);
   // 통산 합계를 한 구간에 넣어 두면 시즌 줄과 같은 계산 함수를 그대로 쓸 수 있다
   const total: Row = {
     key: "total",
-    year: "통산",
+    // 진행 중인 시즌이 있으면 그 기록까지 더한다. 커리어 화면의 통산 기록표는 마친 시즌만 센다
+    year: playing ? "통산 (진행 중 포함)" : "통산",
     age: null,
     teamCode: null,
     level: null,
@@ -146,7 +178,7 @@ export function SeasonTable({ game }: { game: GameState }) {
   return (
     <section className={styles.card}>
       <h3 className={styles.sectionTitle}>시즌 기록 (정규시즌)</h3>
-      <p className={styles.hint}>시즌을 누르면 전반기·후반기·포스트시즌 기록이 펼쳐져요.</p>
+      <p className={styles.hint}>시즌을 누르면 전반기·후반기·포스트시즌 기록과 수비 기록이 펼쳐져요.</p>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -168,6 +200,7 @@ export function SeasonTable({ game }: { game: GameState }) {
                   <th>홈런</th>
                   <th>타점</th>
                   <th>도루</th>
+                  <th>WAR</th>
                 </>
               ) : (
                 <>
@@ -179,6 +212,7 @@ export function SeasonTable({ game }: { game: GameState }) {
                   <th>평균자책점</th>
                   <th>WHIP</th>
                   <th>탈삼진</th>
+                  <th>WAR</th>
                 </>
               )}
               <th>연봉</th>
@@ -218,10 +252,12 @@ export function SeasonTable({ game }: { game: GameState }) {
                     <td>{row.rank ? `${row.rank}위` : ""}</td>
                     <td>{isBatter ? b.games : p.games}</td>
                     <td>{row.gamesMissed}</td>
-                    <LineCells batting={b} pitching={p} isBatter={isBatter} />
+                    <LineCells batting={b} pitching={p} isBatter={isBatter} position={position} />
                     <td>{row.salary === null ? "" : formatSalary(row.salary)}</td>
                   </tr>
-                  {isOpen && <SplitRows row={row} isBatter={isBatter} />}
+                  {isOpen && <SplitRows row={row} isBatter={isBatter} position={position} />}
+                  {isOpen && isBatter && <DefenseRow line={b} columns={16} />}
+                  {isOpen && row.allStar && <tr><td colSpan={isBatter ? 17 : 19}><AllStarRecord record={row.allStar} /></td></tr>}
                 </Fragment>
               );
             })}
