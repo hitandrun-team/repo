@@ -5,7 +5,7 @@ import { StatCards } from "@/components/StatCards";
 import { TeamName } from "@/components/TeamName";
 import { TournamentResults } from "@/components/SchoolRecords";
 import styles from "@/components/game.module.css";
-import { SCHOOL_PHASE_LABELS, TOURNAMENT_ROUNDS, findTournament } from "@/content/highSchool";
+import { schoolPhaseLabel, TOURNAMENT_ROUNDS, findTournament } from "@/content/highSchool";
 import { sumBattingLines, sumPitchingLines, type GameLogEntry, type GameState } from "@/engine";
 import { formatInnings } from "@/lib/stats";
 import type { Playback } from "@/store/gameReducer";
@@ -79,7 +79,7 @@ export function SchoolPlayback({ game, playback, onClose }: Props) {
   return (
     <dialog ref={dialog} className={modal.dialog} onCancel={handleCancel} onClose={onClose} aria-labelledby="school-playback-title">
       <h2 id="school-playback-title" className={modal.title}>
-        {SCHOOL_PHASE_LABELS[half]} {done ? "종료" : "진행 중"}
+        {schoolPhaseLabel(half, before.player.school)} {done ? "종료" : "진행 중"}
       </h2>
 
       <p className={modal.rank}>

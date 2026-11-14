@@ -3,13 +3,13 @@ import {
   ARCHETYPE_LABELS,
   ATTRIBUTE_LABELS,
   BATTING_HAND_LABELS,
-  LEVEL_LABELS,
+  levelLabel,
   PHASE_LABELS,
   POSITION_LABELS,
   STATUS_LABELS,
   THROWING_HAND_LABELS,
 } from "@/content/labels";
-import { SCHOOL_PHASE_LABELS } from "@/content/highSchool";
+import { schoolPhaseLabel } from "@/content/highSchool";
 import { findInjuryName, isSeasonOut } from "@/content/injuries";
 import {
   FATIGUE_PENALTY_FROM,
@@ -126,7 +126,7 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
         <PlayerAvatar spec={avatar} crop={BUST_CROP} className={styles.bust} />
         <div className={styles.identity}>
           <p className={styles.overline}>
-            {school ? `${game.year}년 · 고3 · ${SCHOOL_PHASE_LABELS[game.phase]}` : `${game.year}년 · ${game.seasonNo}년 차 · ${PHASE_LABELS[game.phase]}`}
+            {school ? `${game.year}년 · 고3 · ${schoolPhaseLabel(game.phase, game.player.school)}` : `${game.year}년 · ${game.seasonNo}년 차 · ${PHASE_LABELS[game.phase]}`}
           </p>
           <h2 className={styles.playerName}>{player.name}</h2>
           <p className={styles.meta}>
@@ -146,7 +146,7 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
           </p>
           <div className={styles.badges}>
             <span className={game.level === "first_team" && !school ? styles.badgeFirst : styles.badgeFutures}>
-              {school ? "고교 3학년" : LEVEL_LABELS[game.level]}
+              {school ? "고교 3학년" : levelLabel(game.level, game.teamCode)}
             </span>
             {postseasonConfirmed && <span className={styles.badgeSpecial}>가을야구</span>}
             {game.injury && (

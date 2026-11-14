@@ -3,7 +3,7 @@ import { createCareer, createGame, step, type Action, type GameLogEntry, type Ga
 import { emptyPitchingLine, sumPitchingLines } from "@/engine/model/lines";
 import { INITIAL_STORE, gameReducer } from "@/store/gameReducer";
 import { browserSaveStorage, SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
-import { USA_TEAMS } from "@/content/teams";
+import { JAPAN_TEAMS, USA_TEAMS } from "@/content/teams";
 import { SAVE_VERSION } from "@/storage/migrate";
 import { createSave, parseSave, type SaveFile } from "@/storage/saveFile";
 import { MAX_SAVE_BYTES, exportSave, importSave } from "@/storage/transfer";
@@ -567,5 +567,20 @@ describe("v17 투구 집계 이전", () => {
     expect(sum.outs).toBe(36);
     expect(parsed.save.state.season.allStar?.pitching).toMatchObject({qs:null,cg:null,bf:null,outs:36});
     expect(parseSave(JSON.stringify(parsed.save))).toEqual(parsed);
+  });
+});
+
+describe("v18 일본 리그 편성 이전", () => {
+  it("v17 통합 표에 소속 조를 만들어 넣지 않고 승패·진행 상태를 보존한다", () => {
+    const game=createGame("old-japan-save",BATTER);
+    game.teamCode="tokyo_giants";
+    game.season.standings=JAPAN_TEAMS.map((team,i)=>({teamCode:team.code,wins:40-i,losses:32+i,strength:0}));
+    const raw={...createSave(BATTER,[],game),saveVersion:17};
+    const parsed=parseSave(JSON.stringify(raw));
+    expect(parsed.ok).toBe(true);
+    if(!parsed.ok)return;
+    expect(parsed.save.saveVersion).toBe(18);
+    expect(parsed.save.state).toEqual(game);
+    expect(parsed.save.state.season.standings.some(row=>row.group)).toBe(false);
   });
 });

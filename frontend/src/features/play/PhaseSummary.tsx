@@ -5,6 +5,7 @@ import { findAward } from "@/content/awards";
 import { isHighSchool, rankStatus, type GameState } from "@/engine";
 import { postseasonLabel } from "@/lib/postseason";
 import { formatSalary, regularBatting, regularPitching } from "@/lib/stats";
+import { schoolCountry } from "@/content/teams";
 
 type Props = { game: GameState; onOpenSummary: () => void };
 
@@ -16,7 +17,7 @@ function SchoolSummary({ game, onOpenSummary }: Props) {
 
   return (
     <section className={styles.card}>
-      <h2 className={styles.sectionTitle}>{draft ? "고3 시즌 결산" : "봄 대회 결과"}</h2>
+      <h2 className={styles.sectionTitle}>{draft ? "고3 시즌 결산" : schoolCountry(game.player.school)==="JP" ? "봄 고시엔 결과" : "봄 대회 결과"}</h2>
       <TournamentResults records={record.tournaments} playerType={game.player.playerType} />
       {draft && (
         <>

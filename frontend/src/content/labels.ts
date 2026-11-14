@@ -1,4 +1,5 @@
 // 값의 한국어 이름. 저장은 영어 값으로 하고 화면에 보일 때만 이 이름을 쓴다.
+import { leagueOf } from "./teams";
 
 import type {
   Attribute,
@@ -101,6 +102,9 @@ export const LEVEL_LABELS: Record<Level, string> = {
   first_team: "1군",
   futures: "퓨처스",
 };
+export function levelLabel(level: Level, teamCode: string): string {
+  return level === "futures" && leagueOf(teamCode) === "NPB" ? "2군" : LEVEL_LABELS[level];
+}
 
 export const POSTSEASON_STAGE_LABELS: Record<PostseasonStage, string> = {
   wild_card: "와일드카드",
@@ -110,6 +114,9 @@ export const POSTSEASON_STAGE_LABELS: Record<PostseasonStage, string> = {
   division_series: "디비전시리즈",
   league_series: "챔피언십시리즈",
   world_series: "월드시리즈",
+  npb_first: "CS 퍼스트 스테이지",
+  npb_final: "CS 파이널 스테이지",
+  japan_series: "일본시리즈",
 };
 
 export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {

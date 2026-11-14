@@ -6,7 +6,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { ALL_PRO_TEAMS, FUTURES_ONLY_TEAMS, SCHOOLS } from "../src/content/teams.ts";
+import { ALL_PRO_TEAMS, FUTURES_ONLY_TEAMS, JAPAN_FARM_ONLY_TEAMS, SCHOOLS } from "../src/content/teams.ts";
+import { JAPAN_SCHOOLS } from "../src/content/japanSchools.ts";
 import { SIZE, createTeamArt } from "./team-art.mjs";
 
 const [pixelfxRoot, sheetPath] = process.argv.slice(2);
@@ -18,7 +19,7 @@ const { Layer } = await load("src/fx/pickups/_lib.js");
 const { encodePNG } = await load("tools/lib/png.mjs");
 
 const art = createTeamArt({ core, Layer });
-const teams = [...ALL_PRO_TEAMS, ...FUTURES_ONLY_TEAMS, ...SCHOOLS];
+const teams = [...ALL_PRO_TEAMS, ...FUTURES_ONLY_TEAMS, ...JAPAN_FARM_ONLY_TEAMS, ...SCHOOLS, ...JAPAN_SCHOOLS];
 
 function pngOf(frame, background = null) {
   const rgba = new Uint8ClampedArray(frame.w * frame.h * 4);

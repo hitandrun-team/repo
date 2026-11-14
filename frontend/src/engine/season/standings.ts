@@ -1,4 +1,4 @@
-import { FUTURES_ONLY_TEAMS, KBO_FUTURES_TEAMS, LEAGUE_TEAMS, conferenceOf, futuresGroupOf, leagueOf, ratingOf, type LeagueCode } from "@/content/teams";
+import { FUTURES_ONLY_TEAMS, JAPAN_FARM_TEAMS, KBO_FUTURES_TEAMS, LEAGUE_TEAMS, conferenceOf, futuresGroupOf, japanConferenceOf, japanFarmGroupOf, leagueOf, ratingOf, type LeagueCode } from "@/content/teams";
 import { LEAGUE_RULES, POSTSEASON, STANDINGS } from "@/content/tuning";
 import type { RankStatus, Standing, TeamRecord } from "../model/types";
 import type { Level } from "../model/values";
@@ -11,12 +11,13 @@ import { chance, intBetween, type Rng } from "../rng/rng";
 
 export function newStandings(rng: Rng, league: LeagueCode, level: Level = "first_team"): Standing[] {
   const { maxStrengthPercent: max } = STANDINGS;
-  const teams = league === "KBO" && level === "futures" ? KBO_FUTURES_TEAMS : LEAGUE_TEAMS[league];
+  const teams = level === "futures" && league === "KBO" ? KBO_FUTURES_TEAMS : level === "futures" && league === "NPB" ? JAPAN_FARM_TEAMS : LEAGUE_TEAMS[league];
   return teams.map(({ code, rating = 0 }) => ({
     teamCode: code,
     wins: 0,
     losses: 0,
     strength: Math.round((rating + intBetween(rng, -max, max) / 100) * 100) / 100,
+    ...(league === "NPB" ? { group: level === "futures" ? japanFarmGroupOf(code) : japanConferenceOf(code) } : {}),
   }));
 }
 
@@ -86,6 +87,8 @@ export function sortStandings(standings: Standing[]): Standing[] {
 
 // 같은 순위표에 묶이는 구단들. 미국 리그는 아메리칸과 내셔널로 나뉜다
 export function rankGroup(standings: Standing[], teamCode: string): Standing[] {
+  const group = standings.find((row) => row.teamCode === teamCode)?.group;
+  if (group) return standings.filter((row) => row.group === group);
   if (isFuturesStandings(standings)) {
     const group = futuresGroupOf(teamCode);
     return group ? standings.filter((row) => futuresGroupOf(row.teamCode) === group) : standings;
@@ -98,15 +101,20 @@ export function isFuturesStandings(standings: Standing[]): boolean {
   return standings.some((row) => FUTURES_ONLY_TEAMS.some((team) => team.code === row.teamCode));
 }
 
+export function isJapanFirstStandings(standings: Standing[]): boolean {
+  return standings.some((row) => row.group === "CL" || row.group === "PL");
+}
+
 // 이 구단의 순위표에서 몇 위까지 가을야구에 나가는지. 구단이 적은 리그는 3위까지다
-export function postseasonCut(teamCode: string): number {
+export function postseasonCut(teamCode: string, standings?: Standing[]): number {
+  if (japanConferenceOf(teamCode) && (!standings || isJapanFirstStandings(standings))) return POSTSEASON.conferenceTeams;
   if (conferenceOf(teamCode)) return POSTSEASON.conferenceTeams;
   return LEAGUE_TEAMS[leagueOf(teamCode)].length < POSTSEASON.teams * 2 ? POSTSEASON.smallTeams : POSTSEASON.teams;
 }
 
 // 사다리식 가을야구의 구단 수와 시리즈
-export function ladderOf(teamCode: string): { teams: number; rounds: typeof POSTSEASON.rounds } {
-  return postseasonCut(teamCode) === POSTSEASON.smallTeams
+export function ladderOf(teamCode: string, standings?: Standing[]): { teams: number; rounds: typeof POSTSEASON.rounds } {
+  return postseasonCut(teamCode, standings) === POSTSEASON.smallTeams
     ? { teams: POSTSEASON.smallTeams, rounds: POSTSEASON.smallRounds }
     : { teams: POSTSEASON.teams, rounds: POSTSEASON.rounds };
 }
@@ -124,7 +132,7 @@ export function rankStatus(standings: Standing[], teamCode: string, level: Level
   const sorted = sortStandings(rankGroup(standings, teamCode));
   const rank = rankOf(standings, teamCode);
   const mine = sorted.find((row) => row.teamCode === teamCode) ?? sorted[0];
-  const cut = postseasonCut(teamCode);
+  const cut = postseasonCut(teamCode, standings);
   const outside = level === "first_team" && rank > cut;
   const target = rank === 1 ? 2 : outside ? cut : 1;
   return { rank, target, gap: Math.abs(gamesBehind(sorted[target - 1], mine)) };

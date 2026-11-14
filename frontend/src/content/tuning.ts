@@ -162,7 +162,7 @@ export const TRANSFER = {
   richTeams: ["seoul_twins", "daegu_lions", "incheon_landers", "taichung_brothers", "tokyo_giants", "fukuoka_hawks", "osaka_tigers"],
   minYears: 2,
   maxYears: 4,
-  // 해외에서 이 나이가 되거나 퓨처스로 내려가면 국내 복귀 제안이 온다
+  // 해외에서 이 나이가 되거나 2군으로 내려가면 출신 국가 리그의 제안이 온다
   returnAge: 36,
   returnChance: 0.5,
   // 퓨처스 선수에게 국내 구단이 기회를 주는 제안. 이만큼 뛴 뒤부터 온다
@@ -448,7 +448,8 @@ export const REST = {
 
 // 포스트시즌 진출: 정규시즌 이 순위 안에 들면 진출 (임시 규칙, FE.md 💬G6)
 // 포스트시즌 (임시, GAME_RULES 12.4 TBD). winsNeeded는 시리즈에서 먼저 이겨야 하는 수다.
-// 한국·일본: 5위까지 나가고, 4위와 5위가 첫 단계를 치른 뒤 이긴 팀이 3위, 2위, 1위에게 차례로 도전한다.
+// 한국·이전 일본 시즌: 5위까지 나가고, 4위와 5위가 첫 단계를 치른 뒤 이긴 팀이 3위, 2위, 1위에게 차례로 도전한다.
+// 새 일본 시즌은 센트럴·퍼시픽 상위 3팀이 CS를 치르고 일본시리즈에서 만난다.
 // 미국: 아메리칸·내셔널 리그에서 3위까지 나간다. 2위와 3위가 디비전시리즈를, 이긴 팀이 1위와 챔피언십시리즈를 치르고,
 // 두 리그 챔피언이 월드시리즈에서 만난다
 type Round = { stage: PostseasonStage; winsNeeded: number };
@@ -462,6 +463,8 @@ type PostseasonRules = {
   conferenceTeams: number;
   conferenceRounds: Round[];
   worldSeries: Round;
+  japanRounds: Round[];
+  japanSeries: Round;
 };
 export const POSTSEASON: PostseasonRules = {
   teams: 5,
@@ -482,6 +485,9 @@ export const POSTSEASON: PostseasonRules = {
     { stage: "league_series", winsNeeded: 4 },
   ],
   worldSeries: { stage: "world_series", winsNeeded: 4 },
+  // 일본도 각 리그 상위 3팀이 CS를 거쳐 만난다. 실제 승수 어드밴티지·무승부는 이 게임 모형에서 생략한다.
+  japanRounds: [{ stage: "npb_first", winsNeeded: 2 }, { stage: "npb_final", winsNeeded: 4 }],
+  japanSeries: { stage: "japan_series", winsNeeded: 4 },
 };
 
 // 진행 팝업의 기록 카드 강조 기준. good은 남색, great는 브론즈로 보인다. great는 수상 기준과 맞췄다

@@ -1,5 +1,5 @@
-import { TOURNAMENTS, TOURNAMENT_ROUNDS, type TournamentContent } from "@/content/highSchool";
-import { SCHOOLS } from "@/content/teams";
+import { TOURNAMENTS, TOURNAMENT_ROUNDS, tournamentsForSchool, type TournamentContent } from "@/content/highSchool";
+import { SCHOOLS_BY_COUNTRY, schoolCountry, schoolLeague } from "@/content/teams";
 import { DRAFT, HIGH_SCHOOL, SIM, TRAINING } from "@/content/tuning";
 import { avg, era, ops } from "@/lib/stats";
 import { addBattingLines, addPitchingLines, emptyBattingLine, emptyPitchingLine } from "../model/lines";
@@ -83,7 +83,7 @@ function gamesPlayed(draft: GameState): number {
 
 // 대회 하나를 진 경기가 나올 때까지 치른다
 function playTournament(draft: GameState, content: TournamentContent, rng: Rng, log: GameLogEntry[]): TournamentRecord {
-  const others = SCHOOLS.map((school) => school.code).filter((code) => code !== draft.player.school);
+  const others = SCHOOLS_BY_COUNTRY[schoolCountry(draft.player.school)].map((school) => school.code).filter((code) => code !== draft.player.school);
   const record: TournamentRecord = { code: content.code, wins: 0, opponents: [], awards: [] };
   let gameNumber = gamesPlayed(draft);
 
@@ -118,7 +118,7 @@ function playTournament(draft: GameState, content: TournamentContent, rng: Rng, 
 // 봄 대회 또는 가을 대회를 치른다
 export function playTournaments(draft: GameState, half: TournamentContent["half"], rng: Rng, log: GameLogEntry[]): void {
   if (!draft.highSchool) return;
-  for (const content of TOURNAMENTS.filter((tournament) => tournament.half === half)) {
+  for (const content of tournamentsForSchool(draft.player.school).filter((tournament) => tournament.half === half)) {
     const record = playTournament(draft, content, rng, log);
     draft.highSchool.tournaments.push(record);
   }
@@ -132,7 +132,10 @@ export function draftScore(draft: GameState, rng: Rng): number {
   const wins = tournaments.reduce((sum, record) => sum + record.wins, 0);
   const scouting = (draft.player.potentialCap - DRAFT.potentialBase) * DRAFT.potentialWeight;
   const noise = (nextFloat(rng) * 2 - 1) * DRAFT.noise;
-  return draft.ovr + DRAFT.titleBonus * titles + DRAFT.awardBonus * awards + DRAFT.winBonus * wins + scouting + noise;
+  // 일본은 대회가 2개라 누적 기회가 절반이다. 기존 한국 점수식을 보존하고 대회 보너스만 기회 수로 보정한다.
+  const scale = TOURNAMENTS.length / tournamentsForSchool(draft.player.school).length;
+  const bonus = DRAFT.titleBonus * titles + DRAFT.awardBonus * awards + DRAFT.winBonus * wins;
+  return draft.ovr + DRAFT.titleBonus * titles + DRAFT.awardBonus * awards + DRAFT.winBonus * wins + scouting + noise + bonus * (scale - 1);
 }
 
 export function draftBonus(overall: number): number {
@@ -143,7 +146,7 @@ export function draftBonus(overall: number): number {
 export function holdDraft(draft: GameState, rng: Rng): void {
   if (!draft.highSchool) return;
   const score = draftScore(draft, rng);
-  const order = sortStandings(simulatedStandings(rng, "KBO")).reverse();
+  const order = sortStandings(simulatedStandings(rng, schoolLeague(draft.player.school))).reverse();
   const totalPicks = DRAFT.rounds * order.length;
   // 점수가 낮을수록 picksPerPoint씩 밀리고, 위쪽은 완만하게 줄여서 전체 1순위는 아주 잘해야 나온다
   const gap = DRAFT.topCurve * Math.log(1 + Math.exp((DRAFT.topScore - score) / DRAFT.topCurve));
@@ -169,14 +172,15 @@ export function startProCareer(draft: GameState, rng: Rng): void {
   draft.age = START_AGE;
   draft.status = statusAtNewSeason(rng, draft.status);
   draft.teamCode = result.teamCode;
-  draft.level = result.overall <= DRAFT.firstTeamPicks ? "first_team" : levelFor(draft.ovr, "KBO");
+  const league = schoolLeague(draft.player.school);
+  draft.level = result.overall <= DRAFT.firstTeamPicks ? "first_team" : levelFor(draft.ovr, league);
   draft.money += result.bonus;
   draft.contracts = [
-    { type: "rookie", teamCode: result.teamCode, startSeason: 1, endSeason: 1, salary: salaryFor(draft.ovr, draft.level, "KBO") },
+    { type: "rookie", teamCode: result.teamCode, startSeason: 1, endSeason: 1, salary: salaryFor(draft.ovr, draft.level, league) },
   ];
   draft.phase = "preseason";
   draft.trainingsLeft = TRAINING.perHub;
   draft.specialTrainingsLeft = 0;
   draft.pendingDecision = null;
-  draft.season = newSeasonProgress(rng, "KBO", draft.level);
+  draft.season = newSeasonProgress(rng, league, draft.level);
 }

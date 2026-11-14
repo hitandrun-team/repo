@@ -139,7 +139,7 @@ export function playSplit(draft: GameState, split: "first_half" | "second_half",
 
 // 포스트시즌 진출: 1군 소속이고 정규시즌 순위가 기준 안일 때 (임시 규칙, FE.md 💬G6)
 export function qualifiesForPostseason(state: GameState): boolean {
-  return state.level === "first_team" && rankOf(state.season.standings, state.teamCode) <= postseasonCut(state.teamCode);
+  return state.level === "first_team" && rankOf(state.season.standings, state.teamCode) <= postseasonCut(state.teamCode, state.season.standings);
 }
 
 // 시즌 결산 (GAME_RULES 2.3): 기록 정리, 수상, 연봉 정산, 은퇴 권고 확인
@@ -154,6 +154,7 @@ export function finishSeason(draft: GameState): void {
 
   const contract = currentContract(draft);
   draft.money += contract.salary;
+  const group = draft.season.standings.find((row) => row.teamCode === draft.teamCode)?.group;
   const record: SeasonRecord = {
     ...(draft.season.allStar ? { allStar: structuredClone(draft.season.allStar) } : {}),
     seasonNo: draft.seasonNo,
@@ -167,6 +168,7 @@ export function finishSeason(draft: GameState): void {
     champion: draft.season.champion,
     bracket: draft.season.bracket,
     rank: rankOf(draft.season.standings, draft.teamCode),
+    ...(group ? { group } : {}),
     salary: contract.salary,
     batting: draft.season.batting,
     pitching: draft.season.pitching,

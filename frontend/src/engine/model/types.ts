@@ -1,3 +1,4 @@
+import type { JapanGroup } from "@/content/teams";
 import type {
   Attribute,
   BatterArchetype,
@@ -142,7 +143,7 @@ export type AllStarRecord = {
 };
 
 // 리그 순위표 한 줄. strength는 이번 시즌 구단 전력이고, 다른 구단끼리의 승부에만 쓴다 (GAME_RULES 5.3)
-export type Standing = TeamRecord & { teamCode: string; strength: number };
+export type Standing = TeamRecord & { teamCode: string; strength: number; group?: JapanGroup };
 
 // 지금 순위. gap은 비교 대상(target위) 구단과의 경기 차다
 export type RankStatus = { rank: number; target: number; gap: number };
@@ -214,6 +215,8 @@ export type SeasonRecord = SplitLines & {
   bracket: BracketSeries[];
   // 정규시즌 최종 순위. 세이브 형식 v1에서 넘어온 시즌은 모른다
   rank: number | null;
+  // 일본은 당시의 조를 남겨 이후 시즌에도 통합 표/양대 리그의 순위 기준을 구분한다.
+  group?: JapanGroup;
   salary: number;
   injuries: InjuryRecord[];
   gamesMissed: number;

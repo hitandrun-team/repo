@@ -1,3 +1,4 @@
+import { schoolCountry } from "@/content/teams";
 import Link from "next/link";
 import { useState } from "react";
 import { RETIRE_REASON_LABELS } from "@/content/labels";
@@ -19,6 +20,11 @@ type Props = {
 };
 
 function schoolAdvanceLabel(game: GameState): string {
+  if(schoolCountry(game.player.school)==="JP") {
+    if(game.phase==="preseason")return "봄 센바쓰 고시엔 치르기";
+    if(game.phase==="allstar")return "여름 고시엔 치르기";
+    return "일본 프로 입단하기";
+  }
   if (game.phase === "preseason") return "봄 대회 치르기 (황금사자기·청룡기)";
   if (game.phase === "allstar") return "가을 대회 치르기 (대통령배·봉황대기)";
   return "프로 입단하기";

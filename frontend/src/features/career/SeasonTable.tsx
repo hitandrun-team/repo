@@ -5,7 +5,7 @@ import { TeamName } from "@/components/TeamName";
 import { AllStarRecord } from "@/components/AllStarRecord";
 import { StatCards } from "@/components/StatCards";
 import { StatNotes } from "@/components/StatNotes";
-import { LEVEL_LABELS, SPLIT_LABELS } from "@/content/labels";
+import { levelLabel, SPLIT_LABELS } from "@/content/labels";
 import {
   SPLITS,
   sumBattingLines,
@@ -245,7 +245,7 @@ export function SeasonTable({ game }: { game: GameState }) {
                     </th>
                     <td>{row.age ?? ""}</td>
                     <td className={styles.cellTeam}>{row.teamCode && <TeamName code={row.teamCode} />}</td>
-                    <td>{row.level ? LEVEL_LABELS[row.level] : ""}</td>
+                    <td>{row.level ? levelLabel(row.level, row.teamCode ?? game.teamCode) : ""}</td>
                     <td>{row.ovr ?? ""}</td>
                     <td>
                       {row.team ? `${row.team.wins}-${row.team.losses}` : ""}

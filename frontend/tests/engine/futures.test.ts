@@ -23,7 +23,7 @@ describe("12팀 퓨처스 편성", () => {
     for (const row of standings) { row.wins = FUTURES_GROUPS.south.includes(row.teamCode) ? 100 : 10; row.losses = 144 - row.wins; }
     expect(rankOf(standings, "seoul_twins")).toBe(1);
     expect(newStandings(createRng(7), "KBO", "first_team")).toHaveLength(10);
-    expect(newStandings(createRng(7), "NPB", "futures")).toHaveLength(12);
+    expect(newStandings(createRng(7), "NPB", "futures")).toHaveLength(14);
     expect(isFuturesStandings(newStandings(createRng(7), "NPB", "futures"))).toBe(false);
   });
 

@@ -6,8 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ImportSaveButton } from "@/components/ImportSaveButton";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { findTeam } from "@/content/teams";
-import { SCHOOL_PHASE_LABELS } from "@/content/highSchool";
-import { LEVEL_LABELS, PHASE_LABELS } from "@/content/labels";
+import { schoolPhaseLabel } from "@/content/highSchool";
+import { levelLabel, PHASE_LABELS } from "@/content/labels";
 import { FORCED_RETIREMENT_AGE, START_AGE, isHighSchool, type GameState } from "@/engine";
 import { specOfPlayer, type AvatarSpec } from "@/lib/character/avatar";
 import { motionFor, poseAt, type Pose } from "@/lib/character/poses";
@@ -114,9 +114,9 @@ function factsOf(game: GameState | null): CardFacts {
   const retired = game.careerStatus === "retired";
   return {
     title: game.player.name,
-    meta: `${findTeam(game.teamCode)?.name ?? ""} · ${school ? "고3" : LEVEL_LABELS[game.level]}`,
+    meta: `${findTeam(game.teamCode)?.name ?? ""} · ${school ? "고3" : levelLabel(game.level, game.teamCode)}`,
     progress: retired ? null : seasonProgress(game.phase),
-    progressLabel: retired ? "은퇴" : school ? SCHOOL_PHASE_LABELS[game.phase] : PHASE_LABELS[game.phase],
+    progressLabel: retired ? "은퇴" : school ? schoolPhaseLabel(game.phase, game.player.school) : PHASE_LABELS[game.phase],
     cells: [
       ["OVR", String(game.ovr)],
       ["나이", `만 ${game.age}세`],

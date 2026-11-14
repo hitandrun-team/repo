@@ -8,7 +8,7 @@ import styles from "@/components/game.module.css";
 import {
   ARCHETYPE_LABELS,
   BATTING_HAND_LABELS,
-  LEVEL_LABELS,
+  levelLabel,
   POSITION_LABELS,
   THROWING_HAND_LABELS,
 } from "@/content/labels";
@@ -46,7 +46,7 @@ export function PlayerTab({ game, onRaisePotential }: Props) {
             <p className={styles.meta}>
               {POSITION_LABELS[player.position]} ·{" "}
               {ARCHETYPE_LABELS[player.archetype]} ·{" "}
-              {contract ? LEVEL_LABELS[game.level] : "고교 3학년"}
+              {contract ? levelLabel(game.level, game.teamCode) : "고교 3학년"}
             </p>
             <p className={styles.meta}>
               <TeamName code={game.teamCode} withLeague />

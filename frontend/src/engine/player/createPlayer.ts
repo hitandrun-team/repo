@@ -1,5 +1,5 @@
 import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
-import { SCHOOLS } from "@/content/teams";
+import { ALL_SCHOOLS } from "@/content/teams";
 import {
   ATTRIBUTE,
   BATTER_FOCUS,
@@ -46,7 +46,7 @@ function appearanceValid({ look, gear }: CreationInput): boolean {
 export function validateCreationInput(input: CreationInput): string[] {
   const errors: string[] = [];
   const name = input.name.trim();
-  if (!SCHOOLS.some((school) => school.code === input.school)) errors.push("출신 고등학교를 골라 주세요.");
+  if (!ALL_SCHOOLS.some((school) => school.code === input.school)) errors.push("출신 고등학교를 골라 주세요.");
   if (name.length === 0) errors.push("이름을 입력해 주세요.");
   else if (name.length < NAME_MIN_LENGTH) errors.push(`이름은 ${NAME_MIN_LENGTH}글자 이상으로 입력해 주세요.`);
   else if (name.length > NAME_MAX_LENGTH) errors.push(`이름은 ${NAME_MAX_LENGTH}글자 이하로 입력해 주세요.`);

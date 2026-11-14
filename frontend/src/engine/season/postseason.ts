@@ -5,9 +5,9 @@ import type { BracketSeries, GameLogEntry, GameState, SeasonRecord, Standing } f
 import type { PostseasonStage } from "../model/values";
 import { chance, type Rng } from "../rng/rng";
 import { playGame } from "./seasonSimulator";
-import { ladderOf, rankOf, sortStandings } from "./standings";
+import { isJapanFirstStandings, ladderOf, rankOf, sortStandings } from "./standings";
 
-// 포스트시즌 대진. 한국·일본·대만은 아래 순위 팀이 차례로 도전하고, 미국은 두 리그 챔피언이 월드시리즈에서 만난다.
+// 한국·대만·이전 일본 시즌은 사다리식, 새 일본·미국 시즌은 두 리그 챔피언이 마지막 시리즈에서 만난다.
 // 이 선수의 구단이 끼면 경기를 하나씩 치르고, 아니면 구단 전력으로 승패만 뽑는다.
 
 // 순위표 하나에서 가을야구에 나가는 구단을 순위대로 놓는다. 동률이면 이 선수의 구단을 앞에 둔다
@@ -72,7 +72,7 @@ function runSeries(run: Stage, { stage, winsNeeded }: (typeof POSTSEASON)["world
 
 // 아래 순위 팀이 윗 순위 팀에 차례로 도전한다. 대만처럼 구단이 적은 리그는 3위까지다
 function playLadder(run: Stage): string {
-  const { teams, rounds } = ladderOf(run.draft.teamCode);
+  const { teams, rounds } = ladderOf(run.draft.teamCode, run.draft.season.standings);
   const seeds = seedsOf(run.draft, run.draft.season.standings, teams);
   let challenger = seeds[seeds.length - 1];
   rounds.forEach((round, index) => {
@@ -94,9 +94,19 @@ function playConferences(run: Stage): string {
   return runSeries(run, POSTSEASON.worldSeries, high, low);
 }
 
+function playJapan(run: Stage): string {
+  const { standings } = run.draft.season;
+  const seeds = (["CL", "PL"] as const).map((group) => seedsOf(run.draft, standings.filter((row) => row.group === group), POSTSEASON.conferenceTeams));
+  const [firstStage, finalStage] = POSTSEASON.japanRounds;
+  const challengers = seeds.map(([, second, third]) => runSeries(run, firstStage, second, third));
+  const champions = seeds.map(([first], index) => runSeries(run, finalStage, first, challengers[index]));
+  const [high, low] = sortStandings(standings.filter((row) => champions.includes(row.teamCode))).map((row) => row.teamCode);
+  return runSeries(run, POSTSEASON.japanSeries, high, low);
+}
+
 export function playPostseason(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
   const run = { draft, rng, log, gameNumber: GAMES_PER_HALF * 2 };
-  const winner = conferenceOf(draft.teamCode) ? playConferences(run) : playLadder(run);
+  const winner = isJapanFirstStandings(draft.season.standings) ? playJapan(run) : conferenceOf(draft.teamCode) ? playConferences(run) : playLadder(run);
   draft.season.champion = winner === draft.teamCode;
 }
 

@@ -1,5 +1,6 @@
 import { AWARDS, AWARD_LEAGUE_SCALE, AWARD_RANK, type AwardContent, type AwardStat } from "@/content/awards";
 import { leagueOf } from "@/content/teams";
+import { POSTSEASON } from "@/content/tuning";
 import { avg, batterWar, defenseIndex, era, ops, regularBatting, regularPitching } from "@/lib/stats";
 import type { BattingLine, GameState, PitchingLine, SeasonRecord } from "../model/types";
 import { isBatterPosition } from "../model/values";
@@ -40,7 +41,8 @@ function numbersFor(award: AwardContent, record: SeasonRecord, state: GameState)
     award.role === "batter"
       ? battingNumbers(postseason ? (record.batting?.postseason ?? regularBatting({})) : regularBatting(record), state)
       : pitchingNumbers(postseason ? (record.pitching?.postseason ?? regularPitching({})) : regularPitching(record));
-  const contender = (record.rank ?? 99) <= postseasonCut(record.teamCode) ? 1 : 0;
+  const cut = leagueOf(record.teamCode) === "NPB" ? (record.group === "CL" || record.group === "PL" ? POSTSEASON.conferenceTeams : POSTSEASON.teams) : postseasonCut(record.teamCode);
+  const contender = (record.rank ?? 99) <= cut ? 1 : 0;
   return { ...numbers, contender };
 }
 

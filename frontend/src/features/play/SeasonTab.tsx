@@ -4,13 +4,14 @@ import { StatNotes } from "@/components/StatNotes";
 import { AllStarRecord } from "@/components/AllStarRecord";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
-import { LEVEL_LABELS } from "@/content/labels";
+import { levelLabel } from "@/content/labels";
 import { isHighSchool, rankStatus, type GameState } from "@/engine";
 import { regularBatting, regularPitching } from "@/lib/stats";
 import { seasonLog } from "@/lib/story";
 import story from "./story.module.css";
 import { PostseasonBracket } from "./PostseasonBracket";
 import { StandingsTable } from "./StandingsTable";
+import { schoolCountry } from "@/content/teams";
 
 // 고3 시즌의 시즌 탭: 지금까지 치른 대회 성적
 function SchoolSeason({ game }: { game: GameState }) {
@@ -19,7 +20,7 @@ function SchoolSeason({ game }: { game: GameState }) {
     <section className={styles.card}>
       <h2 className={styles.sectionTitle}>고3 전국 대회</h2>
       <p className={styles.meta}>
-        <TeamName code={game.teamCode} /> · 봄에 황금사자기·청룡기, 가을에 대통령배·봉황대기를 치러요
+          <TeamName code={game.teamCode} /> · {schoolCountry(game.player.school)==="JP" ? "봄 센바쓰와 여름 고시엔을 치러요" : "봄에 황금사자기·청룡기, 가을에 대통령배·봉황대기를 치러요"}
       </p>
       {record && record.tournaments.length > 0 ? (
         <TournamentResults records={record.tournaments} playerType={game.player.playerType} />
@@ -69,7 +70,7 @@ export function SeasonTab({ game }: { game: GameState }) {
     <>
       <section className={styles.card}>
         <h2 className={styles.sectionTitle}>
-          {game.year}년 {LEVEL_LABELS[game.level]} 순위표
+          {game.year}년 {levelLabel(game.level, game.teamCode)} 순위표
         </h2>
         <p className={styles.meta}>
           <TeamName code={game.teamCode} withLeague level={isHighSchool(game) ? undefined : game.level} /> · {started ? `${team.wins}승 ${team.losses}패 · ${rank}위` : "개막 전"}

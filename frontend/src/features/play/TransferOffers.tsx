@@ -3,14 +3,17 @@
 import { useEffect, useRef, type SyntheticEvent } from "react";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
-import { CONFERENCE_LABELS, LEAGUE_LABELS, conferenceOf, leagueOf } from "@/content/teams";
+import { CONFERENCE_LABELS, JAPAN_GROUP_LABELS, LEAGUE_LABELS, conferenceOf, japanConferenceOf, leagueOf } from "@/content/teams";
 import { currentContract, offerReason, renewalOffer, teamOvr, type Action, type GameState, type TransferOffer } from "@/engine";
 import { formatSalary } from "@/lib/stats";
+import { transferIntro } from "@/lib/transferPresentation";
 import modal from "./modal.module.css";
 
 // 미국 리그는 소속 리그 안의 순위라서 어느 리그인지 함께 적는다
 function rankLabel(teamCode: string, rank: number): string {
   const conference = conferenceOf(teamCode);
+  const japan = japanConferenceOf(teamCode);
+  if (japan) return `${JAPAN_GROUP_LABELS[japan]} ${rank}위`;
   return conference ? `${CONFERENCE_LABELS[conference]} ${rank}위` : `${rank}위`;
 }
 
@@ -39,15 +42,10 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const answered = useRef(false);
   const offers = game.transferOffers;
-  const trade = offers.some((offer) => offer.trade);
   const renewal = renewalOffer(game);
   const current = currentContract(game).salary;
   const league = leagueOf(game.teamCode);
-  const returning = league !== "KBO" && offers.every((offer) => leagueOf(offer.teamCode) === "KBO");
-  const higherLeague = !returning && offers.some((offer) => leagueOf(offer.teamCode) !== league);
-  // 첫 시즌 1군 보장 제안: 같은 리그 구단이면 퓨처스 활약 덕분이고, 대만 구단이면 주전 기회다
-  const callUp = offers.some((offer) => offer.callUp && leagueOf(offer.teamCode) === league);
-  const taiwanStart = offers.some((offer) => offer.callUp && leagueOf(offer.teamCode) === "CPBL" && league !== "CPBL");
+  const intro = transferIntro(game, renewal !== null);
 
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -74,20 +72,10 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
       aria-labelledby="transfer-title"
     >
       <h2 id="transfer-title" className={modal.title}>
-        {trade ? "트레이드 협의" : returning ? "FA 국내 복귀 제안" : "FA·재계약 제안"}
+        {intro.title}
       </h2>
       <p>
-        {trade
-          ? "트레이드 요청에 같은 리그의 구단이 응답했어요. 선택하면 남은 계약 기간과 연봉을 그대로 유지하고 다음 시즌부터 합류해요."
-          : returning
-          ? "국내 구단이 돌아오라고 제안했어요. 고르지 않으면 지금 구단에 남아요."
-          : callUp
-            ? "퓨처스에서의 활약을 보고 다른 구단이 1군 자리를 약속했어요. 입단하면 다음 시즌을 1군에서 시작해요."
-            : taiwanStart
-            ? "대만 구단이 주전 기회를 제안했어요. 입단하면 첫 시즌을 1군에서 시작해요. 고르지 않으면 지금 구단에 남아요."
-            : higherLeague
-            ? "구단들이 입단을 제안했어요. 리그 수준이 높을수록 상대가 강하고 연봉이 커요."
-            : "다른 구단이 입단을 제안했어요. 고르지 않으면 지금 구단에 남아요."}
+        {intro.description}
       </p>
       <p className={modal.note}>
         내 OVR <strong>{game.ovr}</strong> · 지금 연봉 {formatSalary(current)} · 구단마다 팀 평균 OVR을 함께 보여 줘요

@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createGame, DELIVERIES } from "@/engine";
-import { createMatchBuffers, drawMatchActors, MATCH_CONTACT, MATCH_FRAMES, matchBall, matchFrameAt, matchPose } from "@/lib/character/match";
+import { createMatchBuffers, drawMatchActors, MATCH_CONTACT, MATCH_FRAMES, matchBall, matchBatterPose, matchFrameAt, matchPose } from "@/lib/character/match";
 import { BATTER, STARTER } from "../engine/helpers";
 
 describe("경기 진행 삽화", () => {
-  it("48장 뒤 반복하고 모든 투구폼이 같은 타격 접촉 시점에 공을 보낸다", () => {
+  it("48장 뒤 반복하고 모든 투구폼이 같은 타석 도착 시점에 공을 보낸다", () => {
     expect(matchFrameAt(0)).toBe(0);
     expect(matchFrameAt(3200)).toBe(0);
     expect(matchFrameAt(-1)).toBe(0);
@@ -33,6 +33,22 @@ describe("경기 진행 삽화", () => {
       expect(JSON.stringify(game)).toBe(before);
     }
     expect(matchPose("overhand", 16)).not.toEqual(matchPose("underhand", 16));
+  });
+
+  it("투수 장면은 모든 투구폼에서 늦은 헛스윙과 포수 쪽 직진 공을 쓰고, 타자는 타구를 만든다", () => {
+    const batter=createGame("scene",BATTER).player;
+    const contact=matchBall(batter,MATCH_CONTACT)!;
+    expect(matchBall(batter,MATCH_CONTACT+1)![0]).toBeGreaterThan(contact[0]);
+    expect(matchBatterPose(batter,MATCH_CONTACT)).toEqual(matchPose("batter",MATCH_CONTACT));
+    for(const delivery of DELIVERIES) {
+      const pitcher=createGame("scene",{...STARTER,gear:{...STARTER.gear,pitcher:{...STARTER.gear.pitcher,delivery}}}).player;
+      const before=JSON.stringify(pitcher);
+      expect(matchBatterPose(pitcher,MATCH_CONTACT)).not.toEqual(matchPose("batter",MATCH_CONTACT));
+      expect(matchBall(pitcher,MATCH_CONTACT+1)![0]).toBeLessThan(contact[0]);
+      expect(matchBall(pitcher,MATCH_CONTACT+2)![0]).toBeLessThan(matchBall(pitcher,MATCH_CONTACT+1)![0]);
+      expect(matchBall(pitcher,MATCH_FRAMES-1)).toBeNull();
+      expect(JSON.stringify(pitcher)).toBe(before);
+    }
   });
 
   it("MCP 검증을 통과한 구장과 pixelfx 시트가 실제 이미지 크기로 배포된다", () => {

@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { StatCards } from "@/components/StatCards";
 import { TeamName } from "@/components/TeamName";
-import { FUTURES_GROUP_LABELS, futuresGroupOf } from "@/content/teams";
+import { FUTURES_GROUP_LABELS, JAPAN_GROUP_LABELS, futuresGroupOf } from "@/content/teams";
 import styles from "@/components/game.module.css";
 import { findEvent } from "@/content/events";
-import { LEVEL_LABELS, POSTSEASON_STAGE_LABELS, SPLIT_LABELS } from "@/content/labels";
+import { levelLabel, POSTSEASON_STAGE_LABELS, SPLIT_LABELS } from "@/content/labels";
 import {
   GAMES_PER_HALF,
   isFuturesStandings,
@@ -85,7 +85,8 @@ type RankRowProps = { status: RankStatus; team: TeamRecord; game: GameState; inP
 // 팀 순위와 가을야구 경쟁 상황
 function RankRow({ status, team, game, inPostseason, series }: RankRowProps) {
   const futuresGroup = isFuturesStandings(game.season.standings) ? futuresGroupOf(game.teamCode) : undefined;
-  const tone = rankTone(status.rank, game.level, postseasonCut(game.teamCode));
+  const japanGroup = game.season.standings.find((row) => row.teamCode === game.teamCode)?.group;
+  const tone = rankTone(status.rank, game.level, postseasonCut(game.teamCode, game.season.standings));
   const started = team.wins + team.losses > 0;
   const tag = status.rank === 1 ? "선두" : tone ? "가을야구권" : null;
 
@@ -93,7 +94,7 @@ function RankRow({ status, team, game, inPostseason, series }: RankRowProps) {
     <p className={`${modal.rank} ${tone ? RANK_CLASSES[tone] : ""}`}>
       <strong>{started ? `${status.rank}위` : "개막"}</strong>
       <span>
-        {LEVEL_LABELS[game.level]}{futuresGroup && ` ${FUTURES_GROUP_LABELS[futuresGroup]}`} · {team.wins}승 {team.losses}패
+        {levelLabel(game.level, game.teamCode)}{futuresGroup && ` ${FUTURES_GROUP_LABELS[futuresGroup]}`}{japanGroup && ` ${JAPAN_GROUP_LABELS[japanGroup]}`} · {team.wins}승 {team.losses}패
       </span>
       {started && !inPostseason && <span>{gapText(status)}</span>}
       {started && tag && !inPostseason && <span className={modal.tag}>{tag}</span>}
