@@ -50,6 +50,12 @@ class CareerSaveUpdateRequest(BaseModel):
     snapshot: dict
 
 
+class CareerSaveResponse(BaseModel):
+    save_version: int
+    actions: list
+    snapshot: dict
+
+
 class AwardHistoryItem(BaseModel):
     award_code: str
     award_name: str

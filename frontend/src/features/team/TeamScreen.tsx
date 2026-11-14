@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
 import styles from "@/components/game.module.css";
 import { ARCHETYPE_LABELS, POSITION_LABELS } from "@/content/labels";
@@ -46,8 +46,17 @@ const TABS: { code: Tab; label: string }[] = [
 export function TeamScreen() {
   const [client] = useState<ServerClient | null>(() => serverClient());
   const session = useSession();
-  // 로그인했으면 그 계정으로, 아니면 개발용 사용자 번호로 부른다 (설정 화면의 서버 저장과 같다)
-  const target = client && session ? withSession(client, session, saveSession) : client;
+  // 로그인했으면 그 계정으로, 아니면 개발용 사용자 번호로 부른다 (설정 화면의 서버 저장과 같다).
+  // useMemo로 session이 바뀔 때만 새 클라이언트를 만든다 — 렌더링마다 새 객체가 생기면
+  // useRetiredPlayers의 effect가 불필요하게 재실행되고, 동시 refresh 경쟁 조건이 발생한다.
+  const target = useMemo(
+    () => (client && session ? withSession(client, session, saveSession) : client),
+    // token rotation으로 session.accessToken이 바뀌어도 새 client를 만들지 않는다:
+    // refreshableClient.accessToken이 이미 뮤테이션되어 있고, 새 client가 생기면
+    // useRetiredPlayers effect가 불필요하게 재실행되어 중복 요청이 발생한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [client, session?.userId],
+  );
 
   return (
     <div className={css.screen}>

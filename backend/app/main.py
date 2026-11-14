@@ -1,9 +1,19 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.exceptions import AppExceptionMiddleware
+
+_fmt = logging.Formatter("%(asctime)s %(levelname)s:     %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+for _name in ("uvicorn", "uvicorn.access", "uvicorn.error"):
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(_fmt)
+    _log = logging.getLogger(_name)
+    _log.handlers = [_handler]
+    _log.propagate = False
 
 app = FastAPI(
     title=settings.APP_NAME,

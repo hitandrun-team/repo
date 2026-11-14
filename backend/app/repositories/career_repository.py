@@ -68,6 +68,18 @@ class CareerRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_retired_save(self, user_id: int, career_id: int) -> CareerSave | None:
+        result = await self.db.execute(
+            select(CareerSave)
+            .join(Career, CareerSave.career_id == Career.id)
+            .where(
+                CareerSave.career_id == career_id,
+                Career.user_id == user_id,
+                Career.status == "retired",
+            )
+        )
+        return result.scalar_one_or_none()
+
     async def delete_career(self, career_id: int) -> None:
         # FK에 CASCADE가 없으므로 의존 테이블부터 순서대로 삭제한다
         season_ids = (

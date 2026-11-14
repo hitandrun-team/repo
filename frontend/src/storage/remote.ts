@@ -61,21 +61,39 @@ export function asUser(client: ServerClient, user: { userId: number; accessToken
   return { ...client, userId: user.userId, accessToken: user.accessToken };
 }
 
-// 로그인한 계정으로 보내되, 401 시 refresh token으로 자동 갱신한다
+// 로그인한 계정으로 보내되, 401 시 refresh token으로 자동 갱신한다.
+// refreshableClient를 mutable 변수로 선언해서 갱신 후 accessToken을 직접 업데이트한다.
+// _pushCareer처럼 serverRequest를 여러 번 호출하는 함수에서 첫 번째 갱신 이후의 요청도
+// 새 토큰으로 보낼 수 있도록 하기 위함이다. currentSession도 갱신해 refresh token rotate에 대응한다.
+// pendingRefresh: 동시에 여러 요청이 401을 받으면 갱신을 한 번만 실행하고 나머지는 같은 Promise를 기다린다.
+// (Strict Mode 이중 effect, pushCareer 내 병렬 요청 등에서 rotating token 경쟁 조건 방지)
 export function withSession(
   client: ServerClient,
   session: Session,
   onRefresh: (session: Session) => void,
 ): ServerClient {
-  return {
+  let currentSession = session;
+  let pendingRefresh: Promise<string | null> | null = null;
+  const refreshableClient: ServerClient = {
     ...asUser(client, session),
     refresh: async () => {
-      const renewed = await reissueSession(client, session);
-      if (!renewed.ok) return null;
-      onRefresh(renewed.value);
-      return renewed.value.accessToken;
+      if (pendingRefresh !== null) return pendingRefresh;
+      pendingRefresh = (async () => {
+        try {
+          const renewed = await reissueSession(client, currentSession);
+          if (!renewed.ok) return null;
+          currentSession = renewed.value;
+          refreshableClient.accessToken = renewed.value.accessToken;
+          onRefresh(renewed.value);
+          return renewed.value.accessToken;
+        } finally {
+          pendingRefresh = null;
+        }
+      })();
+      return pendingRefresh;
     },
   };
+  return refreshableClient;
 }
 
 // 서버 오류 응답: 팀원 코드의 AppException은 {success, error: {code, message}}, FastAPI 기본 오류는 {detail}
