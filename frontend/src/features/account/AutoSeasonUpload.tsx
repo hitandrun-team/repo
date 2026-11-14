@@ -16,6 +16,7 @@ export function AutoSeasonUpload() {
   const [client] = useState(() => serverClient());
 
   const prevCount = useRef<number | null>(null);
+  const prevPhase = useRef<string | null>(null);
   const stateRef = useRef({ game, createdWith, actions, session });
   useEffect(() => { stateRef.current = { game, createdWith, actions, session }; }, [game, createdWith, actions, session]);
 
@@ -38,6 +39,30 @@ export function AutoSeasonUpload() {
     const authedClient = sess ? withSession(client, sess, saveSession) : client;
     pushCareer(authedClient, createSave(cw, acts, g));
   }, [store.ready, game?.history.length, client]);
+
+  // phase가 바뀔 때마다(preseason→first_half→allstar→second_half→postseason→wrap_up) 중간 세이브 업로드.
+  // preseason으로 돌아오는 것(= 시즌 종료)은 위 effect가 처리하므로 스킵
+  useEffect(() => {
+    if (!store.ready) return;
+    const phase = game?.phase ?? null;
+
+    if (prevPhase.current === null) {
+      prevPhase.current = phase;
+      return;
+    }
+
+    if (phase === prevPhase.current) return;
+    prevPhase.current = phase;
+
+    if (phase === "preseason") return;
+
+    const { game: g, createdWith: cw, actions: acts, session: sess } = stateRef.current;
+    if (!client || !g || !cw) return;
+    if (sess === null && client.userId === null) return;
+
+    const authedClient = sess ? withSession(client, sess, saveSession) : client;
+    pushCareer(authedClient, createSave(cw, acts, g));
+  }, [store.ready, game?.phase, client]);
 
   return null;
 }
