@@ -35,7 +35,7 @@ class PitchingStatsRequest(BaseModel):
 
 
 class AwardSubmitItem(BaseModel):
-    award_id: int
+    award_code: str
     detail: Optional[str] = None
 
 
@@ -49,9 +49,15 @@ class SeasonRecordSubmitRequest(BaseModel):
     season_no: int
     year: int
     age: int
-    team_id: int
+    team_code: str
     level: str
     ovr_end: int
+    is_champion: bool = False
+    postseason: bool = False
+    salary: int = 0
+    rank: Optional[int] = None
+    injury_count: int = 0
+    games_missed: int = 0
     splits: list[SeasonSplitStatsRequest]
     awards: list[AwardSubmitItem] = []
 
@@ -65,6 +71,12 @@ class SeasonResponse(BaseModel):
     team_id: int
     level: str
     ovr_end: int
+    is_champion: bool
+    postseason: bool
+    salary: int
+    rank: Optional[int]
+    injury_count: int
+    games_missed: int
 
     model_config = {"from_attributes": True}
 

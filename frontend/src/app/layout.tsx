@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Black_Han_Sans, Hahmlet, IBM_Plex_Sans_KR } from "next/font/google";
 import { AppHeader } from "@/components/AppHeader";
+import { AutoSeasonUpload } from "@/features/account/AutoSeasonUpload";
 import { PendingUpload } from "@/features/account/PendingUpload";
 import styles from "@/components/game.module.css";
 import { START_AGE } from "@/engine/model/rules";
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AppHeader />
           <main className={styles.page}>
             {/* 로그인하고 돌아오면 어느 화면이든 지금 커리어를 계정에 올린다. 버튼 모양이 맞게 본문 안에 둔다 */}
+            <AutoSeasonUpload />
             <PendingUpload />
             {children}
           </main>

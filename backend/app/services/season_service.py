@@ -4,8 +4,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException
 from app.models.season import CareerSeason
+from app.repositories.award_repository import AwardRepository
 from app.repositories.career_repository import CareerRepository
 from app.repositories.season_repository import SeasonRepository
+from app.repositories.team_repository import TeamRepository
 from app.schemas.season import (
     CareerBattingTotals,
     CareerPitchingTotals,
@@ -18,6 +20,8 @@ class SeasonService:
     def __init__(self, db: AsyncSession):
         self.career_repo = CareerRepository(db)
         self.season_repo = SeasonRepository(db)
+        self.team_repo = TeamRepository(db)
+        self.award_repo = AwardRepository(db)
 
     async def submit_season_record(self, user_id: int, req: SeasonRecordSubmitRequest) -> CareerSeason:
         career = await self.career_repo.get_by_user_id(user_id)
@@ -28,14 +32,24 @@ class SeasonService:
         if existing:
             raise AppException(409, "SEASON_ALREADY_EXISTS", "Season record already submitted.")
 
+        team = await self.team_repo.get_by_code(req.team_code)
+        if not team:
+            raise AppException(404, "TEAM_NOT_FOUND", f"Team code '{req.team_code}' not found.")
+
         season = await self.season_repo.create_season({
             "career_id": career.id,
             "season_no": req.season_no,
             "year": req.year,
             "age": req.age,
-            "team_id": req.team_id,
+            "team_id": team.id,
             "level": req.level,
             "ovr_end": req.ovr_end,
+            "is_champion": req.is_champion,
+            "postseason": req.postseason,
+            "salary": req.salary,
+            "rank": req.rank,
+            "injury_count": req.injury_count,
+            "games_missed": req.games_missed,
         })
 
         for split_item in req.splits:
@@ -53,9 +67,12 @@ class SeasonService:
                 )
 
         for award_item in req.awards:
+            award = await self.award_repo.get_by_code(award_item.award_code)
+            if not award:
+                raise AppException(404, "AWARD_NOT_FOUND", f"Award code '{award_item.award_code}' not found.")
             await self.season_repo.create_season_award(
                 career_season_id=season.id,
-                award_id=award_item.award_id,
+                award_id=award.id,
                 detail=award_item.detail,
             )
 
