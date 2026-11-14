@@ -10,6 +10,8 @@ import { SPLITS } from "@/engine/model/values";
 import type { PitchingLine, SeasonRecord } from "@/engine/model/types";
 import { reissueSession, type Session } from "./auth";
 import { parseSave, type SaveFile } from "./saveFile";
+import { parseMyTeam } from "./myTeam";
+import type { MyTeam } from "@/lib/myTeam";
 
 export const API_PREFIX = "/api/v1";
 const TIMEOUT_MS = 8000;
@@ -366,6 +368,31 @@ export function describePush(outcome: PushOutcome): { ok: boolean; text: string 
   const { careerId, created, retired } = outcome.value;
   const what = created ? `서버에 ${careerId}번 커리어를 새로 만들고 세이브를 올렸어요.` : `서버 ${careerId}번 커리어에 세이브를 올렸어요.`;
   return { ok: true, text: retired ? `${what} 은퇴 기록도 서버에 남아 있어요.` : what };
+}
+
+// ── 내 구단 ──
+
+const serverMyTeamSchema = z.object({
+  name: z.string(),
+  color: z.string(),
+  slots: z.record(z.string(), z.number().int().positive()),
+});
+export type ServerMyTeam = z.infer<typeof serverMyTeamSchema>;
+
+export function fetchMyTeam(client: ServerClient): Promise<ServerResult<ServerMyTeam>> {
+  return serverRequest(client, `${API_PREFIX}/users/me/team`, { schema: serverMyTeamSchema });
+}
+
+export function saveMyTeam(client: ServerClient, team: MyTeam): Promise<ServerResult<ServerMyTeam>> {
+  return serverRequest(client, `${API_PREFIX}/users/me/team`, {
+    method: "PUT",
+    body: { name: team.name, color: team.color, slots: team.slots },
+    schema: serverMyTeamSchema,
+  });
+}
+
+export function myTeamFromServer(raw: ServerMyTeam): MyTeam {
+  return parseMyTeam(JSON.stringify(raw));
 }
 
 // 화면에 보여 줄 문구
