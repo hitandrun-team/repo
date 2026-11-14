@@ -5,9 +5,9 @@ import styles from "@/components/game.module.css";
 import { beginGoogleLogin } from "@/features/account/login";
 import { googleClientId, logoutOnServer } from "@/storage/auth";
 import { createSave } from "@/storage/saveFile";
-import { checkServer, describePush, pushCareer, serverClient, serverErrorMessage, type ServerClient } from "@/storage/remote";
+import { asUser, checkServer, describePush, pushCareer, serverClient, serverErrorMessage, type ServerClient } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
-import { forgetSession, saveSession, useSession } from "@/store/session";
+import { forgetSession, useSession } from "@/store/session";
 
 type Health = "checking" | "online" | { error: string };
 type Outcome = { ok: boolean; text: string } | null;
@@ -27,7 +27,8 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
   const [clientId] = useState(() => googleClientId());
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
-  const canUpload = session !== null || client.userId !== null;
+  const target = session ? asUser(client, session) : client;
+  const canUpload = target.userId !== null;
 
   useEffect(() => {
     let alive = true;
@@ -58,7 +59,7 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
     if (!game || !createdWith) return;
     setBusy(true);
     setOutcome(null);
-    const result = await pushCareer(client, createSave(createdWith, actions, game), session ?? undefined, saveSession);
+    const result = await pushCareer(target, createSave(createdWith, actions, game));
     setBusy(false);
     setOutcome(describePush(result));
   }
