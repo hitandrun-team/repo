@@ -14,6 +14,7 @@ import { PostseasonBracket } from "./PostseasonBracket";
 import { StandingsTable } from "./StandingsTable";
 import { TitleRaces } from "./TitleRaces";
 import modal from "./modal.module.css";
+import { keyStats, seasonVerdict } from "@/lib/story";
 
 const RANK_CLASSES = { accent: modal.rankAccent, special: modal.rankSpecial };
 
@@ -22,6 +23,22 @@ const BATTER_CARDS = ["경기", "타율", "출루율", "장타율", "OPS", "안�
 const PITCHER_CARDS = ["경기", "승", "패", "세이브", "홀드", "이닝", "평균자책점", "WHIP", "탈삼진", "피홈런", "WAR"];
 
 type Props = { game: GameState; onClose: () => void };
+
+// 결산 대표 장면: 실제 기록으로 정한 시즌 한 줄 평과 대표 기록 몇 개
+function SeasonScene({ game, record }: { game: GameState; record: GameState["history"][number] }) {
+  const verdict = seasonVerdict(game, record);
+  return (
+    <div className={modal.scene}>
+      <strong>{verdict.title}</strong>
+      <span>{verdict.reason}</span>
+      <span>
+        {keyStats(game, record)
+          .map(([label, value]) => `${label} ${value}`)
+          .join(" · ")}
+      </span>
+    </div>
+  );
+}
 
 // 시즌이 끝나면 뜨는 결산 팝업. 순위, 기록, 수상, 연봉을 한곳에서 보여 준다 (GAME_RULES 2.3)
 export function SeasonSummaryModal({ game, onClose }: Props) {
@@ -69,6 +86,8 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
             <span className={modal.tag}>{record.postseason ? postseasonLabel(record) : "가을야구 탈락"}</span>
           )}
         </p>
+
+        <SeasonScene game={game} record={record} />
 
         <h3 className={modal.subtitle}>정규시즌 기록</h3>
         <StatCards

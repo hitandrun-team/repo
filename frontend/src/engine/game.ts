@@ -6,6 +6,7 @@ import type { Action, CreationInput, GameLogEntry, GameState } from "./model/typ
 import { calculateOvr } from "./player/attributes";
 import { createPlayer, validateCreationInput } from "./player/createPlayer";
 import { raisePotential } from "./progression/potential";
+import { chooseGoal } from "./season/goals";
 import { buyItem } from "./progression/shop";
 import { train } from "./progression/training";
 import { createRng, pick, seedToState, type Rng } from "./rng/rng";
@@ -65,7 +66,9 @@ export function createGame(seed: string, input: CreationInput): GameState {
     retirementRefusals: 0,
     coupons: 0,
     potentialLevel: 0,
+    potentialFails: 0,
     potentialTries: [],
+    potentialLog: [],
     pendingDecision: null,
     transferOffers: [],
     pendingEvent: null,
@@ -112,7 +115,9 @@ export function createCareer(seed: string, input: CreationInput): GameState {
     retirementRefusals: 0,
     coupons: 0,
     potentialLevel: 0,
+    potentialFails: 0,
     potentialTries: [],
+    potentialLog: [],
     pendingDecision: null,
     transferOffers: [],
     pendingEvent: null,
@@ -230,6 +235,9 @@ export function stepWithLog(state: GameState, action: Action): { state: GameStat
       break;
     case "buy_item":
       buyItem(draft, action.item);
+      break;
+    case "choose_goal":
+      chooseGoal(draft, action.goal);
       break;
     case "raise_potential":
       raisePotential(draft, action.method, rng);

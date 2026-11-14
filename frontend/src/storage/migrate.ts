@@ -5,7 +5,7 @@ import { PRO_TEAMS } from "@/content/teams";
 import { POTENTIAL_SHOP } from "@/content/tuning";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -260,6 +260,13 @@ function migrateV12(raw: SaveV12): unknown {
   };
 }
 
+// v14에서 자금·쿠폰 강화가 같은 단계와 실패 보정을 쓴다. 성공 단계(자금 강화 성공으로 쌓인 것)와 잠재력 상한은 그대로 두고,
+// 기록이 없던 실패 횟수와 쿠폰 사용은 추정하지 않고 0·빈 기록으로 시작한다
+function migrateV13(raw: SaveV9): unknown {
+  if (!raw.state) return raw;
+  return { ...raw, saveVersion: 14, state: { ...raw.state, potentialFails: 0, potentialLog: [] } };
+}
+
 export function migrateSave(raw: unknown): MigrateResult {
   const version = (raw as { saveVersion?: unknown } | null)?.saveVersion;
   if (typeof version !== "number") {
@@ -279,5 +286,6 @@ export function migrateSave(raw: unknown): MigrateResult {
   const v10 = version <= 9 ? migrateV9(v9 as SaveV9) : v9;
   const v11 = version <= 10 ? migrateV10(v10 as SaveV9) : v10;
   const v12 = version <= 11 ? migrateV11(v11 as SaveV9) : v11;
-  return { ok: true, value: version <= 12 ? migrateV12(v12 as SaveV12) : v12 };
+  const v13 = version <= 12 ? migrateV12(v12 as SaveV12) : v12;
+  return { ok: true, value: version <= 13 ? migrateV13(v13 as SaveV9) : v13 };
 }

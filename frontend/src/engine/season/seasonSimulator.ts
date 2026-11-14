@@ -172,6 +172,7 @@ export function finishSeason(draft: GameState): void {
     gamesMissed: draft.season.gamesMissed,
     awards: [],
     items: draft.season.items,
+    ...(draft.season.goal ? { goal: draft.season.goal } : {}),
   };
   const awards = computeAwards(record, draft);
   record.awards = awards.map((award) => award.code);

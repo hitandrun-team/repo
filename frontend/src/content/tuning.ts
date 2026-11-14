@@ -380,11 +380,12 @@ export const ECONOMY = {
 };
 
 // 상점 규칙 (GAME_RULES 4.3 TBD). 허브마다 무작위로 몇 개만 뜨고, 시즌에 이만큼만 살 수 있다
-// 선수 탭의 잠재력 올리기 (💬G32).
-// 자금 강화: 시즌마다 한 번(스프링캠프·올스타 브레이크 합쳐서) 도전하고, 성공하면 단계 +1·잠재력 상한 +moneyAmount.
-// 실패해도 비용과 그 시즌 기회는 쓰이고, 단계와 상한은 그대로다. 단계별 성공 확률은 successRates, 최대 단계는 그 길이다.
-// 가격 = max(minPrice, 연봉 × salaryShare) × priceGrowth^(지금 성공 단계). 실패로는 오르지 않는다.
-// 잠재력 쿠폰은 자금 강화와 따로다: 확률·단계 없이 쓰면 +couponAmount. 판매는 결제가 정해지면 연다(장당 1,000원 예정)
+// 선수 탭의 잠재력 강화 (💬G32). 자금과 잠재력 쿠폰은 같은 5단계·같은 실패 보정을 쓴다.
+// 성공 확률 = min(100%, successRates[지금 단계] + 지금 단계에서 실패한 횟수 × failBonus). 성공하면 단계 +1, 실패 보정은 0으로.
+// 성공하면 잠재력 상한이 자금 +moneyAmount, 쿠폰 +couponAmount (99 넘지 않음). 실패하면 단계와 상한은 그대로이고 비용(자금·쿠폰)만 쓴다.
+// 자금은 시즌마다 한 번(스프링캠프·올스타 브레이크 합쳐서), 쿠폰은 가진 만큼. 쿠폰은 자금의 시즌 기회를 쓰지 않는다.
+// 자금 가격 = max(minPrice, 연봉 × salaryShare) × priceGrowth^(지금 성공 단계). 실패로는 오르지 않는다.
+// 쿠폰 판매는 결제가 정해지면 연다(장당 1,000원 예정)
 export const POTENTIAL_SHOP = {
   moneyAmount: 2,
   couponAmount: 3,
@@ -392,6 +393,7 @@ export const POTENTIAL_SHOP = {
   salaryShare: 0.5,
   priceGrowth: 1.5,
   successRates: [0.7, 0.5, 0.4, 0.25, 0.1],
+  failBonus: 0.05,
 };
 
 export const SHOP = {

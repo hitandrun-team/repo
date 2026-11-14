@@ -16,6 +16,7 @@ export {
   canRaisePotential,
   potentialChance,
   potentialGain,
+  potentialOdds,
   potentialPrice,
 } from "./progression/potential";
 export { trainingOutlook, type TrainingOutlook } from "./progression/growth";
@@ -27,3 +28,4 @@ export { sumBattingLines, sumPitchingLines } from "./model/lines";
 export * from "./model/values";
 export * from "./model/rules";
 export type * from "./model/types";
+export { canChooseGoal, goalRole } from "./season/goals";

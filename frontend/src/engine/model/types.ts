@@ -204,6 +204,7 @@ export type SeasonRecord = SplitLines & {
   // 받은 상과 산 아이템의 코드
   awards: string[];
   items: string[];
+  goal?: string;
 };
 
 // 진행 중인 시즌
@@ -219,6 +220,8 @@ export type SeasonProgress = SplitLines & {
   standings: Standing[];
   events: EventRecord[];
   items: string[];
+  // 이번 시즌에 고른 목표 (content/goals.ts). 보상은 없고 기록과 연출에만 쓴다
+  goal?: string;
 };
 
 // 경기 하나의 기록. 진행 화면에서 보여 주는 용도라 세이브에는 넣지 않는다 (구간 합계만 저장한다)
@@ -299,9 +302,11 @@ export type GameState = {
   retirementRefusals: number;
   // 잠재력 쿠폰 보유 수 (💬G32)
   coupons: number;
-  // 자금 강화: 성공한 단계(0~5)와 도전한 시즌들. 실패한 도전도 시즌 기회를 쓰므로 둘을 따로 둔다
+  // 잠재력 강화 (자금·쿠폰 공통): 성공한 단계(0~5), 지금 단계에서 실패한 횟수(실패 보정), 자금으로 도전한 시즌들, 도전 기록
   potentialLevel: number;
+  potentialFails: number;
   potentialTries: number[];
+  potentialLog: PotentialAttempt[];
   pendingDecision: PendingDecision;
   transferOffers: TransferOffer[];
   // 이벤트에 답할 때까지 경기가 멈춘다. 이때 phase는 first_half 또는 second_half다
@@ -318,12 +323,26 @@ export type TrainingTarget = BatterAttribute | PitcherAttribute;
 // 잠재력을 무엇으로 올리는지: 보유 자금 또는 잠재력 쿠폰
 export type PotentialMethod = "money" | "coupon";
 
+// 강화 도전 하나의 결과. 엔진이 한 번 정해서 남기고, 화면은 이것만 다시 보여 준다. cost는 자금(만 원) 또는 쿠폰 장수
+export type PotentialAttempt = {
+  seasonNo: number;
+  phase: Phase;
+  method: PotentialMethod;
+  success: boolean;
+  levelBefore: number;
+  capBefore: number;
+  capAfter: number;
+  chance: number;
+  cost: number;
+};
+
 // 사용자의 선택 하나. 선택 기록(career_saves.actions)에는 이것들이 순서대로 쌓인다.
 export type Action =
   | { type: "train"; attribute: TrainingTarget }
   | { type: "special_training"; attribute: TrainingTarget }
   | { type: "buy_item"; item: string }
   | { type: "raise_potential"; method: PotentialMethod }
+  | { type: "choose_goal"; goal: string }
   | { type: "advance" }
   | { type: "event_choice"; option: number }
   // offer는 고른 제안의 순서다. null이면 지금 구단에 남는다

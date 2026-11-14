@@ -5,6 +5,8 @@ import styles from "@/components/game.module.css";
 import { LEVEL_LABELS } from "@/content/labels";
 import { isHighSchool, rankStatus, type GameState } from "@/engine";
 import { regularBatting, regularPitching } from "@/lib/stats";
+import { seasonLog } from "@/lib/story";
+import story from "./story.module.css";
 import { PostseasonBracket } from "./PostseasonBracket";
 import { StandingsTable } from "./StandingsTable";
 
@@ -23,6 +25,28 @@ function SchoolSeason({ game }: { game: GameState }) {
         <p className={styles.hint}>겨울 훈련을 마치면 봄 대회가 열려요.</p>
       )}
       {record?.draft && <DraftLine pick={record.draft} />}
+    </section>
+  );
+}
+
+// 시즌 사건 기록지: 팝업을 닫은 뒤에도 이번 시즌의 부상·이벤트·강화·기록 달성을 볼 수 있다
+function SeasonLog({ game }: { game: GameState }) {
+  const entries = seasonLog(game);
+  return (
+    <section className={styles.card}>
+      <h2 className={styles.sectionTitle}>{game.year}년 사건 기록지</h2>
+      {entries.length === 0 ? (
+        <p className={styles.hint}>아직 적힌 일이 없어요.</p>
+      ) : (
+        <ul className={story.log}>
+          {entries.map((entry, index) => (
+            <li key={`${entry.order}-${index}`} className={entry.tone === "normal" ? undefined : story[entry.tone]}>
+              <time>{entry.when}</time>
+              <span>{entry.text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -65,6 +89,8 @@ export function SeasonTab({ game }: { game: GameState }) {
           </>
         )}
       </section>
+
+      <SeasonLog game={game} />
 
       {game.season.bracket.length > 0 && (
         <section className={styles.card}>

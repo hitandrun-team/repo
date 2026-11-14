@@ -7,6 +7,7 @@ import {
   createGame,
   potentialChance,
   potentialGain,
+  potentialOdds,
   potentialPrice,
   step,
   type GameState,
@@ -51,6 +52,7 @@ describe("잠재력 자금 강화", () => {
     expect(after.money).toBe(before.money - potentialPrice(before));
     expect(potentialPrice(after)).toBe(potentialPrice(before));
     expect(canRaisePotential(after, "money")).toContain("이번 시즌");
+    expect(after.potentialFails).toBe(1);
     expect(() => tryMoney(after)).toThrow(EngineError);
   });
 
@@ -78,13 +80,55 @@ describe("잠재력 자금 강화", () => {
   });
 });
 
-describe("잠재력 쿠폰", () => {
-  it("쿠폰은 강화 단계와 따로 가진 만큼 쓰고, 없으면 쓸 수 없다", () => {
-    expect(canRaisePotential(base(), "coupon")).toContain("쿠폰이 없습니다");
-    const before = base({ coupons: 2, player: { ...base().player, potentialCap: 80 } });
-    const after = step(step(before, { type: "raise_potential", method: "coupon" }), { type: "raise_potential", method: "coupon" });
-    expect(after.coupons).toBe(0);
-    expect(after.potentialLevel).toBe(0);
-    expect(after.player.potentialCap).toBe(80 + POTENTIAL_SHOP.couponAmount * 2);
+describe("자금·쿠폰 공통 강화와 실패 보정", () => {
+  const atLevel = (level: number, change: Partial<GameState> = {}) =>
+    base({ potentialLevel: level, coupons: 5, player: { ...base().player, potentialCap: 80 }, ...change });
+  const tryCoupon = (state: GameState) => step(state, { type: "raise_potential", method: "coupon" });
+
+  it("실패할 때마다 같은 단계 확률이 5%p 오르고, 수단을 바꿔도 보정이 이어진다", () => {
+    // 2→3단계: 자금 실패 40→45%, 쿠폰 실패 50%, 쿠폰 성공하면 3단계, 다음 기본 25%
+    const s0 = atLevel(2);
+    expect(potentialOdds(s0)).toEqual({ base: 0.4, bonus: 0, chance: 0.4 });
+    const s1 = tryMoney(withRoll(s0, false));
+    expect(potentialChance(s1)).toBe(0.45);
+    expect(s1.coupons).toBe(5);
+    const s2 = tryCoupon(withRoll(s1, false));
+    expect(potentialChance(s2)).toBe(0.5);
+    expect(s2.coupons).toBe(4);
+    expect(s2.potentialTries).toEqual(s1.potentialTries); // 쿠폰은 자금 시즌 기회를 쓰지 않는다
+    expect(canRaisePotential(s2, "money")).toContain("이번 시즌");
+    expect(canRaisePotential(s2, "coupon")).toBeNull();
+    const s3 = tryCoupon(withRoll(s2, true));
+    expect(s3.potentialLevel).toBe(3);
+    expect(s3.potentialFails).toBe(0);
+    expect(s3.player.potentialCap).toBe(80 + POTENTIAL_SHOP.couponAmount);
+    expect(potentialChance(s3)).toBe(0.25);
+    expect(s3.potentialLog.map((entry) => [entry.method, entry.success, entry.chance])).toEqual([
+      ["money", false, 0.4],
+      ["coupon", false, 0.45],
+      ["coupon", true, 0.5],
+    ]);
+  });
+
+  it("최종 확률은 100%를 넘지 않는다", () => {
+    expect(potentialChance(atLevel(4, { potentialFails: 17 }))).toBe(0.95);
+    expect(potentialChance(atLevel(4, { potentialFails: 18 }))).toBe(1);
+    expect(potentialChance(atLevel(0, { potentialFails: 30 }))).toBe(1);
+  });
+
+  it("단계와 실패 보정은 시즌이 바뀌어도 그대로다", () => {
+    const failed = tryMoney(withRoll(atLevel(1), false));
+    const nextSeason = { ...failed, seasonNo: failed.seasonNo + 1 };
+    expect(potentialChance(nextSeason)).toBe(0.55);
+    expect(canRaisePotential(nextSeason, "money")).toBeNull();
+  });
+
+  it("쿠폰이 없거나, 5단계거나, 상한 99면 두 수단 모두 막힌다", () => {
+    expect(canRaisePotential(atLevel(0, { coupons: 0 }), "coupon")).toContain("쿠폰이 없습니다");
+    expect(canRaisePotential(atLevel(5), "coupon")).toContain("5단계");
+    expect(canRaisePotential(atLevel(5), "money")).toContain("5단계");
+    const maxed = atLevel(0, { player: { ...base().player, potentialCap: 99 } });
+    expect(canRaisePotential(maxed, "coupon")).toContain("99");
+    expect(potentialGain(atLevel(0, { player: { ...base().player, potentialCap: 98 } }), "coupon")).toBe(1);
   });
 });

@@ -30,11 +30,14 @@ import { regularBatting, regularPitching } from "@/lib/stats";
 import type { Playback } from "@/store/gameReducer";
 import { formNumber, formTone } from "./formText";
 import modal from "./modal.module.css";
+import story from "./story.module.css";
+import { keyMoments } from "@/lib/story";
 
 // 경기 하나를 보여 주는 시간(밀리초)
 const NORMAL_DELAY = 90;
 const FAST_DELAY = 25;
 const VISIBLE_HIGHLIGHTS = 5;
+const MOMENT_GAMES = 6;
 
 const BATTER_CARDS = ["타율", "안타", "홈런", "타점", "도루", "WAR", "수비율", "호수비"];
 const STARTER_CARDS = ["승", "패", "평균자책점", "이닝", "탈삼진", "WAR"];
@@ -190,6 +193,7 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   const done = shown >= log.length;
   const event = done ? game.pendingEvent : null;
 
+  const moments = useMemo(() => keyMoments(log, before), [log, before]);
   const highlights = useMemo(
     () =>
       [...buildHighlights(log, before), ...buildEventHighlights(game, before)].sort((a, b) => a.gameNumber - b.gameNumber),
@@ -218,6 +222,9 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
   const postseasonGame = lastGame - REGULAR_GAMES;
   const total = GAMES_PER_HALF;
   const progress = Math.min(total, lastGame - splitStart);
+
+  // 중요 장면: 프로 첫 기록·부상 복귀·통산 이정표·시리즈를 끝낸 경기. 그 경기 뒤 몇 경기 동안만 짧게 띄운다
+  const moment = moments.filter((item) => item.gameNumber <= lastGame && lastGame - item.gameNumber < MOMENT_GAMES).pop();
 
   // 포스트시즌에 들어가면 그 기록만 순서대로 보여 준다
   const recent = highlights
@@ -294,15 +301,22 @@ export function PlaybackModal({ game, playback, onChoose, onClose }: Props) {
         {event ? (
           <EventPanel game={game} event={event} onChoose={choose} />
         ) : (
-          <ul className={modal.highlights}>
-            {recent.length === 0 && <li className={modal.waiting}>경기가 진행되고 있어요</li>}
-            {recent.map((highlight) => (
-              <li key={`${highlight.gameNumber}-${highlight.text}`} className={modal[highlight.tone]}>
-                <span>{highlight.gameNumber > REGULAR_GAMES ? `PS ${highlight.gameNumber - REGULAR_GAMES}` : `${highlight.gameNumber}경기`}</span>
-                {highlight.text}
-              </li>
-            ))}
-          </ul>
+          <>
+            {moment && (
+              <p key={`${moment.gameNumber}-${moment.text}`} className={story.moment} role="status">
+                {moment.text}
+              </p>
+            )}
+            <ul className={modal.highlights}>
+              {recent.length === 0 && <li className={modal.waiting}>경기가 진행되고 있어요</li>}
+              {recent.map((highlight) => (
+                <li key={`${highlight.gameNumber}-${highlight.text}`} className={modal[highlight.tone]}>
+                  <span>{highlight.gameNumber > REGULAR_GAMES ? `PS ${highlight.gameNumber - REGULAR_GAMES}` : `${highlight.gameNumber}경기`}</span>
+                  {highlight.text}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
 
         {!event && (

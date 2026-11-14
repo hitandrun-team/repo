@@ -351,9 +351,8 @@ describe("고3 시즌 세이브 (형식 v10)", () => {
   it("v12 세이브의 자금 강화 기록은 성공 단계로 바꾸고, 5회가 넘으면 5단계로 읽는다", () => {
     const raw = JSON.parse(JSON.stringify(seasonSave()));
     raw.saveVersion = 12;
-    const { potentialLevel, potentialTries, ...state } = raw.state;
-    void potentialLevel;
-    void potentialTries;
+    const { potentialLevel, potentialTries, potentialFails, potentialLog, ...state } = raw.state;
+    void [potentialLevel, potentialTries, potentialFails, potentialLog];
     raw.state = { ...state, potentialRaises: [1, 1, 1, 1, 1, 1, 1] };
     const result = parseSave(JSON.stringify(raw));
     if (!result.ok) throw new Error(result.message);
@@ -362,6 +361,9 @@ describe("고3 시즌 세이브 (형식 v10)", () => {
     expect(result.save.state.potentialTries).toHaveLength(7);
     expect(result.save.state.player.potentialCap).toBe(raw.state.player.potentialCap);
     expect(result.save.state.money).toBe(raw.state.money);
+    // v14: 실패 횟수와 쿠폰 사용 기록은 추정하지 않는다
+    expect(result.save.state.potentialFails).toBe(0);
+    expect(result.save.state.potentialLog).toEqual([]);
   });
 
   it("없는 대회, 프로가 아닌 지명 구단, 범위를 벗어난 대회 기록을 막는다", () => {

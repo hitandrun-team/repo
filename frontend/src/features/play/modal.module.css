@@ -658,3 +658,24 @@
   height: 192px;
   margin-bottom: -14px;
 }
+
+/* 결산 대표 장면: 시즌 한 줄 평 */
+.scene {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-left: 3px solid var(--border-strong);
+  background: var(--surface-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scene strong {
+  font-family: var(--font-title);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.scene span {
+  color: var(--text-muted);
+}

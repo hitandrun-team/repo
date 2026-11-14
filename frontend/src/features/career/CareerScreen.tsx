@@ -21,6 +21,7 @@ import { useGame } from "@/store/GameProvider";
 import { RetirePrompt } from "@/features/account/RetirePrompt";
 import { CareerCard } from "./CareerCard";
 import { CareerHead } from "./CareerHead";
+import { CareerTrajectory, CareerVerdict, FeaturedSeasons, NextMilestones, TrophyCase } from "./CareerStory";
 import { CareerJourney } from "./CareerJourney";
 import { CareerMoney } from "./CareerMoney";
 import cardCss from "./careerCard.module.css";
@@ -282,7 +283,7 @@ function CareerRecords({ game }: { game: GameState }) {
         <p className={styles.hint}>프로 첫 시즌이 끝나면 통산 기록이 쌓여요.</p>
       )}
       <SeasonTable game={game} />
-      <AwardHistory game={game} />
+      {/* 수상은 위의 진열장에서 보여 준다. AwardHistory는 경기 화면 기록 탭이 쓴다 */}
       {game.contracts.length > 0 && <ContractHistory game={game} />}
       <InjuryHistory game={game} />
       <HighSchoolHistory game={game} />
@@ -304,6 +305,10 @@ export function CareerScreen() {
         <RetirePrompt game={game} />
         <div className={cardCss.after}>
           <RetirementSummary game={game} />
+          <CareerVerdict game={game} />
+          <CareerTrajectory game={game} />
+          <FeaturedSeasons game={game} />
+          <TrophyCase game={game} />
           <CareerJourney game={game} />
           <CareerMoney game={game} />
           <CareerRecords game={game} />
@@ -315,6 +320,11 @@ export function CareerScreen() {
   return (
     <>
       <CareerHead game={game} />
+      <CareerVerdict game={game} />
+      <CareerTrajectory game={game} />
+      <NextMilestones game={game} />
+      <FeaturedSeasons game={game} />
+      <TrophyCase game={game} />
 
       <CareerJourney game={game} />
       <CareerMoney game={game} />

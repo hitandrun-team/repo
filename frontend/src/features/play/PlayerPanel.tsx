@@ -30,6 +30,9 @@ import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary } from "@/lib/stats";
 import styles from "@/components/game.module.css";
 import { formMark, formTone } from "./formText";
+import story from "./story.module.css";
+import { STATUS_EFFECT, TRAINING } from "@/content/tuning";
+import { calculateOvr } from "@/engine/player/attributes";
 import { changedPlan, plannedCount, type TrainingPlan } from "./trainingPlan";
 
 type Props = {
@@ -73,6 +76,33 @@ function Change({ amount }: { amount: number }) {
       {up ? "▲" : "▼"}
       {Math.abs(amount)}
     </span>
+  );
+}
+
+type TrainingResultProps = { game: GameState; previous: Record<Attribute, number> };
+
+// 직전에 바뀐 능력치와 OVR. 덜 오르거나 막힌 능력치는 이유를 함께 적는다 (나이·잠재력 한계)
+function TrainingResult({ game, previous }: TrainingResultProps) {
+  const { player } = game;
+  const changed = attributeKeys(player).filter((attribute) => getAttribute(player, attribute) !== previous[attribute]);
+  if (changed.length === 0) return null;
+  const ovrBefore = calculateOvr({ ...player, attributes: previous } as typeof player);
+  const outlooks = attributeKeys(player).map((attribute) => [attribute, trainingOutlook(player, attribute, game.age)] as const);
+  const blocked = outlooks.some(([, outlook]) => outlook === "blocked");
+  const slow = outlooks.filter(([, outlook]) => outlook === "slow").map(([attribute]) => ATTRIBUTE_LABELS[attribute]);
+  const reason = blocked
+    ? `OVR이 잠재력 최대 ${player.potentialCap}에 닿아서 훈련해도 더 오르지 않아요`
+    : slow.length > 0
+      ? `${slow.join("·")}: 나이에 비해 한계선에 가까워 덜 올라요`
+      : "";
+  return (
+    <div className={story.trained} aria-live="polite">
+      <strong>
+        직전 변화 · OVR {ovrBefore} → {game.ovr}
+      </strong>
+      <span>{changed.map((attribute) => `${ATTRIBUTE_LABELS[attribute]} ${previous[attribute]}→${getAttribute(player, attribute)}`).join(" · ")}</span>
+      {reason && <small>{reason}</small>}
+    </div>
   );
 }
 
@@ -183,6 +213,8 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
         })}
       </ul>
 
+      {previous && !school && <TrainingResult game={game} previous={previous} />}
+
       <h3 className={styles.sectionTitle}>상태</h3>
       <ul className={styles.statusGrid}>
         {STATUS_KEYS.map((key) => {
@@ -201,6 +233,12 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
           );
         })}
       </ul>
+      <p className={story.body}>
+        피로가 {FATIGUE_PENALTY_FROM}을 넘으면 1마다 경기력 −{STATUS_EFFECT.fatigue.weight}이고 부상 위험이 커져요. 훈련 한 번에 피로 +{TRAINING.fatigue}.
+        컨디션은 {STATUS_EFFECT.condition.base}보다 10 높을 때마다 +{(STATUS_EFFECT.condition.weight * 10).toFixed(1)}, 지금 합계는 경기력{" "}
+        {effects.total >= 0 ? "+" : "−"}
+        {Math.abs(effects.total).toFixed(1)}이에요.
+      </p>
 
       {game.season.injuries.length > 0 && (
         <ul className={styles.injuries} aria-label="이번 시즌 부상">

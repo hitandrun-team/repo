@@ -21,6 +21,7 @@ import { PlayerPanel } from "./PlayerPanel";
 import { PlayerTab } from "./PlayerTab";
 import { RecordsTab } from "./RecordsTab";
 import { SchoolPlayback } from "./SchoolPlayback";
+import { SeasonDesk } from "./SeasonDesk";
 import { SeasonSummaryModal } from "./SeasonSummaryModal";
 import { SeasonTab } from "./SeasonTab";
 import { TransferOffers } from "./TransferOffers";
@@ -58,6 +59,7 @@ export function PlayScreen() {
             game={game}
             onOpenSummary={() => dispatch({ type: "summary_open" })}
           />
+          <SeasonDesk game={game} onAct={(action) => dispatch({ type: "act", action })} />
           {(game.phase === "preseason" || game.phase === "allstar") &&
             game.careerStatus === "active" &&
             !isHighSchool(game) && (

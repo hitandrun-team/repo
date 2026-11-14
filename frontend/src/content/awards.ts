@@ -51,8 +51,8 @@ export type AwardContent = {
 };
 
 // 규정 타석, 규정 이닝(아웃 수)
-const QUALIFIED_PA = 446;
-const QUALIFIED_OUTS = 432;
+export const QUALIFIED_PA = 446;
+export const QUALIFIED_OUTS = 432;
 
 type AwardRule = Pick<AwardContent, "conditions" | "race" | "effect">;
 
