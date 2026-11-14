@@ -278,6 +278,17 @@ export const STATUS_DRIFT = {
 };
 
 // GAME_RULES 4.1~4.2. 훈련 횟수와 성장량은 12.2 TBD (진행 단계 중 훈련은 💬G4)
+// 올스타는 정규시즌과 별도다. 인기만 높은 후보와 실력만 높은 후보 모두 기회가 있도록 7:3으로 본다 (2026-11-14).
+export const ALL_STAR = {
+  ovrWeight: 0.7, popularityWeight: 0.3,
+  reserveScore: 61, starterScore: 73,
+  minBatterGames: 20, minPitcherGames: 3,
+  battingAppearances: 2, pitchingOuts: 3, maxPitchingRuns: 4,
+  participationPopularity: 3, participationMorale: 2,
+};
+
+export const TRADE = { interestChance: 0.65, maxOffers: 3 };
+
 export const TRAINING = {
   perHub: 2,
   specialAtAllstar: 1,

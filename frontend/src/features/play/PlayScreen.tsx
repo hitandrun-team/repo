@@ -14,6 +14,8 @@ import { HandshakeModal } from "./HandshakeModal";
 import { ItemShop } from "./ItemShop";
 import { LevelChangeModal } from "./LevelChangeModal";
 import { MvpCelebration } from "./MvpCelebration";
+import { AllStarPanel } from "./AllStarPanel";
+import { TradeRequest } from "./TradeRequest";
 import { PhaseActions } from "./PhaseActions";
 import { PhaseSummary } from "./PhaseSummary";
 import { shownPhase } from "@/lib/timeline";
@@ -65,6 +67,8 @@ export function PlayScreen() {
             onOpenSummary={() => dispatch({ type: "summary_open" })}
           />
           <SeasonDesk game={game} onAct={(action) => dispatch({ type: "act", action })} />
+          <AllStarPanel key={`allstar-${game.seed}-${game.seasonNo}`} game={game} onAct={(action) => dispatch({ type: "act", action })} />
+          <TradeRequest key={`trade-${game.seed}-${game.seasonNo}`} game={game} onAct={(action) => dispatch({ type: "act", action })} />
           {(game.phase === "preseason" || game.phase === "allstar") &&
             game.careerStatus === "active" &&
             !isHighSchool(game) && (

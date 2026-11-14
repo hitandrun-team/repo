@@ -1,5 +1,5 @@
 import { AWARD_RANK } from "@/content/awards";
-import { awardRaces, mvpChecks, type AwardRace, type GameState, type SeasonRecord } from "@/engine";
+import { awardRaces, mvpChecks, representativeAward, type AwardRace, type GameState, type SeasonRecord } from "@/engine";
 import { formatRate, formatTwoDecimals } from "@/lib/stats";
 import modal from "./modal.module.css";
 
@@ -28,7 +28,7 @@ export function TitleRaces({ game, record }: Props) {
   return (
     <>
       {record.level === "first_team" && <details className={modal.note}>
-        <summary>리그 MVP 조건과 이번 시즌 기록</summary>
+        <summary>{representativeAward(record, game).name} 조건과 이번 시즌 기록</summary>
         <p>아래 묶음 중 하나를 모두 채우면 받아요. 정규시즌 기록으로 판정해요.</p>
         <ul>{checks.map((group, index) => <li key={index}>{group.map((check) => {
           const labels: Record<string, string> = { ops: "OPS", avg: "타율", war: "WAR", pa: "타석", contender: "가을야구권", era: "평균자책점", wins: "승", saves: "세이브" };

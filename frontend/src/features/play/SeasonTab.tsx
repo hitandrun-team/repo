@@ -1,5 +1,6 @@
 import { DraftLine, TournamentResults } from "@/components/SchoolRecords";
 import { StatCards } from "@/components/StatCards";
+import { AllStarRecord } from "@/components/AllStarRecord";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
 import { LEVEL_LABELS } from "@/content/labels";
@@ -78,10 +79,12 @@ export function SeasonTab({ game }: { game: GameState }) {
       <section className={styles.card}>
         <h2 className={styles.sectionTitle}>{game.year}년 개인 기록</h2>
         {played > 0 ? (
-          <StatCards batting={isBatter ? regularBattingLine : undefined} pitching={isBatter ? undefined : regularPitchingLine} />
+          <StatCards batting={isBatter ? regularBattingLine : undefined} pitching={isBatter ? undefined : regularPitchingLine} position={game.player.position} />
         ) : (
           <p className={styles.hint}>아직 이번 시즌 기록이 없어요.</p>
         )}
+        {isBatter && <p className={styles.hint}>수비 능력이 높을수록 실책이 줄고 호수비가 늘어요. 수비 기회는 포지션과 출전 수에 따라 달라져요.</p>}
+        <AllStarRecord record={game.season.allStar} />
         {inPostseason && (
           <>
             <h3 className={styles.sectionTitle}>포스트시즌</h3>

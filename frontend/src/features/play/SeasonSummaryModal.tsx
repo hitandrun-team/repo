@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { StatCards } from "@/components/StatCards";
+import { AllStarRecord } from "@/components/AllStarRecord";
 import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
 import { LEVEL_LABELS } from "@/content/labels";
@@ -19,8 +20,8 @@ import { keyStats, seasonVerdict } from "@/lib/story";
 
 const RANK_CLASSES = { accent: modal.rankAccent, special: modal.rankSpecial };
 
-// 결산 기록 카드: 기본 기록에 WAR만 더한다 (수비율·호수비는 진행 팝업과 기록 탭에서 본다)
-const BATTER_CARDS = ["경기", "타율", "출루율", "장타율", "OPS", "안타", "홈런", "타점", "득점", "도루", "WAR"];
+// 수비 능력치의 시즌 결과도 결산에서 확인한다.
+const BATTER_CARDS = ["경기", "타율", "출루율", "장타율", "OPS", "안타", "홈런", "타점", "득점", "도루", "WAR", "수비율", "실책", "호수비"];
 const PITCHER_CARDS = ["경기", "승", "패", "세이브", "홀드", "이닝", "평균자책점", "WHIP", "탈삼진", "피홈런", "WAR"];
 
 type Props = { game: GameState; onClose: () => void };
@@ -89,6 +90,7 @@ export function SeasonSummaryModal({ game, onClose }: Props) {
         </p>
 
         <SeasonScene game={game} record={record} />
+        <AllStarRecord record={record.allStar} />
         {record.goalPaid && (
           <p className={story.moment} role="status">
             구단주: &ldquo;약속은 약속이지. 보너스는 입금했네.&rdquo; · 목표 달성 보너스 {formatSalary(record.goalPaid)}

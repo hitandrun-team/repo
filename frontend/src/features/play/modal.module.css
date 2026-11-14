@@ -520,6 +520,14 @@
   padding: 10px 12px;
 }
 
+@media (max-width: 400px) {
+  .offers li {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
 .offerName {
   display: block;
   font-weight: 600;
@@ -527,6 +535,7 @@
 
 /* 1군 보장 제안 표시 */
 .offerKind {
+  display: inline-block;
   margin-left: 8px;
   font-size: 12px;
   color: var(--text-muted);

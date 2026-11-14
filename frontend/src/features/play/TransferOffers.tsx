@@ -16,6 +16,7 @@ function rankLabel(teamCode: string, rank: number): string {
 
 // 일반 영입 / 핵심 선수 특별 영입 / 첫 시즌 1군 보장. 특별 영입은 대우가 크다는 뜻이지 출전을 보장하지는 않는다
 function kindLabel(offer: TransferOffer): string {
+  if (offer.trade) return "잔여 계약 인수";
   if (offer.callUp) return "첫 시즌 1군";
   return offer.star ? "핵심 선수 특별 영입" : "일반 영입";
 }
@@ -36,7 +37,9 @@ type Props = {
 // 시즌 결산 뒤에 뜨는 이적 제안 팝업. 어느 쪽도 부추기지 않도록 입단과 잔류를 같은 강도의 버튼으로 둔다
 export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const answered = useRef(false);
   const offers = game.transferOffers;
+  const trade = offers.some((offer) => offer.trade);
   const renewal = renewalOffer(game);
   const current = currentContract(game).salary;
   const league = leagueOf(game.teamCode);
@@ -56,6 +59,12 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
     cancel.preventDefault();
   }
 
+  function choose(offer: number | null) {
+    if (answered.current) return;
+    answered.current = true;
+    onAct({ type: "transfer_decision", offer });
+  }
+
   return (
     <dialog
       ref={dialog}
@@ -65,10 +74,12 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
       aria-labelledby="transfer-title"
     >
       <h2 id="transfer-title" className={modal.title}>
-        {returning ? "국내 복귀 제안" : "이적 제안"}
+        {trade ? "트레이드 협의" : returning ? "FA 국내 복귀 제안" : "FA·재계약 제안"}
       </h2>
       <p>
-        {returning
+        {trade
+          ? "트레이드 요청에 같은 리그의 구단이 응답했어요. 선택하면 남은 계약 기간과 연봉을 그대로 유지하고 다음 시즌부터 합류해요."
+          : returning
           ? "국내 구단이 돌아오라고 제안했어요. 고르지 않으면 지금 구단에 남아요."
           : callUp
             ? "퓨처스에서의 활약을 보고 다른 구단이 1군 자리를 약속했어요. 입단하면 다음 시즌을 1군에서 시작해요."
@@ -89,7 +100,7 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
               <small>{LEAGUE_LABELS[league]} · {renewal.years}년 · 연봉 {formatSalary(renewal.salary)} ({salaryChange(renewal, current)})</small>
               <small>이번 계약이 끝나면 다음 시즌부터 적용돼요.</small>
             </div>
-            <button type="button" onClick={() => onAct({ type: "transfer_decision", offer: null })}>재계약</button>
+            <button type="button" onClick={() => choose(null)}>재계약</button>
           </li>
         )}
         {offers.map((offer, index) => (
@@ -108,14 +119,14 @@ export function TransferOffers({ game, onAct, onOpenSummary }: Props) {
               </small>
               <small className={modal.offerReason}>{offerReason(game, offer)}</small>
             </div>
-            <button type="button" onClick={() => onAct({ type: "transfer_decision", offer: index })}>
-              입단
+            <button type="button" onClick={() => choose(index)}>
+              {offer.trade ? "트레이드 수락" : "입단"}
             </button>
           </li>
         ))}
       </ul>
       <div className={styles.actions}>
-        {!renewal && <button type="button" onClick={() => onAct({ type: "transfer_decision", offer: null })}>지금 구단에 남는다</button>}
+        {!renewal && <button type="button" onClick={() => choose(null)}>지금 구단에 남는다</button>}
         <button type="button" onClick={onOpenSummary}>
           시즌 결산 보기
         </button>

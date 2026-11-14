@@ -5,7 +5,7 @@ import { PRO_TEAMS } from "@/content/teams";
 import { POTENTIAL_SHOP } from "@/content/tuning";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -289,5 +289,14 @@ export function migrateSave(raw: unknown): MigrateResult {
   const v13 = version <= 12 ? migrateV12(v12 as SaveV12) : v12;
   const v14 = version <= 13 ? migrateV13(v13 as SaveV9) : v13;
   // v15에서 은퇴 후 진로(postCareer)·시즌 목표 인센티브(goalBonus·goalPaid)가 생겼다. 모두 없어도 되는 칸이라 버전만 올린다
-  return { ok: true, value: version <= 14 ? { ...(v14 as object), saveVersion: 15 } : v14 };
+  const v15 = version <= 14 ? { ...(v14 as object), saveVersion: 15 } : v14;
+  // 옛 올스타 기록은 만들어 내지 않는다. 계약 중 일반 이적 제안만 정리하고, 이미 맺은 계약·과거 수상은 보존한다.
+  if (version <= 15) {
+    const saved = v15 as { state?: { seasonNo?: number; contracts?: { endSeason: number }[]; pendingDecision?: string | null } };
+    const state = saved.state;
+    const deal = Array.isArray(state?.contracts) ? state.contracts.at(-1) : undefined;
+    const invalidOffers = state?.pendingDecision === "transfer" && typeof deal?.endSeason === "number" && typeof state.seasonNo === "number" && deal.endSeason > state.seasonNo;
+    return { ok: true, value: { ...(v15 as object), saveVersion: 16, ...(invalidOffers ? { state: { ...state, pendingDecision: null, transferOffers: [] } } : {}) } };
+  }
+  return { ok: true, value: v15 };
 }

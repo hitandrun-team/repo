@@ -301,6 +301,9 @@ const HUB_ORDER = { preseason: 0, allstar: GAMES_PER_HALF + 0.5 } as Record<stri
 // 이번 시즌의 부상·이벤트 선택·강화 결과·기록 달성을 시간 순서로 모은다. 팝업을 닫은 뒤에도 볼 수 있게 한다
 export function seasonLog(game: GameState): LogEntry[] {
   const entries: LogEntry[] = [];
+  const allStar = game.season.allStar;
+  if (allStar && allStar.selection !== "none") entries.push({ order: GAMES_PER_HALF + 0.5, when: "올스타 브레이크", text: `올스타 ${allStar.selection === "starter" ? "선발" : "추천 선수"} 선정 · ${allStar.status === "played" ? "출전" : allStar.status === "declined" ? "참가 사양" : allStar.status === "injured" ? "부상으로 불참" : "참가 결정 전"}`, tone: "special" });
+  if (game.season.tradeRequested) entries.push({ order: 1000, when: "시즌 결산", text: "같은 리그에 트레이드 요청", tone: "normal" });
   const goal = currentGoal(game);
   if (goal) entries.push({ order: 0, when: "스프링캠프", text: `시즌 목표: ${goal.goal.label} ${goal.targetText}`, tone: "normal" });
   for (const attempt of game.potentialLog.filter((item) => item.seasonNo === game.seasonNo)) {

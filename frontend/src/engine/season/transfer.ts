@@ -1,6 +1,7 @@
 import { AWARD_LEAGUE_SCALE } from "@/content/awards";
 import { LEAGUE_CODES, LEAGUE_TEAMS, findTeam, leagueOf, type LeagueCode } from "@/content/teams";
-import { FIRST_TEAM_OVR, LEAGUE_RULES, TRANSFER, leagueOvr } from "@/content/tuning";
+import { FIRST_TEAM_OVR, LEAGUE_RULES, TRADE, TRANSFER, leagueOvr } from "@/content/tuning";
+import { FORCED_RETIREMENT_AGE } from "../model/rules";
 import { EngineError } from "../errors";
 import type { GameState, Standing, TransferOffer } from "../model/types";
 import { era, ops, regularBatting, regularPitching } from "@/lib/stats";
@@ -10,7 +11,7 @@ import { currentContract, levelFor, salaryFor } from "./seasonSimulator";
 import { postseasonCut, rankOf, simulatedStandings } from "./standings";
 
 // 이적 제안. 시즌 결산에 해외 구단이나 같은 리그 구단의 제안이 오고, 고르면 다음 시즌부터 그 구단 소속이 된다.
-// 계약 기간이 남아 있어도 온다. 입단하면 남은 계약은 새 계약으로 바뀐다.
+// 계약 만료 시즌에만 FA 제안을 받는다. 계약 중에는 같은 리그의 트레이드 요청만 가능하다.
 // 해외에서 나이가 들거나 퓨처스로 내려가면 국내 복귀 제안이 온다. 한국에서 자리를 잃은 베테랑에게는 대만 구단이 제안한다.
 
 // callUp이면 첫 시즌 1군을 보장하므로 연봉도 1군 기준이다
@@ -257,6 +258,7 @@ export function diversify(draft: GameState, candidates: TransferOffer[]): Transf
 // 한 경로가 다른 경로를 막지 않는다: 복귀 대상이라도 1군에서 뛰면 다른 리그 제안도 받을 수 있다
 export function offerTransfers(draft: GameState, rng: Rng): void {
   if (draft.pendingDecision) return;
+  if (draft.contracts.length === 0 || currentContract(draft).endSeason > draft.seasonNo) return;
   const league = leagueOf(draft.teamCode);
   const candidates: TransferOffer[] = [];
 
@@ -291,6 +293,7 @@ export function renewalOffer(state: GameState): TransferOffer | null {
 
 // 제안 화면에 쓰는 "이 구단이 나를 원하는 이유" 한 줄
 export function offerReason(state: GameState, offer: TransferOffer): string {
+  if (offer.trade) return "트레이드 요청을 받은 구단이 남은 계약을 그대로 인수하려 해요";
   const from = leagueOf(state.teamCode);
   const to = leagueOf(offer.teamCode);
   if (offer.callUp) return to === from ? "퓨처스에서의 활약을 보고 1군 자리를 약속했어요" : "주전 기회를 주려고 데려가려 해요";
@@ -312,19 +315,43 @@ export function decideTransfer(draft: GameState, choice: number | null): void {
   if (choice !== null || renewal) {
     const offer = renewal ?? draft.transferOffers[choice!];
     if (!offer) throw new EngineError("없는 제안입니다.");
-    const target = leagueOf(offer.teamCode);
+    const previous = currentContract(draft);
+    if (!renewal && offer.trade) {
+      if (leagueOf(offer.teamCode) !== leagueOf(draft.teamCode) || offer.teamCode === draft.teamCode || previous.endSeason <= draft.seasonNo) {
+        throw new EngineError("트레이드는 계약 기간 중 같은 리그의 다른 구단하고만 할 수 있어요.");
+      }
+    } else if (!renewal && previous.endSeason > draft.seasonNo) {
+      throw new EngineError("FA 이적은 현재 계약이 끝나는 시즌에 할 수 있어요.");
+    }
     draft.contracts.push({
-      // 윗 해외 리그로 가면 해외 진출, 같은 리그·아래 리그나 국내 복귀(대만에서 한국으로 오는 것도)는 FA 계약이다
-      type: renewal ? "re_sign" : target !== "KBO" && higher(target, leagueOf(draft.teamCode)) ? "posting" : "fa",
+      type: renewal ? "re_sign" : offer.trade ? "trade" : "fa",
       teamCode: offer.teamCode,
       startSeason: draft.seasonNo + 1,
-      endSeason: draft.seasonNo + offer.years,
-      salary: offer.salary,
+      endSeason: offer.trade ? previous.endSeason : draft.seasonNo + offer.years,
+      salary: offer.trade ? previous.salary : offer.salary,
       ...(offer.callUp ? { callUp: true } : {}),
     });
   }
   draft.transferOffers = [];
   draft.pendingDecision = null;
+}
+
+// 시즌 도중 이동하면 한 시즌의 팀별 기록이 섞이므로, 첫 버전은 결산 뒤 다음 시즌 합류로 제한한다.
+export function canRequestTrade(state: GameState): boolean {
+  if (state.careerStatus !== "active" || state.seasonNo === 0 || state.age >= FORCED_RETIREMENT_AGE || state.phase !== "wrap_up" || state.pendingDecision || state.pendingEvent || state.season.tradeRequested || state.contracts.length === 0) return false;
+  const contract = currentContract(state);
+  return contract.teamCode === state.teamCode && contract.startSeason <= state.seasonNo && contract.endSeason > state.seasonNo;
+}
+
+export function requestTrade(draft: GameState, rng: Rng): void {
+  if (!canRequestTrade(draft)) throw new EngineError("계약이 남은 시즌의 결산에서 한 번만 트레이드를 요청할 수 있어요.");
+  draft.season.tradeRequested = true;
+  const contract = currentContract(draft);
+  if (!chance(rng, TRADE.interestChance)) return;
+  const teams = drawTeams(rng, [leagueOf(draft.teamCode)], TRADE.maxOffers, [draft.teamCode]);
+  const offers = teams.map((teamCode) => ({ teamCode, years: contract.endSeason - draft.seasonNo, salary: contract.salary, trade: true }));
+  draft.transferOffers = withRanks(draft, offers, rng);
+  if (offers.length > 0) draft.pendingDecision = "transfer";
 }
 
 // 다음 시즌에 옮겨 갈 구단. 이적 계약이 없으면 null이다

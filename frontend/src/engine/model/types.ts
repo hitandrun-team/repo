@@ -126,6 +126,17 @@ export type SplitLines = {
 
 export type TeamRecord = { wins: number; losses: number };
 
+// 선정 당시 점수와 별도 친선 경기 기록. 정규시즌·통산·타이틀에는 합산하지 않는다.
+export type AllStarRecord = {
+  ovr: number;
+  popularity: number;
+  score: number;
+  selection: "starter" | "reserve" | "none";
+  status: "pending" | "played" | "declined" | "injured" | "unselected";
+  batting?: BattingLine;
+  pitching?: PitchingLine;
+};
+
 // 리그 순위표 한 줄. strength는 이번 시즌 구단 전력이고, 다른 구단끼리의 승부에만 쓴다 (GAME_RULES 5.3)
 export type Standing = TeamRecord & { teamCode: string; strength: number };
 
@@ -186,6 +197,7 @@ export type SeriesProgress = { stage: PostseasonStage; opponent: string; wins: n
 
 // 끝난 시즌 하나 (ERD career_seasons + 구간별 기록)
 export type SeasonRecord = SplitLines & {
+  allStar?: AllStarRecord;
   seasonNo: number;
   year: number;
   age: number;
@@ -211,6 +223,8 @@ export type SeasonRecord = SplitLines & {
 
 // 진행 중인 시즌
 export type SeasonProgress = SplitLines & {
+  allStar?: AllStarRecord;
+  tradeRequested?: boolean;
   team: TeamRecord;
   postseason: boolean;
   champion: boolean;
@@ -271,7 +285,7 @@ export type HighSchoolRecord = { school: string; tournaments: TournamentRecord[]
 // 시즌 결산에 온 이적 제안. years는 계약 기간, rank는 그 구단의 지난 시즌 순위다 (옛 세이브에는 없다)
 // callUp: 퓨처스에서 활약한 선수에게 1군 자리를 보장하는 제안. 받아들이면 첫 시즌은 OVR과 상관없이 1군에서 뛴다
 // star: 핵심 선수 특별 영입 (아래 리그의 고액 제안, 💬G35). 출전을 보장하지는 않는다
-export type TransferOffer = { teamCode: string; years: number; salary: number; rank?: number; callUp?: boolean; star?: boolean };
+export type TransferOffer = { teamCode: string; years: number; salary: number; rank?: number; callUp?: boolean; star?: boolean; trade?: boolean };
 
 // 엔진의 현재 상태 전체. 로컬 세이브와 서버의 career_saves.snapshot에 그대로 들어간다.
 export type GameState = {
@@ -343,6 +357,8 @@ export type PotentialAttempt = {
 
 // 사용자의 선택 하나. 선택 기록(career_saves.actions)에는 이것들이 순서대로 쌓인다.
 export type Action =
+  | { type: "allstar_decision"; participate: boolean }
+  | { type: "request_trade" }
   | { type: "train"; attribute: TrainingTarget }
   | { type: "special_training"; attribute: TrainingTarget }
   | { type: "buy_item"; item: string }

@@ -97,6 +97,7 @@ export const AWARDS: AwardContent[] = [
     name: "리그 MVP",
     level: "first_team",
     role: "pitcher",
+    leagues: ["KBO", "NPB", "CPBL"],
     conditions: [
       [
         { stat: "era", max: 2.0 },
@@ -111,7 +112,7 @@ export const AWARDS: AwardContent[] = [
     ],
     effect: { money: 5000, status: { popularity: 10 } },
   },
-  // 메이저리그 최고 투수상. MVP보다 기준이 낮다
+  // 게임에서는 MLB 투수의 대표 개인상을 MVP 대신 사이영상으로 둔다 (실제 MVP의 투수 자격을 뜻하지 않는다).
   {
     code: "cy_young",
     name: "사이영상",
@@ -147,6 +148,28 @@ export const AWARDS: AwardContent[] = [
       ],
     ],
     effect: { money: 4000, status: { popularity: 8 } },
+  },
+  {
+    code: "hank_aaron",
+    name: "행크 애런상",
+    level: "first_team",
+    role: "batter",
+    leagues: ["MLB"],
+    conditions: [[{ stat: "pa", min: QUALIFIED_PA }]],
+    race: { stat: "ops", leader: 1.13, spread: 0.045 },
+    effect: { money: 2000, status: { popularity: 6 } },
+  },
+  {
+    code: "reliever_of_year",
+    name: "올해의 구원투수상",
+    level: "first_team",
+    role: "pitcher",
+    leagues: ["MLB"],
+    conditions: [
+      [{ stat: "outs", min: 150 }, { stat: "era", max: 2.4 }, { stat: "saves", min: 22 }],
+      [{ stat: "outs", min: 180 }, { stat: "era", max: 2.0 }, { stat: "holds", min: 15 }],
+    ],
+    effect: { money: 2000, status: { popularity: 6 } },
   },
   {
     code: "rookie_batter",
@@ -365,3 +388,8 @@ export const AWARD_RANK = { step: 0.5, limit: 10 };
 export function findAward(code: string): AwardContent | undefined {
   return AWARDS.find((award) => award.code === code);
 }
+
+export const MLB_CELEBRATION_AWARDS = new Set([
+  "mvp_batter", "mvp_pitcher", "cy_young", "gold_glove", "silver_slugger",
+  "rookie_batter", "rookie_pitcher",
+]);

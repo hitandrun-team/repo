@@ -28,7 +28,7 @@ type Outing = Omit<PitchingLine, "games" | "gs" | "wins" | "losses" | "saves" | 
 
 // 투구 내용. 이닝마다 누상 주자를 따라가며 실점을 센다.
 // targetOuts만큼 아웃을 잡았거나 maxRuns만큼 실점하면 마운드를 내려간다.
-function pitchOuting(
+export function pitchOuting(
   rng: Rng,
   rates: ReturnType<typeof battersFacedRates>,
   targetOuts: number,

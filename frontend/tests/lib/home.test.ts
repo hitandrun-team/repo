@@ -54,7 +54,7 @@ describe("홈 숫자 칸", () => {
     const tiles = Object.fromEntries(gameTiles().map((tile) => [tile.label, tile.value]));
     expect(tiles["4개 리그의 구단"]).toBe(42);
     expect(tiles["고교 전국 대회"]).toBe(4);
-    expect(tiles["수상과 타이틀"]).toBe(23);
+    expect(tiles["수상과 타이틀"]).toBe(25);
   });
 
   it("타자는 통산 안타·홈런, 불펜 투수는 통산 승·세이브와 수상·우승을 보여 준다", () => {

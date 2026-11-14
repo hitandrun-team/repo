@@ -7,9 +7,9 @@ export { EngineError } from "./errors";
 export { validateCreationInput, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NAME_PATTERN } from "./player/createPlayer";
 export { attributeKeys, getAttribute } from "./player/attributes";
 export { currentContract } from "./season/seasonSimulator";
-export { nextTeam, offerReason, renewalOffer } from "./season/transfer";
+export { nextTeam, offerReason, renewalOffer, canRequestTrade } from "./season/transfer";
 export { eventChance } from "./season/events";
-export { awardRaces, mvpChecks, type AwardRace } from "./season/awards";
+export { awardRaces, mvpChecks, representativeAward, type AwardRace } from "./season/awards";
 export { canBuyItem, itemPrice, priceMultiplier, shopStock } from "./progression/shop";
 export {
   POTENTIAL_MAX_LEVEL,

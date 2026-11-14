@@ -157,7 +157,15 @@ const standingsTable = z.array(standing).superRefine((rows, context) => {
 
 const eventRecord = z.object({ code, gameNumber: count, option: count, success: z.boolean() });
 
+const allStarRecord = z.object({
+  ovr: count, popularity: statusValue, score: z.number().min(0).max(100),
+  selection: z.enum(["starter", "reserve", "none"]),
+  status: z.enum(["pending", "played", "declined", "injured", "unselected"]),
+  batting: battingLine.optional(), pitching: pitchingLine.optional(),
+});
+
 const seasonCommon = {
+  allStar: allStarRecord.optional(),
   ...splitLines,
   goal: code.refine((value) => findGoal(value) !== undefined).optional(),
   goalBonus: amount.optional(),
@@ -187,6 +195,7 @@ const seasonRecord = z.object({
 });
 
 const seasonProgress = z.object({
+  tradeRequested: z.boolean().optional(),
   ...seasonCommon,
   rotationSlot: count,
   // 리그마다 구단 수가 다르다 (대만 6, 한국 10, 일본 12, 미국 14)
@@ -351,6 +360,7 @@ const gameState: z.ZodType<GameState> = z.object({
         rank: count.optional(),
         callUp: z.boolean().optional(),
         star: z.boolean().optional(),
+        trade: z.boolean().optional(),
       }),
     )
     .max(TRANSFER.maxOffers),
@@ -377,6 +387,8 @@ const creationInput: z.ZodType<CreationInput> = z.object({
 const trainingTarget = z.union([z.enum(BATTER_ATTRIBUTES), z.enum(PITCHER_ATTRIBUTES)]);
 
 const action: z.ZodType<Action> = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("allstar_decision"), participate: z.boolean() }),
+  z.object({ type: z.literal("request_trade") }),
   z.object({ type: z.literal("train"), attribute: trainingTarget }),
   z.object({ type: z.literal("special_training"), attribute: trainingTarget }),
   z.object({ type: z.literal("buy_item"), item: code }),

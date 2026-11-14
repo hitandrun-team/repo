@@ -155,6 +155,7 @@ export function finishSeason(draft: GameState): void {
   const contract = currentContract(draft);
   draft.money += contract.salary;
   const record: SeasonRecord = {
+    ...(draft.season.allStar ? { allStar: structuredClone(draft.season.allStar) } : {}),
     seasonNo: draft.seasonNo,
     year: draft.year,
     age: draft.age,

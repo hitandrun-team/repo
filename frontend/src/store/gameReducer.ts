@@ -1,4 +1,5 @@
 import { DEFAULT_GEAR, DEFAULT_LOOK } from "@/content/appearance";
+import { MLB_CELEBRATION_AWARDS } from "@/content/awards";
 import { SCHOOLS, leagueOf } from "@/content/teams";
 import {
   BATTER_ARCHETYPES,
@@ -47,7 +48,7 @@ export type GameStore = {
   seasonSummary: boolean;
   // 시즌이 바뀌며 1군·퓨처스가 달라졌을 때 알릴 새 소속
   levelChange: Level | null;
-  // 메이저리그 MVP 축하 팝업. 닫으면 시즌 결산 팝업이 뜬다
+  // 메이저리그 주요 수상 축하 팝업. 닫으면 시즌 결산 팝업이 뜬다
   celebration: boolean;
   // 방금 새 커리어를 만들었다. 경기 화면에서 로그인 권유 팝업을 한 번 띄운다 (FE.md 5.3)
   welcome: boolean;
@@ -144,11 +145,11 @@ function editInput(state: GameStore, change: Partial<CreationInput>): GameStore 
   return { ...state, input: { ...next, ...draft }, roleDrafts: drafts };
 }
 
-// 방금 끝난 시즌에 메이저리그에서 리그 MVP를 받았는지
+// 예전 투수 MVP도 기록을 보존해 축하한다. 새 시즌의 MLB 투수 대표상은 사이영상이다.
 export function celebratesMvp(game: GameState | null): boolean {
   const record = game?.history[game.history.length - 1];
   if (!game || !record || record.seasonNo !== game.seasonNo) return false;
-  return leagueOf(record.teamCode) === "MLB" && record.awards.some((code) => code.startsWith("mvp_"));
+  return leagueOf(record.teamCode) === "MLB" && record.awards.some((code) => MLB_CELEBRATION_AWARDS.has(code));
 }
 
 // 고교에서 프로로 넘어갈 때는 드래프트 팝업이 소속을 알려 주므로 따로 띄우지 않는다

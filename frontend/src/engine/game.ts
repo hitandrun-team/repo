@@ -24,7 +24,8 @@ import {
 import { resolveEvent } from "./season/events";
 import { playPostseason } from "./season/postseason";
 import { statusAtAllstar } from "./season/status";
-import { decideTransfer, offerTransfers } from "./season/transfer";
+import { decideTransfer, offerTransfers, requestTrade } from "./season/transfer";
+import { decideAllStar, selectAllStar } from "./season/allStar";
 import { holdDraft, isHighSchool, playTournaments, startProCareer } from "./season/highSchool";
 
 // 엔진의 진입점. 모든 진행은 "현재 상태 + 선택 → 다음 상태" 하나로 처리한다.
@@ -136,6 +137,7 @@ function playPhase(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
     if (draft.pendingEvent) return;
     draft.status = statusAtAllstar(draft.status);
     draft.phase = "allstar";
+    selectAllStar(draft);
     draft.trainingsLeft = TRAINING.perHub;
     draft.specialTrainingsLeft = TRAINING.specialAtAllstar;
     return;
@@ -174,6 +176,10 @@ function advance(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
       playPhase(draft, rng, log);
       return;
     case "allstar":
+      // 후반기로 바로 넘어가는 선택은 남아 있는 친선 경기 참여를 사양한 것으로 남긴다.
+      if (!isHighSchool(draft)) {
+        if (draft.season.allStar?.status === "pending") decideAllStar(draft, false);
+      }
       draft.phase = "second_half";
       playPhase(draft, rng, log);
       return;
@@ -238,6 +244,12 @@ export function stepWithLog(state: GameState, action: Action): { state: GameStat
   const log: GameLogEntry[] = [];
 
   switch (action.type) {
+    case "allstar_decision":
+      decideAllStar(draft, action.participate);
+      break;
+    case "request_trade":
+      requestTrade(draft, rng);
+      break;
     case "train":
       train(draft, action.attribute, rng, false);
       break;

@@ -2,6 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { TeamName } from "@/components/TeamName";
+import { AllStarRecord } from "@/components/AllStarRecord";
 import { LEVEL_LABELS, SPLIT_LABELS } from "@/content/labels";
 import {
   SPLITS,
@@ -14,6 +15,7 @@ import {
   type PitchingLine,
   type SplitLines,
   type TeamRecord,
+  type AllStarRecord as AllStar,
 } from "@/engine";
 import {
   avg,
@@ -35,6 +37,7 @@ import {
 import styles from "@/components/game.module.css";
 
 type Row = SplitLines & {
+  allStar?: AllStar;
   key: string;
   year: string;
   age: number | null;
@@ -254,6 +257,7 @@ export function SeasonTable({ game }: { game: GameState }) {
                   </tr>
                   {isOpen && <SplitRows row={row} isBatter={isBatter} position={position} />}
                   {isOpen && isBatter && <DefenseRow line={b} columns={16} />}
+                  {isOpen && row.allStar && <tr><td colSpan={isBatter ? 17 : 19}><AllStarRecord record={row.allStar} /></td></tr>}
                 </Fragment>
               );
             })}
