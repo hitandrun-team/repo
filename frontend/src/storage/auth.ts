@@ -5,7 +5,7 @@
 // 클라이언트 ID(NEXT_PUBLIC_GOOGLE_CLIENT_ID)는 공개 값이다. 클라이언트 보안 비밀은 서버 .env에만 둔다.
 
 import { z } from "zod";
-import { API_PREFIX, serverRequest, type ServerClient, type ServerError, type ServerResult } from "./remote";
+import { API_PREFIX, serverRequest, withSession, type ServerClient, type ServerError, type ServerResult } from "./remote";
 
 export const GOOGLE_CALLBACK_PATH = "/auth/google/callback";
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -151,16 +151,14 @@ export async function reissueSession(client: ServerClient, session: Session): Pr
   return { ok: true, value: { ...session, accessToken: result.value.access_token, refreshToken: result.value.refresh_token } };
 }
 
-// 서버에 저장된 refresh token을 지운다. 출입증이 끝났으면 한 번 새로 받아서 다시 한다.
+// 서버에 저장된 refresh token을 지운다. 401이 나면 자동으로 갱신 후 재시도한다.
 // 실패해도 이 기기의 로그인 정보는 부르는 쪽에서 지운다
-export async function logoutOnServer(client: ServerClient, session: Session): Promise<ServerResult<undefined>> {
-  const logout = (accessToken: string) =>
-    serverRequest({ ...client, accessToken }, `${API_PREFIX}/auth/logout`, { method: "POST" });
-  const first = await logout(session.accessToken);
-  if (first.ok || !(first.error.kind === "http" && first.error.status === 401)) return first;
-  const renewed = await reissueSession(client, session);
-  if (!renewed.ok) return renewed;
-  return logout(renewed.value.accessToken);
+export async function logoutOnServer(
+  client: ServerClient,
+  session: Session,
+  onRefresh: (session: Session) => void = () => {},
+): Promise<ServerResult<undefined>> {
+  return serverRequest(withSession(client, session, onRefresh), `${API_PREFIX}/auth/logout`, { method: "POST" });
 }
 
 export function loginErrorMessage(error: LoginError, describe: (error: ServerError) => string): string {

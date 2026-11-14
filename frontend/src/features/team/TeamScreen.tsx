@@ -29,8 +29,8 @@ import {
   type SlotCode,
 } from "@/lib/myTeam";
 import { parseMyTeam } from "@/storage/myTeam";
-import { asUser, fetchMyTeam, saveMyTeam, serverClient, type ServerClient } from "@/storage/remote";
-import { useSession } from "@/store/session";
+import { fetchMyTeam, saveMyTeam, serverClient, withSession, type ServerClient } from "@/storage/remote";
+import { saveSession, useSession } from "@/store/session";
 import { TeamField } from "./TeamField";
 import { useRetiredPlayers } from "./useRetiredPlayers";
 import css from "./team.module.css";
@@ -47,7 +47,7 @@ export function TeamScreen() {
   const [client] = useState<ServerClient | null>(() => serverClient());
   const session = useSession();
   // 로그인했으면 그 계정으로, 아니면 개발용 사용자 번호로 부른다 (설정 화면의 서버 저장과 같다)
-  const target = client && session ? asUser(client, session) : client;
+  const target = client && session ? withSession(client, session, saveSession) : client;
 
   return (
     <div className={css.screen}>

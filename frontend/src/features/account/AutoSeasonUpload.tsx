@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createSave } from "@/storage/saveFile";
-import { pushCareer, serverClient } from "@/storage/remote";
+import { withSession, pushCareer, serverClient } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
 import { saveSession, useSession } from "@/store/session";
 
@@ -35,7 +35,8 @@ export function AutoSeasonUpload() {
     if (!client || !g || !cw) return;
     if (sess === null && client.userId === null) return;
 
-    pushCareer(client, createSave(cw, acts, g), sess ?? undefined, saveSession);
+    const authedClient = sess ? withSession(client, sess, saveSession) : client;
+    pushCareer(authedClient, createSave(cw, acts, g));
   }, [store.ready, game?.history.length, client]);
 
   return null;
