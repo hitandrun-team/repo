@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException
@@ -36,21 +37,24 @@ class SeasonService:
         if not team:
             raise AppException(404, "TEAM_NOT_FOUND", f"Team code '{req.team_code}' not found.")
 
-        season = await self.season_repo.create_season({
-            "career_id": career.id,
-            "season_no": req.season_no,
-            "year": req.year,
-            "age": req.age,
-            "team_id": team.id,
-            "level": req.level,
-            "ovr_end": req.ovr_end,
-            "is_champion": req.is_champion,
-            "postseason": req.postseason,
-            "salary": req.salary,
-            "rank": req.rank,
-            "injury_count": req.injury_count,
-            "games_missed": req.games_missed,
-        })
+        try:
+            season = await self.season_repo.create_season({
+                "career_id": career.id,
+                "season_no": req.season_no,
+                "year": req.year,
+                "age": req.age,
+                "team_id": team.id,
+                "level": req.level,
+                "ovr_end": req.ovr_end,
+                "is_champion": req.is_champion,
+                "postseason": req.postseason,
+                "salary": req.salary,
+                "rank": req.rank,
+                "injury_count": req.injury_count,
+                "games_missed": req.games_missed,
+            })
+        except IntegrityError:
+            raise AppException(409, "SEASON_ALREADY_EXISTS", "Season record already submitted.")
 
         for split_item in req.splits:
             if split_item.batting:

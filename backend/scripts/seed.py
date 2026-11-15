@@ -3,12 +3,15 @@
 사용법: backend/ 디렉토리에서 python scripts/seed.py
 """
 import asyncio
+import os
+from pathlib import Path
 
+from dotenv import load_dotenv
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 
-from app.core.config import settings
+load_dotenv(Path(__file__).parent.parent / ".env")
 
 TEAMS = [
     # KBO
@@ -22,6 +25,9 @@ TEAMS = [
     {"code": "changwon_dinos",   "name": "창원 다이노스",    "league": "KBO"},
     {"code": "gocheok_heroes",   "name": "고척 히어로즈",    "league": "KBO"},
     {"code": "jamsil_bears",     "name": "잠실 베어스",      "league": "KBO"},
+    # KBO 퓨처스 전용
+    {"code": "sangmu_phoenix",   "name": "상무 피닉스 야구단","league": "KBO"},
+    {"code": "ulsan_whales",     "name": "울산 웨일즈",      "league": "KBO"},
     # NPB
     {"code": "tokyo_giants",     "name": "도쿄 자이언츠",    "league": "NPB"},
     {"code": "osaka_tigers",     "name": "오사카 타이거스",  "league": "NPB"},
@@ -35,6 +41,9 @@ TEAMS = [
     {"code": "jingu_swallows",   "name": "진구 스왈로즈",    "league": "NPB"},
     {"code": "chiba_marines",    "name": "지바 마린스",      "league": "NPB"},
     {"code": "saitama_lions",    "name": "사이타마 라이온즈","league": "NPB"},
+    # NPB 팜 전용
+    {"code": "niigata_albirex",  "name": "니가타 알비렉스",  "league": "NPB"},
+    {"code": "shizuoka_hayate",  "name": "시즈오카 하야테",  "league": "NPB"},
     # MLB
     {"code": "bronx_yankees",    "name": "브롱크스 양키스",  "league": "MLB"},
     {"code": "fenway_redsox",    "name": "펜웨이 레드삭스",  "league": "MLB"},
@@ -62,6 +71,10 @@ TEAMS = [
 AWARDS = [
     {"code": "mvp_batter",             "name": "리그 MVP",          "scope": "regular"},
     {"code": "mvp_pitcher",            "name": "리그 MVP",          "scope": "regular"},
+    {"code": "cy_young",               "name": "사이영상",          "scope": "regular"},
+    {"code": "sawamura",               "name": "사와무라상",         "scope": "regular"},
+    {"code": "hank_aaron",             "name": "행크 애런상",        "scope": "regular"},
+    {"code": "reliever_of_year",       "name": "올해의 구원투수상",  "scope": "regular"},
     {"code": "rookie_batter",          "name": "신인왕",            "scope": "regular"},
     {"code": "rookie_pitcher",         "name": "신인왕",            "scope": "regular"},
     {"code": "batting_title",          "name": "타격왕",            "scope": "regular"},
@@ -84,7 +97,7 @@ AWARDS = [
 
 
 async def seed():
-    engine = create_async_engine(settings.DATABASE_URL)
+    engine = create_async_engine(os.environ["DATABASE_URL"])
     async_session = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     async with async_session() as session:
