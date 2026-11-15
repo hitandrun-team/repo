@@ -3,6 +3,7 @@ import { createCareer, createGame, step, type Action, type GameLogEntry, type Ga
 import { emptyPitchingLine, sumPitchingLines } from "@/engine/model/lines";
 import { INITIAL_STORE, gameReducer } from "@/store/gameReducer";
 import { browserSaveStorage, SAVE_KEY, clearSave, loadSave, writeSave, type SaveStorage } from "@/storage/local";
+import { HAIR_STYLES } from "@/content/appearance";
 import { JAPAN_TEAMS, USA_TEAMS } from "@/content/teams";
 import { SAVE_VERSION } from "@/storage/migrate";
 import { createSave, parseSave, type SaveFile } from "@/storage/saveFile";
@@ -133,14 +134,28 @@ describe("세이브 검사 (FE.md 9장)", () => {
     expect(result).toEqual({ ok: false, message: "더 새로운 버전의 게임에서 만든 세이브예요. 게임을 새로고침해 주세요." });
   });
 
-  it("잠깐 있다 없어진 헤어(4~7번)로 만든 선수는 단정한 머리로 읽는다", () => {
+  it("복원한 헤어(4~7번)의 번호를 보존하고 알 수 없는 번호만 기본으로 읽는다", () => {
     const result = parseEdited((raw) => {
       raw.state.player.look.hair = 5;
       raw.createdWith.look.hair = 7;
     });
-    expect(result.ok && result.save.state.player.look.hair).toBe(0);
-    expect(result.ok && result.save.createdWith.look.hair).toBe(0);
+    expect(result.ok && result.save.state.player.look.hair).toBe(5);
+    expect(result.ok && result.save.createdWith.look.hair).toBe(7);
     expect(parseEdited((raw) => (raw.state.player.look.hair = -1)).ok).toBe(false);
+    const unknown = parseEdited(raw => { raw.state.player.look.hair = 999; });
+    expect(unknown.ok && unknown.save.state.player.look.hair).toBe(0);
+  });
+
+  it("14종 헤어의 생성 입력과 현재 외형은 저장·복원 뒤에도 같다", () => {
+    expect(HAIR_STYLES).toHaveLength(14);
+    for (let hair = 0; hair < HAIR_STYLES.length; hair++) {
+      const saved = parseEdited(raw => { raw.state.player.look.hair = hair; raw.createdWith.look.hair = hair; });
+      expect(saved.ok).toBe(true);
+      if (saved.ok) {
+        expect(saved.save.state.player.look.hair).toBe(hair);
+        expect(saved.save.createdWith.look.hair).toBe(hair);
+      }
+    }
   });
 
   it("빠진 값이나 틀린 자료형을 막는다", () => {
@@ -579,7 +594,7 @@ describe("v18 일본 리그 편성 이전", () => {
     const parsed=parseSave(JSON.stringify(raw));
     expect(parsed.ok).toBe(true);
     if(!parsed.ok)return;
-    expect(parsed.save.saveVersion).toBe(18);
+    expect(parsed.save.saveVersion).toBe(21);
     expect(parsed.save.state).toEqual(game);
     expect(parsed.save.state.season.standings.some(row=>row.group)).toBe(false);
   });

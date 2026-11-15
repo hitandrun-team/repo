@@ -1,6 +1,7 @@
 // 선수 외형 목록. 그림과 이름만 바뀌고 능력치나 경기 결과에는 영향을 주지 않는다.
 // 팀 색은 가상 구단용이라 실제 구단의 색 조합이나 로고를 쓰지 않는다.
 
+import { HAIR_ART } from "./hairArt.ts";
 import type { BatterGear, Look, PitcherGear } from "@/engine/model/types";
 import type { Delivery } from "@/engine/model/values";
 
@@ -15,7 +16,8 @@ export const SKIN_TONES: { label: string; ramp: Ramp }[] = [
   { label: "어두운 톤", ramp: ["#5f3d25", "#84593a", "#a27350"] },
 ];
 
-export const HAIR_STYLES = [{ label: "단정한 머리" }, { label: "빡빡이" }, { label: "웨이브" }, { label: "장발" }];
+// 0~7은 예전 번호를 복원하고 새 모양은 뒤에만 더한다.
+export const HAIR_STYLES = HAIR_ART.map(({ label }) => ({ label }));
 
 export const HAIR_COLORS: { label: string; ramp: Ramp }[] = [
   { label: "검정", ramp: ["#17151b", "#2a262f", "#454049"] },

@@ -1,0 +1,16 @@
+{
+  "generator": "pixelfx 0.3.1 Painter/Layer",
+  "styles": 14,
+  "source": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "sourceCommit": "5294518ce7c72e48b6100a744596e0acf57f2826",
+  "anchor": [
+    16,
+    16
+  ],
+  "size": [
+    32,
+    36
+  ],
+  "runtime": "palette-index masks; no new dependency"
+}

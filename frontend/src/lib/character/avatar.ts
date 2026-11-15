@@ -2,6 +2,7 @@
 // 색을 팔레트로 받아서 외형을 고르면 바로 반영된다. 투수와 타자가 같은 머리와 몸을 쓴다.
 // 픽셀 버퍼에만 그리므로 브라우저 없이도 돌아간다. 화면에 올리는 일은 PlayerAvatar가 한다.
 
+import { HAIR_ART, type HairLayer } from "@/content/hairArt";
 import { BATS, BODIES, GLOVES, HAIR_COLORS, SKIN_TONES, UNIFORMS, type Ramp } from "@/content/appearance";
 import type { BatterGear, CreationInput, Look, PitcherGear, Player, PlayerType } from "@/engine";
 import {
@@ -181,76 +182,35 @@ const EYES = {
   far: ["...", "KKK", "KGW", "DDW", "TT."],
 };
 
-// 뒤통수와 뒷머리. 모자를 써도 귀 뒤로 보이는 부분이라 머리 모양의 차이가 여기서 드러난다
-function hairBack(q: Pixels, x: number, y: number, brim: number, style: number, c: number): void {
-  if (style === 1) {
-    // 빡빡이: 아주 짧게 밀어서 뒤통수에 얇게 붙고 귀 위에서 끝난다
-    poly(q, [[x - 25, brim], [x - 11, brim], [x - 12, y - 6], [x - 18, y - 5], [x - 24, y - 7], [x - 26, y - 9]], c);
-    return;
-  }
-  poly(q, [[x - 25, brim], [x - 8, brim], [x - 10, y + 9], [x - 15, y + 12], [x - 20, y + 9], [x - 25, y + 3], [x - 26, y - 3]], c);
-  if (style === 2) {
-    // 웨이브: 목덜미에서 안쪽으로 말린다
-    poly(q, [[x - 26, y - 6], [x - 31, y + 2], [x - 28, y + 9], [x - 31, y + 15], [x - 24, y + 21], [x - 14, y + 19], [x - 9, y + 13], [x - 15, y + 12], [x - 20, y + 13], [x - 21, y + 7]], c);
-  } else if (style === 3) {
-    // 장발: 어깨까지 내려와 끝이 살짝 바깥으로 뻗친다
-    poly(q, [[x - 27, y - 10], [x - 10, y - 2], [x - 8, y + 18], [x - 13, y + 29], [x - 22, y + 33], [x - 35, y + 35], [x - 29, y + 26], [x - 29, y + 10]], c);
-  }
-}
-
-function hairFront(q: Pixels, x: number, y: number, brim: number, style: number, c: number): void {
-  if (style === 1) {
-    // 빡빡이: 앞머리 없이 관자놀이에만 짧은 머리가 보인다
-    poly(q, [[x - 24, brim - 2], [x - 12, brim - 2], [x - 13, brim + 3], [x - 24, brim + 4]], c);
-    return;
-  }
-  if (style === 2) {
-    // 웨이브: 앞머리가 물결처럼 내려온다
-    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 4], [x + 18, y - 1], [x + 12, y - 6], [x + 5, y - 2], [x - 1, y - 7], [x - 8, y - 3], [x - 14, y - 7], [x - 20, y - 2], [x - 24, y - 4]], c);
-    return;
-  }
-  if (style === 3) {
-    // 장발: 앞머리를 옆으로 넘긴다
-    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 3], [x + 17, y - 8], [x + 6, y - 9], [x - 8, y - 6], [x - 18, y + 1], [x - 24, y + 1]], c);
-    return;
-  }
-  // 단정한 머리: 앞머리 끝이 들쭉날쭉하게 이마로 내려온다
-  const tips: Point[] = [[x + 24, y - 3], [x + 23, y + 3], [x + 21, y - 3], [x + 18, y - 3], [x + 15, y - 8], [x + 11, y - 3], [x + 8, y - 7], [x + 4, y - 3], [x + 1, y - 8], [x - 3, y - 2], [x - 7, y - 7], [x - 11, y + 2], [x - 14, y - 6], [x - 20, y + 1]];
-  poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], ...tips], c);
-}
-
-// 모자를 벗었을 때 보이는 정수리. brim은 모자 챙이 오는 높이다
-function hairTop(q: Pixels, x: number, brim: number, style: number, c: number): void {
-  if (style === 1) {
-    // 빡빡이: 부피 없이 둥근 두상을 따라 얇게 덮는다
-    ellipse(q, x, brim + 2, 23, 14, c);
-    rect(q, 0, brim + 3, q.width * q.unit, 80, 0);
-    return;
-  }
-  ellipse(q, x, brim, 26, 19, c);
-  rect(q, 0, brim + 3, q.width * q.unit, 80, 0);
-  if (style === 2) {
-    // 웨이브: 정수리가 부드럽게 물결친다
-    poly(q, [[x - 27, brim + 2], [x - 29, brim - 9], [x - 23, brim - 14], [x - 20, brim - 21], [x - 11, brim - 20], [x - 5, brim - 25], [x + 5, brim - 21], [x + 13, brim - 24], [x + 20, brim - 17], [x + 27, brim - 13], [x + 28, brim + 2]], c);
-  } else if (style === 3) {
-    // 장발: 가르마를 타고 양옆으로 내린다
-    poly(q, [[x - 27, brim + 2], [x - 25, brim - 12], [x - 14, brim - 20], [x + 2, brim - 21], [x + 18, brim - 18], [x + 27, brim - 8], [x + 27, brim + 2]], c);
-  }
+// 생성된 팔레트 마스크를 눈과 같은 픽셀 기준점에 맞춘다. 가르마·앞머리·옆머리가 한 레이어로 이어진다.
+function hairLayer(board: Board, layer: HairLayer, x: number, y: number, tones: Colors): void {
+  const cx = Math.round(x / UNIT), cy = Math.round(y / UNIT);
+  board.raw(q => {
+    layer.rows.forEach((row, dy) => {
+      for (let dx = 0; dx < row.length; dx++) {
+        const value = Number(row[dx]);
+        if (value >= 1 && value <= 3) plot(q, cx + layer.x + dx, cy + layer.y + dy, tones[value - 1]);
+      }
+    });
+  });
 }
 
 // 머리. (x, y)는 얼굴 가운데다. 투수와 타자가 같은 머리를 쓴다
 function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet: boolean, bare: boolean, neck = { left: -4, right: 10, bottom: 21 }): void {
   const { skin, skinLine, cap } = p;
   const hair = look.hair === 1 ? stubbleOf(p.hair, skin) : p.hair;
+  const art = HAIR_ART[look.hair] ?? HAIR_ART[0];
   const brim = y - 12;
   const f = board.figure;
   const cx = Math.round(x / UNIT);
   const cy = Math.round(y / UNIT);
 
-  board.part(hair, (q, c) => hairBack(q, x, y, brim, look.hair, c), 2, 1);
+  hairLayer(board, bare ? art.back : art.coveredBack, x, y, hair);
 
   // 얼굴과 목. 한 덩어리로 그려서 사이에 선이 생기지 않는다. 턱은 시선 쪽으로 좁아진다
   board.raw((q) => {
+    // 가르마 사이에는 빈 배경 대신 두피가 이어져야 한다. 앞머리 아래와 같은 피부 마스크에 합친다.
+    if (bare) ellipse(q, x, y - 10, 18, 13, skin[1]);
     poly(q, [[x - 19, brim], [x + 21, brim], [x + 21, y + 8], [x + 17, y + 12], [x + 12, y + 15], [x + 4, y + 15], [x - 5, y + 11], [x - 12, y + 7], [x - 17, y + 3], [x - 19, y]], skin[1]);
     poly(q, [[x + neck.left, y + 10], [x + neck.right, y + 13], [x + neck.right, y + neck.bottom], [x + neck.left, y + neck.bottom]], skin[1]);
   });
@@ -268,13 +228,8 @@ function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet
   plot(f, cx + 5, cy + 3, skinLine);
   rect(f, x + 6, y + 11, 6, 1, MOUTH[0]);
 
-  // 앞머리: 모자 아래로 내려오고 사이로 이마가 보인다
-  board.part(hair, (q, c) => hairFront(q, x, y - 2, brim, look.hair, c), 2, 1);
-
-  if (bare) {
-    board.part(hair, (q, c) => hairTop(q, x, brim, look.hair, c), 2, 1);
-    return;
-  }
+  hairLayer(board, bare ? art.front : art.coveredFront, x, y, hair);
+  if (bare) return;
 
   if (helmet) {
     board.part(cap, (q, c) => {
@@ -294,7 +249,7 @@ function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet
 
   // 챙
   board.part(cap, (q, c) => {
-    poly(q, [[x + 2, brim + 1], [x + 14, brim - 4], [x + 26, brim - 3], [x + 33, brim + 1], [x + 33, brim + 4], [x + 20, brim + 3], [x + 6, brim + 5]], c);
+    poly(q, [[x + 2, brim + 1], [x + 14, brim - 4], [x + 26, brim - 3], [x + 33, brim + 1], [x + 33, brim + 4], [x + 20, brim + 2], [x + 6, brim + 2]], c);
   }, 2, 1);
   sprite(f, H_MARK, cx + 2, Math.round(brim / UNIT) - 8, { X: p.capMark });
 }

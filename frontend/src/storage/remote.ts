@@ -282,6 +282,8 @@ function seasonRecordBody(record: SeasonRecord) {
 
 async function pushSeasonRecords(client: ServerClient, history: SeasonRecord[]): Promise<ServerError | null> {
   for (const record of history) {
+    // 서버 시즌 API에는 군 복무 구분이 아직 없다. 복무 기록은 전체 세이브에만 보존한다.
+    if (record.service) continue;
     const result = await serverRequest(client, `${API_PREFIX}/seasons/records`, {
       method: "POST",
       body: seasonRecordBody(record),

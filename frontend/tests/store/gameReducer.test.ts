@@ -107,9 +107,20 @@ describe("게임 화면 상태", () => {
     const created = run([{ type: "edit", input: { name: "시험선수" } }, { type: "create", seed: "welcome" }]);
     expect(created.welcome).toBe(true);
     expect(gameReducer(created, { type: "welcome_close" }).welcome).toBe(false);
-    const save = { saveVersion: 18 as const, savedAt: "", createdWith: created.createdWith!, actions: [], state: created.game! };
+    const save = { saveVersion: 21 as const, savedAt: "", createdWith: created.createdWith!, actions: [], state: created.game! };
     expect(gameReducer(created, { type: "restore", save }).welcome).toBe(false);
     expect(gameReducer(created, { type: "reset" }).welcome).toBe(false);
+  });
+
+  it("상무 입단과 복무 중에는 승강 팝업을 띄우지 않고 일반 강등은 유지한다", () => {
+    const store = proStart("sangmu-popup");
+    const game = { ...store.game!, phase: "wrap_up" as const, age: 27, level: "first_team" as const, pendingDecision: null,
+      military: { status: "pending" as const, planned: "sangmu" as const, decisionSeason: store.game!.seasonNo, applications: [] } };
+    const entered = gameReducer({ ...store, game }, { type: "act", action: { type: "advance" } });
+    expect(entered.game).toMatchObject({ teamCode: "sangmu_phoenix", level: "futures", military: { status: "sangmu" } });
+    expect(entered.levelChange).toBeNull();
+    const ordinary = gameReducer({ ...store, game: { ...game, age: 19, ovr: 45, military: { status: "not_required", applications: [] } } }, { type: "act", action: { type: "advance" } });
+    expect(ordinary.levelChange).toBe("futures");
   });
 
   it("버튼으로 진행한 커리어를 시드와 선택 기록만으로 똑같이 다시 계산한다", () => {

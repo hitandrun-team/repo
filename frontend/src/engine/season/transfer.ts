@@ -1,3 +1,4 @@
+import { serving } from "./military";
 import { AWARD_LEAGUE_SCALE } from "@/content/awards";
 import { LEAGUE_CODES, LEAGUE_TEAMS, findTeam, leagueOf, schoolLeague, type LeagueCode } from "@/content/teams";
 import { FIRST_TEAM_OVR, LEAGUE_RULES, TRADE, TRANSFER, leagueOvr } from "@/content/tuning";
@@ -257,7 +258,7 @@ export function diversify(draft: GameState, candidates: TransferOffer[]): Transf
 // 이적 시장. 복귀·퓨처스 1군 보장·윗 리그 도전·아래 리그 영입·같은 리그 이적을 각각 따로 뽑아 후보로 모은 뒤 고른다.
 // 한 경로가 다른 경로를 막지 않는다: 복귀 대상이라도 1군에서 뛰면 다른 리그 제안도 받을 수 있다
 export function offerTransfers(draft: GameState, rng: Rng): void {
-  if (draft.pendingDecision) return;
+  if (serving(draft) || draft.pendingDecision) return;
   if (draft.contracts.length === 0 || currentContract(draft).endSeason > draft.seasonNo) return;
   const league = leagueOf(draft.teamCode);
   const candidates: TransferOffer[] = [];
@@ -284,6 +285,7 @@ export function offerTransfers(draft: GameState, rng: Rng): void {
 
 // 계약이 만료되는 시즌에 현 구단이 제시하는 1년 재계약. 기록으로 계산하므로 별도 저장하지 않는다
 export function renewalOffer(state: GameState): TransferOffer | null {
+  if (serving(state)) return null;
   if (state.careerStatus !== "active" || state.contracts.length === 0) return null;
   const contract = currentContract(state);
   if (contract.teamCode !== state.teamCode || contract.endSeason > state.seasonNo) return null;
@@ -339,6 +341,7 @@ export function decideTransfer(draft: GameState, choice: number | null): void {
 
 // 시즌 도중 이동하면 한 시즌의 팀별 기록이 섞이므로, 첫 버전은 결산 뒤 다음 시즌 합류로 제한한다.
 export function canRequestTrade(state: GameState): boolean {
+  if (serving(state)) return false;
   if (state.careerStatus !== "active" || state.seasonNo === 0 || state.age >= FORCED_RETIREMENT_AGE || state.phase !== "wrap_up" || state.pendingDecision || state.pendingEvent || state.season.tradeRequested || state.contracts.length === 0) return false;
   const contract = currentContract(state);
   return contract.teamCode === state.teamCode && contract.startSeason <= state.seasonNo && contract.endSeason > state.seasonNo;

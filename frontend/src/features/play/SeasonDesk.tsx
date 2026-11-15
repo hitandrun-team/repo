@@ -11,7 +11,7 @@ type Props = { game: GameState; onAct: (action: Action) => void };
 // 홈의 시즌 책상: 시즌 목표(고르기·진행도), 감독 한마디, 올스타 브레이크의 후반기 추격판 (💬G36).
 // 목표를 이루면 시즌 결산에서 구단주 인센티브를 받는다 (💬G38). 고르면 바꿀 수 없다
 export function SeasonDesk({ game, onAct }: Props) {
-  if (isHighSchool(game) || game.careerStatus !== "active") return null;
+  if (["active", "sangmu"].includes(game.military?.status ?? "") || isHighSchool(game) || game.careerStatus !== "active") return null;
   const choosing = canChooseGoal(game);
   const goal = currentGoal(game);
   const role = goalRole(game);
@@ -67,7 +67,7 @@ export function SeasonDesk({ game, onAct }: Props) {
 
 // 훈련 아래에서 시즌 목표와 별도로 살펴보는 타이틀 경쟁
 export function ChaseBoard({ game }: { game: GameState }) {
-  if (isHighSchool(game) || game.careerStatus !== "active" || game.phase !== "allstar") return null;
+  if (["active", "sangmu"].includes(game.military?.status ?? "") || isHighSchool(game) || game.careerStatus !== "active" || game.phase !== "allstar") return null;
   const chase = chaseBoard(game);
   if (chase.length === 0) return null;
   return (

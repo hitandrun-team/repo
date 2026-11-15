@@ -14,6 +14,9 @@ import { HandshakeModal } from "./HandshakeModal";
 import { ItemShop } from "./ItemShop";
 import { LevelChangeModal } from "./LevelChangeModal";
 import { MvpCelebration } from "./MvpCelebration";
+import { militaryDecisionDue } from "@/engine";
+import { NationalTeamModal } from "./NationalTeamModal";
+import { MilitaryPanel } from "./MilitaryPanel";
 import { AllStarPanel } from "./AllStarPanel";
 import { TradeRequest } from "./TradeRequest";
 import { PhaseActions } from "./PhaseActions";
@@ -71,7 +74,7 @@ export function PlayScreen() {
           <TradeRequest key={`trade-${game.seed}-${game.seasonNo}`} game={game} onAct={(action) => dispatch({ type: "act", action })} />
           {(game.phase === "preseason" || game.phase === "allstar") &&
             game.careerStatus === "active" &&
-            !isHighSchool(game) && (
+            !isHighSchool(game) && game.military?.status !== "active" && (
               <ItemShop
                 game={game}
                 onOpen={() => setShopStage(stage)}
@@ -160,6 +163,12 @@ export function PlayScreen() {
           level={store.levelChange}
           onClose={() => dispatch({ type: "level_change_close" })}
         />
+      )}
+      {game.phase === "allstar" && (game.season.national?.status === "pending" || (game.season.national?.status === "played" && game.season.national.reviewed === false)) && !store.playback && !store.seasonSummary && !store.celebration && !store.levelChange && (
+        <NationalTeamModal key={`national-${game.seed}-${game.seasonNo}`} game={game} onAct={action => dispatch({ type: "act", action })} />
+      )}
+      {militaryDecisionDue(game) && !store.playback && !store.seasonSummary && !store.celebration && !store.levelChange && !handshake && (
+        <MilitaryPanel key={`military-${game.seed}-${game.seasonNo}`} game={game} onAct={action => dispatch({ type: "act", action })} />
       )}
       {/* 제안은 시즌 결산을 닫은 뒤에 뜬다 */}
       {game.pendingDecision === "transfer" && game.age < FORCED_RETIREMENT_AGE &&

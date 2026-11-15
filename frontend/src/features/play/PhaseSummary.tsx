@@ -35,6 +35,7 @@ function SchoolSummary({ game, onOpenSummary }: Props) {
 
 // 방금 끝난 구간의 결과. 올스타 브레이크에는 전반기, 결산에는 시즌 전체를 보여 준다
 export function PhaseSummary({ game, onOpenSummary }: Props) {
+  if (game.season.service === "active") return <section className={styles.card}><h2 className={styles.sectionTitle}>{game.year}년 현역 복무{game.phase === "wrap_up" ? " 완료" : ""}</h2><p>프로 경기 기록과 연봉 정산 없이 복무 기간을 보내요. 2시즌을 마치면 원소속 구단으로 복귀해요.</p></section>;
   const isBatter = game.player.playerType === "batter";
   const overview = isBatter ? ["경기", "타율", "안타", "홈런", "타점", "WAR"] : ["경기", "승", "패", "이닝", "평균자책점", "탈삼진", "WAR"];
   if (isHighSchool(game)) return <SchoolSummary game={game} onOpenSummary={onOpenSummary} />;

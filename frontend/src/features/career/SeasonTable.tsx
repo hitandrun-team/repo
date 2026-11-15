@@ -1,10 +1,10 @@
 "use client";
 
+import { nationalLabel } from "@/engine";
 import { Fragment, useState } from "react";
 import { TeamName } from "@/components/TeamName";
 import { AllStarRecord } from "@/components/AllStarRecord";
 import { StatCards } from "@/components/StatCards";
-import { StatNotes } from "@/components/StatNotes";
 import { levelLabel, SPLIT_LABELS } from "@/content/labels";
 import {
   SPLITS,
@@ -39,6 +39,8 @@ import {
 import styles from "@/components/game.module.css";
 
 type Row = SplitLines & {
+  service?: "active" | "sangmu";
+  national?: import("@/engine").NationalRecord;
   allStar?: AllStar;
   key: string;
   year: string;
@@ -245,10 +247,10 @@ export function SeasonTable({ game }: { game: GameState }) {
                     </th>
                     <td>{row.age ?? ""}</td>
                     <td className={styles.cellTeam}>{row.teamCode && <TeamName code={row.teamCode} />}</td>
-                    <td>{row.level ? levelLabel(row.level, row.teamCode ?? game.teamCode) : ""}</td>
+                    <td>{row.service === "active" ? "현역 복무" : row.service === "sangmu" ? "상무 복무" : row.level ? levelLabel(row.level, row.teamCode ?? game.teamCode) : ""}</td>
                     <td>{row.ovr ?? ""}</td>
                     <td>
-                      {row.team ? `${row.team.wins}-${row.team.losses}` : ""}
+                      {row.service === "active" ? "—" : row.team ? `${row.team.wins}-${row.team.losses}` : ""}
                       {row.postseason && <span className={styles.ps}>PS</span>}
                     </td>
                     <td>{row.rank ? `${row.rank}위` : ""}</td>
@@ -257,11 +259,11 @@ export function SeasonTable({ game }: { game: GameState }) {
                     <LineCells batting={b} pitching={p} isBatter={isBatter} position={position} />
                     <td>{row.salary === null ? "" : formatSalary(row.salary)}</td>
                   </tr>
+                  {isOpen && row.national && <tr><td colSpan={isBatter ? 17 : 19}>{nationalLabel(row.national)} · {row.national.status === "played" ? ({ gold: "금메달", silver: "은메달", bronze: "동메달", none: "메달 없음" }[row.national.medal ?? "none"]) : "미출전"}</td></tr>}
                   {isOpen && <SplitRows row={row} isBatter={isBatter} position={position} />}
                   {isOpen && isBatter && <DefenseRow line={b} columns={16} />}
                   {isOpen && <tr><td colSpan={isBatter ? 17 : 19}>
                     <StatCards batting={isBatter ? b : undefined} pitching={isBatter ? undefined : p} position={position} only={isBatter ? ["볼넷", "삼진", "BB%", "K%", "ISO", "BABIP", "wRC+", "dWAR"] : ["퀄리티 스타트", "완투", "볼넷", "피안타", "상대한 타자", "K%", "BB%"]} />
-                    <StatNotes batter={isBatter} />
                   </td></tr>}
                   {isOpen && row.allStar && <tr><td colSpan={isBatter ? 17 : 19}><AllStarRecord record={row.allStar} /></td></tr>}
                 </Fragment>

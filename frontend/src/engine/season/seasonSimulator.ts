@@ -1,3 +1,4 @@
+import { serving, advanceService, startPlannedService } from "./military";
 import { leagueOf, type LeagueCode } from "@/content/teams";
 import { ECONOMY, FIRST_TEAM_OVR, LEAGUE_RULES, SIM, TRAINING } from "@/content/tuning";
 import { matchRole, simulateMatch, withoutPlayer, type MatchResult } from "../match/matchSimulator";
@@ -153,9 +154,11 @@ export function finishSeason(draft: GameState): void {
   }
 
   const contract = currentContract(draft);
-  draft.money += contract.salary;
+  if (!serving(draft)) draft.money += contract.salary;
   const group = draft.season.standings.find((row) => row.teamCode === draft.teamCode)?.group;
   const record: SeasonRecord = {
+    ...(draft.season.national ? { national: structuredClone(draft.season.national) } : {}),
+    ...(draft.season.service ? { service: draft.season.service } : {}),
     ...(draft.season.allStar ? { allStar: structuredClone(draft.season.allStar) } : {}),
     seasonNo: draft.seasonNo,
     year: draft.year,
@@ -169,7 +172,7 @@ export function finishSeason(draft: GameState): void {
     bracket: draft.season.bracket,
     rank: rankOf(draft.season.standings, draft.teamCode),
     ...(group ? { group } : {}),
-    salary: contract.salary,
+    salary: serving(draft) ? 0 : contract.salary,
     batting: draft.season.batting,
     pitching: draft.season.pitching,
     injuries: draft.season.injuries,
@@ -181,7 +184,7 @@ export function finishSeason(draft: GameState): void {
   const awards = computeAwards(record, draft);
   record.awards = awards.map((award) => award.code);
   for (const award of awards) applyEffect(draft, award.effect);
-  const paid = payGoalBonus(draft);
+  const paid = serving(draft) ? 0 : payGoalBonus(draft);
   if (paid > 0) record.goalPaid = paid;
   draft.history.push(record);
 
@@ -206,9 +209,10 @@ export function startNextSeason(draft: GameState, rng: Rng): void {
   // 이적 계약을 맺었으면 이때 새 구단으로 옮긴다
   const contract = currentContract(draft);
   draft.teamCode = contract.teamCode;
+  advanceService(draft);
   const league = leagueOf(draft.teamCode);
   // 1군 보장 계약의 첫 시즌은 OVR이 모자라도 1군이다
-  draft.level = contract.callUp && contract.startSeason === draft.seasonNo ? "first_team" : levelFor(draft.ovr, league);
+  draft.level = draft.military?.status === "sangmu" ? "futures" : contract.callUp && contract.startSeason === draft.seasonNo ? "first_team" : levelFor(draft.ovr, league);
 
   if (currentContract(draft).endSeason < draft.seasonNo) {
     draft.contracts.push({
@@ -225,4 +229,7 @@ export function startNextSeason(draft: GameState, rng: Rng): void {
   draft.specialTrainingsLeft = 0;
   draft.pendingDecision = null;
   draft.season = newSeasonProgress(rng, league, draft.level);
+  if (serving(draft)) draft.season.service = draft.military!.status as "active" | "sangmu";
+  startPlannedService(draft, rng);
+  if (draft.military?.status === "active") draft.trainingsLeft = 0;
 }

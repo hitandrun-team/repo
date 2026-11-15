@@ -1,0 +1,126 @@
+{
+  "date": "2026-11-15",
+  "method": "32 fixed seeds per role and rating; KBO first-team fixed attributes 55/85 at age27, no training, first event choice, allstar/national declined. Sangmu acceptance uses prior season. Compare age28/29 normal careers vs mandatory active service.",
+  "summary": {
+    "batter_55": {
+      "meanAcceptanceChance": 0.27,
+      "accepted": 8,
+      "paths": {
+        "normal": {
+          "war": 8.236,
+          "salary": 6000,
+          "awards": 0.469,
+          "ovr": 58.094,
+          "completed": 0
+        },
+        "active": {
+          "war": 0,
+          "salary": 0,
+          "awards": 0,
+          "ovr": 57.063,
+          "completed": 32
+        }
+      }
+    },
+    "batter_85": {
+      "meanAcceptanceChance": 0.85,
+      "accepted": 26,
+      "paths": {
+        "normal": {
+          "war": 19.134,
+          "salary": 48412.5,
+          "awards": 4.813,
+          "ovr": 85.625,
+          "completed": 0
+        },
+        "active": {
+          "war": 0,
+          "salary": 0,
+          "awards": 0,
+          "ovr": 85.219,
+          "completed": 32
+        }
+      }
+    },
+    "starter_55": {
+      "meanAcceptanceChance": 0.221,
+      "accepted": 5,
+      "paths": {
+        "normal": {
+          "war": 7.372,
+          "salary": 6000,
+          "awards": 0.438,
+          "ovr": 58,
+          "completed": 0
+        },
+        "active": {
+          "war": 0,
+          "salary": 0,
+          "awards": 0,
+          "ovr": 57.281,
+          "completed": 32
+        }
+      }
+    },
+    "starter_85": {
+      "meanAcceptanceChance": 0.817,
+      "accepted": 24,
+      "paths": {
+        "normal": {
+          "war": 14.33,
+          "salary": 48412.5,
+          "awards": 5.031,
+          "ovr": 85.688,
+          "completed": 0
+        },
+        "active": {
+          "war": 0,
+          "salary": 0,
+          "awards": 0,
+          "ovr": 85.313,
+          "completed": 32
+        }
+      }
+    },
+    "reliever_55": {
+      "meanAcceptanceChance": 0.182,
+      "accepted": 6,
+      "paths": {
+        "normal": {
+          "war": 2.018,
+          "salary": 6000,
+          "awards": 0.813,
+          "ovr": 57.781,
+          "completed": 0
+        },
+        "active": {
+          "war": 0,
+          "salary": 0,
+          "awards": 0,
+          "ovr": 57.125,
+          "completed": 32
+        }
+      }
+    },
+    "reliever_85": {
+      "meanAcceptanceChance": 0.661,
+      "accepted": 20,
+      "paths": {
+        "normal": {
+          "war": 2.84,
+          "salary": 48281.25,
+          "awards": 0.781,
+          "ovr": 85.625,
+          "completed": 0
+        },
+        "active": {
+          "war": 0,
+          "salary": 0,
+          "awards": 0,
+          "ovr": 85.125,
+          "completed": 32
+        }
+      }
+    }
+  }
+}

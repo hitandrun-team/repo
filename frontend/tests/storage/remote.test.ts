@@ -161,7 +161,7 @@ describe("커리어 올리기", () => {
       "POST /api/v1/careers/me/retirement": { status: 200, body: career(20, save.state.seed, "retired") },
     });
     expect(await pushCareer(server.client, save)).toEqual({ ok: true, value: { careerId: 20, created: true, retired: true } });
-    expect(server.writes()).toEqual(["POST /api/v1/careers", "PUT /api/v1/careers/me/save", ...retired.history.map(() => "POST /api/v1/seasons/records"), "POST /api/v1/careers/me/retirement"]);
+    expect(server.writes()).toEqual(["POST /api/v1/careers", "PUT /api/v1/careers/me/save", ...retired.history.filter(record => !record.service).map(() => "POST /api/v1/seasons/records"), "POST /api/v1/careers/me/retirement"]);
     expect(server.calls.at(-1)?.body).toEqual({ retire_reason: retired.retireReason });
   });
 
@@ -185,7 +185,7 @@ describe("커리어 올리기", () => {
       "POST /api/v1/careers/me/retirement": { status: 200, body: career(20, save.state.seed, "retired") },
     });
     expect(await pushCareer(again.client, save)).toEqual({ ok: true, value: { careerId: 20, created: false, retired: true } });
-    expect(again.writes()).toEqual(["PUT /api/v1/careers/me/save", ...retired.history.map(() => "POST /api/v1/seasons/records"), "POST /api/v1/careers/me/retirement"]);
+    expect(again.writes()).toEqual(["PUT /api/v1/careers/me/save", ...retired.history.filter(record => !record.service).map(() => "POST /api/v1/seasons/records"), "POST /api/v1/careers/me/retirement"]);
   });
 
   it("은퇴 기록이 이미 서버에 있으면 다시 만들지 않는다", async () => {

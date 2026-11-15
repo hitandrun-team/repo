@@ -287,6 +287,17 @@ export const ALL_STAR = {
   participationPopularity: 3, participationMorale: 2,
 };
 
+// 2시즌 복무와 28세 입영은 게임 기획값이다. 실제 병역 자격·기간을 재현하지 않는다.
+export const MILITARY = { minAge: 21, deadline: 28, seasons: 2,
+  // 불펜은 투구량이 적어 WAR 누적이 작으므로 같은 역할의 활약을 비교할 때 3배로 환산한다.
+  performanceWeights: { batter: 1, SP: 1, RP: 3 },
+  baseChance: 0.15, perPerformance: 0.12, minChance: 0.1, maxChance: 0.85,
+  nationalMinScore: 70, nationalPerformanceWeight: 2,
+  // 아시안게임은 부담을 완화하는 내부 밸런스. 선정 이후 참가한 선수의 우승 경로에만 적용하며 화면에 노출하지 않는다.
+  asianGoldFloor: 0.7,
+  nationalPopularity: 5, nationalEdge: 0,
+};
+
 export const TRADE = { interestChance: 0.65, maxOffers: 3 };
 
 export const TRAINING = {
@@ -394,6 +405,7 @@ export const ECONOMY = {
 // 상점 규칙 (GAME_RULES 4.3 TBD). 허브마다 무작위로 몇 개만 뜨고, 시즌에 이만큼만 살 수 있다
 // 선수 탭의 잠재력 강화 (💬G32). 자금과 잠재력 쿠폰은 같은 5단계·같은 실패 보정을 쓴다.
 // 성공 확률 = min(100%, successRates[지금 단계] + 지금 단계에서 실패한 횟수 × failBonus). 성공하면 단계 +1, 실패 보정은 0으로.
+// 성공 단계마다 훈련 기대 성장량에 trainingPerLevel을 더한다. 상한 99에서도 남은 단계는 진행한다.
 // 성공하면 잠재력 상한이 자금 +moneyAmount, 쿠폰 +couponAmount (99 넘지 않음). 실패하면 단계와 상한은 그대로이고 비용(자금·쿠폰)만 쓴다.
 // 자금은 시즌마다 한 번(스프링캠프·올스타 브레이크 합쳐서), 쿠폰은 가진 만큼. 쿠폰은 자금의 시즌 기회를 쓰지 않는다.
 // 자금 가격 = max(minPrice, 연봉 × salaryShare) × priceGrowth^(지금 성공 단계). 실패로는 오르지 않는다.
@@ -403,6 +415,7 @@ export const POST_CAREER_RULES = { minAge: 37, maxAge: 40 };
 export const POTENTIAL_SHOP = {
   // 황혼기 감소가 시작되면 상한 확장 대신 남은 능력 유지에 집중한다
   maxAge: AGING.declineFrom - 1,
+  trainingPerLevel: 0.08,
   moneyAmount: 2,
   couponAmount: 3,
   minPrice: 3000,

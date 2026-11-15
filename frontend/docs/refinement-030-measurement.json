@@ -1,0 +1,319 @@
+{
+  "date": "2026-11-15",
+  "method": "32 seeds per role/upgrade level; fixed attributes70 age22 cap99, all hub trainings, no purchases, role challenge goal, first event option, automatic national choices. Baseline disables only the new training level multiplier, all other 0.30 rules identical.",
+  "before": {
+    "batter_0": {
+      "ovrGain": 5.344,
+      "war": 5.198,
+      "salary": 3000,
+      "awards": 1.25,
+      "offered": 0.781,
+      "goals": 0
+    },
+    "batter_1": {
+      "ovrGain": 5.344,
+      "war": 5.198,
+      "salary": 3000,
+      "awards": 1.25,
+      "offered": 0.781,
+      "goals": 0
+    },
+    "batter_2": {
+      "ovrGain": 5.344,
+      "war": 5.198,
+      "salary": 3000,
+      "awards": 1.25,
+      "offered": 0.781,
+      "goals": 0
+    },
+    "batter_3": {
+      "ovrGain": 5.344,
+      "war": 5.198,
+      "salary": 3000,
+      "awards": 1.25,
+      "offered": 0.781,
+      "goals": 0
+    },
+    "batter_4": {
+      "ovrGain": 5.344,
+      "war": 5.198,
+      "salary": 3000,
+      "awards": 1.25,
+      "offered": 0.781,
+      "goals": 0
+    },
+    "batter_5": {
+      "ovrGain": 5.344,
+      "war": 5.198,
+      "salary": 3000,
+      "awards": 1.25,
+      "offered": 0.781,
+      "goals": 0
+    },
+    "starter_0": {
+      "ovrGain": 5.25,
+      "war": 3.871,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.563,
+      "goals": 0
+    },
+    "starter_1": {
+      "ovrGain": 5.25,
+      "war": 3.871,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.563,
+      "goals": 0
+    },
+    "starter_2": {
+      "ovrGain": 5.25,
+      "war": 3.871,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.563,
+      "goals": 0
+    },
+    "starter_3": {
+      "ovrGain": 5.25,
+      "war": 3.871,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.563,
+      "goals": 0
+    },
+    "starter_4": {
+      "ovrGain": 5.25,
+      "war": 3.871,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.563,
+      "goals": 0
+    },
+    "starter_5": {
+      "ovrGain": 5.25,
+      "war": 3.871,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.563,
+      "goals": 0
+    },
+    "reliever_0": {
+      "ovrGain": 5.344,
+      "war": 1.082,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.656,
+      "goals": 0
+    },
+    "reliever_1": {
+      "ovrGain": 5.344,
+      "war": 1.082,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.656,
+      "goals": 0
+    },
+    "reliever_2": {
+      "ovrGain": 5.344,
+      "war": 1.082,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.656,
+      "goals": 0
+    },
+    "reliever_3": {
+      "ovrGain": 5.344,
+      "war": 1.082,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.656,
+      "goals": 0
+    },
+    "reliever_4": {
+      "ovrGain": 5.344,
+      "war": 1.082,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.656,
+      "goals": 0
+    },
+    "reliever_5": {
+      "ovrGain": 5.344,
+      "war": 1.082,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.656,
+      "goals": 0
+    }
+  },
+  "after": {
+    "batter_0": {
+      "ovrGain": 5.344,
+      "war": 5.198,
+      "salary": 3000,
+      "awards": 1.25,
+      "offered": 0.781,
+      "goals": 0
+    },
+    "batter_1": {
+      "ovrGain": 5.5,
+      "war": 5.245,
+      "salary": 3000,
+      "awards": 1.125,
+      "offered": 0.875,
+      "goals": 0
+    },
+    "batter_2": {
+      "ovrGain": 5.281,
+      "war": 5.132,
+      "salary": 3000,
+      "awards": 1.125,
+      "offered": 0.906,
+      "goals": 0
+    },
+    "batter_3": {
+      "ovrGain": 5.344,
+      "war": 5.058,
+      "salary": 3000,
+      "awards": 1.125,
+      "offered": 0.875,
+      "goals": 0
+    },
+    "batter_4": {
+      "ovrGain": 5.75,
+      "war": 5.178,
+      "salary": 3000,
+      "awards": 1.219,
+      "offered": 0.844,
+      "goals": 0
+    },
+    "batter_5": {
+      "ovrGain": 6.094,
+      "war": 5.171,
+      "salary": 3000,
+      "awards": 1.219,
+      "offered": 0.844,
+      "goals": 0
+    },
+    "starter_0": {
+      "ovrGain": 5.25,
+      "war": 3.871,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.563,
+      "goals": 0
+    },
+    "starter_1": {
+      "ovrGain": 5.406,
+      "war": 3.703,
+      "salary": 3000,
+      "awards": 1.031,
+      "offered": 0.5,
+      "goals": 0
+    },
+    "starter_2": {
+      "ovrGain": 5.438,
+      "war": 4.087,
+      "salary": 3000,
+      "awards": 1.063,
+      "offered": 0.688,
+      "goals": 0
+    },
+    "starter_3": {
+      "ovrGain": 5.875,
+      "war": 4.188,
+      "salary": 3000,
+      "awards": 1.188,
+      "offered": 0.781,
+      "goals": 0
+    },
+    "starter_4": {
+      "ovrGain": 6,
+      "war": 4.267,
+      "salary": 3000,
+      "awards": 1.313,
+      "offered": 0.75,
+      "goals": 0
+    },
+    "starter_5": {
+      "ovrGain": 6.281,
+      "war": 4.456,
+      "salary": 3000,
+      "awards": 1.281,
+      "offered": 0.656,
+      "goals": 0
+    },
+    "reliever_0": {
+      "ovrGain": 5.344,
+      "war": 1.082,
+      "salary": 3000,
+      "awards": 1.156,
+      "offered": 0.656,
+      "goals": 0
+    },
+    "reliever_1": {
+      "ovrGain": 5.375,
+      "war": 1.079,
+      "salary": 3000,
+      "awards": 1.094,
+      "offered": 0.656,
+      "goals": 0
+    },
+    "reliever_2": {
+      "ovrGain": 5.438,
+      "war": 1.148,
+      "salary": 3000,
+      "awards": 1.031,
+      "offered": 0.719,
+      "goals": 0.031
+    },
+    "reliever_3": {
+      "ovrGain": 5.813,
+      "war": 1.109,
+      "salary": 3000,
+      "awards": 1,
+      "offered": 0.688,
+      "goals": 0
+    },
+    "reliever_4": {
+      "ovrGain": 6.156,
+      "war": 1.206,
+      "salary": 3000,
+      "awards": 1.094,
+      "offered": 0.688,
+      "goals": 0
+    },
+    "reliever_5": {
+      "ovrGain": 6.344,
+      "war": 1.039,
+      "salary": 3000,
+      "awards": 0.906,
+      "offered": 0.594,
+      "goals": 0
+    }
+  },
+  "national": {
+    "batter": {
+      "gold": 11,
+      "silver": 10,
+      "bronze": 7,
+      "none": 4,
+      "games": 128
+    },
+    "starter": {
+      "gold": 12,
+      "silver": 3,
+      "bronze": 11,
+      "none": 6,
+      "games": 128
+    },
+    "reliever": {
+      "gold": 13,
+      "silver": 7,
+      "bronze": 9,
+      "none": 3,
+      "games": 128
+    }
+  }
+}
