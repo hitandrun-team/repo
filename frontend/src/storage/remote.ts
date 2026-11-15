@@ -277,6 +277,9 @@ function seasonRecordBody(record: SeasonRecord) {
     games_missed: record.gamesMissed,
     splits,
     awards: record.awards.map((code) => ({ award_code: code, detail: null })),
+    ...(record.goal
+      ? { goal: { code: record.goal, bonus: record.goalBonus ?? 0, achieved: record.goalPaid != null } }
+      : {}),
   };
 }
 
@@ -343,6 +346,13 @@ async function _pushCareer(client: ServerClient, save: SaveFile): Promise<PushOu
       schema: careerSchema,
     });
     if (!done.ok) return fail(done.error, "retirement");
+
+    if (save.state.postCareer) {
+      await serverRequest(client, `${API_PREFIX}/careers/${careerId}/post-career`, {
+        method: "PUT",
+        body: { post_career: save.state.postCareer },
+      });
+    }
   }
   return { ok: true, value: { careerId, created, retired: careerStatus === "retired" } };
 }

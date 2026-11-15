@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user_id
 from app.db.session import get_db
-from app.schemas.career import CareerCreateRequest, CareerResponse, CareerSaveResponse, CareerSaveUpdateRequest, RetireRequest, RetirementSummaryResponse
+from app.schemas.career import CareerCreateRequest, CareerResponse, CareerSaveResponse, CareerSaveUpdateRequest, PostCareerRequest, PostCareerResponse, RetireRequest, RetirementSummaryResponse
 from app.schemas.season import CareerStatisticsResponse
 from app.services.career_service import CareerService
 from app.services.season_service import SeasonService
@@ -93,6 +93,19 @@ async def get_retired_career_save(
 ):
     service = CareerService(db)
     return await service.get_retired_career_save(user_id, career_id)
+
+
+@router.put("/{career_id}/post-career", response_model=PostCareerResponse)
+async def set_post_career(
+    career_id: int,
+    req: PostCareerRequest,
+    user_id: int = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    service = CareerService(db)
+    result = await service.set_post_career(user_id, career_id, req.post_career)
+    await db.commit()
+    return result
 
 
 @router.get("/{career_id}/retirement-summary", response_model=RetirementSummaryResponse)

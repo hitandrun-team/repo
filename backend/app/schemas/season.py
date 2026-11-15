@@ -45,6 +45,12 @@ class SeasonSplitStatsRequest(BaseModel):
     pitching: Optional[PitchingStatsRequest] = None
 
 
+class GoalSubmitItem(BaseModel):
+    code: str
+    bonus: int
+    achieved: bool
+
+
 class SeasonRecordSubmitRequest(BaseModel):
     season_no: int
     year: int
@@ -60,6 +66,7 @@ class SeasonRecordSubmitRequest(BaseModel):
     games_missed: int = 0
     splits: list[SeasonSplitStatsRequest]
     awards: list[AwardSubmitItem] = []
+    goal: Optional[GoalSubmitItem] = None
 
 
 class SeasonResponse(BaseModel):
@@ -77,6 +84,10 @@ class SeasonResponse(BaseModel):
     rank: Optional[int]
     injury_count: int
     games_missed: int
+    goal_code: Optional[str]
+    goal_bonus: Optional[int]
+    goal_status: str
+    goal_paid: int
 
     model_config = {"from_attributes": True}
 

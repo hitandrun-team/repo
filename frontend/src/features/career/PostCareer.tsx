@@ -66,7 +66,7 @@ export function PostCareerDialog({ game, onAct, onClose }: { game: GameState; on
           {!finished ? <button type="button" onClick={() => setBeat(2)}>건너뛰기</button> : <button type="button" className={styles.primary} onClick={() => dialog.current?.close()}>이야기 닫기</button>}
         </>
       )}
-      <p className={styles.hint}>진로는 이 브라우저에 저장돼요. 서버 저장은 준비 중이에요.</p>
+      <p className={styles.hint}>진로는 이 브라우저와 서버에 저장돼요.</p>
     </dialog>
   );
 }

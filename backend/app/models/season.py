@@ -34,6 +34,12 @@ class CareerSeason(Base):
     injury_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     games_missed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
+    # 시즌 목표 인센티브
+    goal_code: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    goal_bonus: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    goal_status: Mapped[str] = mapped_column(String(20), nullable=False, default="none")
+    goal_paid: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
     career: Mapped["Career"] = relationship(back_populates="seasons")
     team: Mapped["Team"] = relationship(back_populates="career_seasons")
     batting_stats: Mapped[list["SeasonBattingStats"]] = relationship(back_populates="career_season")

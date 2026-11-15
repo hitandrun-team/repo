@@ -14,6 +14,7 @@ from app.schemas.career import (
     CareerCreateRequest,
     CareerResponse,
     CareerSaveUpdateRequest,
+    PostCareerResponse,
     RetirementSummaryResponse,
     TeamHistoryItem,
 )
@@ -55,6 +56,10 @@ class CareerService:
 
     async def retire(self, user_id: int, retire_reason: str) -> Career:
         career = await self.get_my_career(user_id)
+        if retire_reason == "voluntary":
+            season_count = await self.career_repo.count_seasons(career.id)
+            if season_count < 5:
+                raise AppException(403, "RETIRE_TOO_EARLY", "5시즌 이상 플레이한 뒤에 은퇴할 수 있습니다.")
         career.status = "retired"
         career.retire_reason = retire_reason
         # careers.retired_at은 시간대 없는 timestamp 칸이라, UTC 시각에서 시간대 표시를 떼고 넣는다 (FE.md 💬E25).
@@ -92,6 +97,40 @@ class CareerService:
         if not save:
             raise AppException(404, "SAVE_NOT_FOUND", "Save not found.")
         return save
+
+    _VALID_POST_CAREERS = {
+        "youtuber", "entertainer", "manager", "coach",
+        "youth_coach", "commentator", "academy", "front_office", "farmer",
+    }
+
+    async def set_post_career(self, user_id: int, career_id: int, post_career: str) -> PostCareerResponse:
+        if post_career not in self._VALID_POST_CAREERS:
+            raise AppException(422, "INVALID_POST_CAREER", f"'{post_career}' is not a valid post-career code.")
+
+        career = await self.career_repo.get_by_id(career_id)
+        if not career or career.user_id != user_id:
+            raise AppException(404, "CAREER_NOT_FOUND", "Career not found.")
+
+        if career.status != "retired":
+            raise AppException(409, "CAREER_NOT_RETIRED", "Career has not retired yet.")
+
+        if career.post_career is not None:
+            if career.post_career == post_career:
+                return PostCareerResponse(
+                    career_id=career.id,
+                    post_career=career.post_career,
+                    post_career_chosen_at=career.post_career_chosen_at,
+                )
+            raise AppException(409, "POST_CAREER_ALREADY_CHOSEN", "Post-career has already been chosen.")
+
+        career.post_career = post_career
+        career.post_career_chosen_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        await self.career_repo.save(career)
+        return PostCareerResponse(
+            career_id=career.id,
+            post_career=career.post_career,
+            post_career_chosen_at=career.post_career_chosen_at,
+        )
 
     async def get_retirement_summary(self, career_id: int) -> RetirementSummaryResponse:
         career = await self.career_repo.get_career_with_seasons(career_id)

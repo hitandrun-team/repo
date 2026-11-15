@@ -110,12 +110,14 @@ export function CareerPanel({ game }: { game: GameState }) {
           </div>
         </div>
       )}
-      <div className={home.careerFoot}>
-        <span />
-        <button type="button" className={home.textButton} onClick={startNewCareer}>
-          새 선수 만들기
-        </button>
-      </div>
+      {retired && (
+        <div className={home.careerFoot}>
+          <span />
+          <button type="button" className={home.textButton} onClick={startNewCareer}>
+            새 선수 만들기
+          </button>
+        </div>
+      )}
     </section>
   );
 }

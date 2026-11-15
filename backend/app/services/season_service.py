@@ -37,6 +37,15 @@ class SeasonService:
         if not team:
             raise AppException(404, "TEAM_NOT_FOUND", f"Team code '{req.team_code}' not found.")
 
+        goal_data: dict = {"goal_status": "none", "goal_paid": 0}
+        if req.goal:
+            goal_data = {
+                "goal_code": req.goal.code,
+                "goal_bonus": req.goal.bonus,
+                "goal_status": "achieved" if req.goal.achieved else "missed",
+                "goal_paid": req.goal.bonus if req.goal.achieved else 0,
+            }
+
         try:
             season = await self.season_repo.create_season({
                 "career_id": career.id,
@@ -52,6 +61,7 @@ class SeasonService:
                 "rank": req.rank,
                 "injury_count": req.injury_count,
                 "games_missed": req.games_missed,
+                **goal_data,
             })
         except IntegrityError:
             raise AppException(409, "SEASON_ALREADY_EXISTS", "Season record already submitted.")

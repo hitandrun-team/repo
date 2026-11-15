@@ -66,6 +66,69 @@ TEAMS = [
     {"code": "newtaipei_guardians","name": "신베이 가디언스","league": "CPBL"},
     {"code": "taipei_dragons",   "name": "타이베이 드래곤스","league": "CPBL"},
     {"code": "kaohsiung_hawks",  "name": "가오슝 호크스",    "league": "CPBL"},
+    # 한국 고교
+    {"code": "duksu_hs",         "name": "덕수고",           "league": "HIGH_SCHOOL"},
+    {"code": "jangchung_hs",     "name": "장충고",           "league": "HIGH_SCHOOL"},
+    {"code": "hwimoon_hs",       "name": "휘문고",           "league": "HIGH_SCHOOL"},
+    {"code": "chungam_hs",       "name": "충암고",           "league": "HIGH_SCHOOL"},
+    {"code": "yusin_hs",         "name": "유신고",           "league": "HIGH_SCHOOL"},
+    {"code": "bukil_hs",         "name": "북일고",           "league": "HIGH_SCHOOL"},
+    {"code": "gwangju_il_hs",    "name": "광주일고",         "league": "HIGH_SCHOOL"},
+    {"code": "dongsung_hs",      "name": "동성고",           "league": "HIGH_SCHOOL"},
+    {"code": "kyungnam_hs",      "name": "경남고",           "league": "HIGH_SCHOOL"},
+    {"code": "busan_hs",         "name": "부산고",           "league": "HIGH_SCHOOL"},
+    {"code": "daegu_hs",         "name": "대구고",           "league": "HIGH_SCHOOL"},
+    {"code": "gangneung_hs",     "name": "강릉고",           "league": "HIGH_SCHOOL"},
+    # 일본 고교
+    {"code": "jp_shirakaba_gakuen_hs",    "name": "시라카바가쿠엔고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_sapporo_nichidai_hs",    "name": "삿포로니치다이고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_aomori_yamada_hs",       "name": "아오모리야마다고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_hanamaki_higashi_hs",    "name": "하나마키히가시고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_yokote_hs",              "name": "요코테고",               "league": "HIGH_SCHOOL"},
+    {"code": "jp_tsuruoka_higashi_hs",    "name": "쓰루오카히가시고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_sendai_ikuei_hs",        "name": "센다이이쿠에이고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_higashinippon_shohei_hs","name": "히가시니혼다이쇼헤이고", "league": "HIGH_SCHOOL"},
+    {"code": "jp_kasumigaura_hs",         "name": "가스미가우라고",         "league": "HIGH_SCHOOL"},
+    {"code": "jp_sano_nichidai_hs",       "name": "사노니치다이고",         "league": "HIGH_SCHOOL"},
+    {"code": "jp_kendai_takasaki_hs",     "name": "겐다이타카사키고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_hanasaki_tokuharu_hs",   "name": "하나사키토쿠하루고",     "league": "HIGH_SCHOOL"},
+    {"code": "jp_tokai_kofu_hs",          "name": "도카이다이코후고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_takudai_koryo_hs",       "name": "다쿠다이코료고",         "league": "HIGH_SCHOOL"},
+    {"code": "jp_kanto_daiichi_hs",       "name": "간토다이이치고",         "league": "HIGH_SCHOOL"},
+    {"code": "jp_hachioji_jissen_hs",     "name": "하치오지짓센고",         "league": "HIGH_SCHOOL"},
+    {"code": "jp_yokohama_hs",            "name": "요코하마고",             "league": "HIGH_SCHOOL"},
+    {"code": "jp_matsusho_gakuen_hs",     "name": "마쓰쇼가쿠엔고",        "league": "HIGH_SCHOOL"},
+    {"code": "jp_nihon_bunri_hs",         "name": "니혼분리고",             "league": "HIGH_SCHOOL"},
+    {"code": "jp_takaoka_shogyo_hs",      "name": "다카오카상고",           "league": "HIGH_SCHOOL"},
+    {"code": "jp_yugakukan_hs",           "name": "유가쿠칸고",             "league": "HIGH_SCHOOL"},
+    {"code": "jp_tsuruga_kehi_hs",        "name": "쓰루가케히고",           "league": "HIGH_SCHOOL"},
+    {"code": "jp_seirei_christopher_hs",  "name": "세이레이크리스토퍼고",   "league": "HIGH_SCHOOL"},
+    {"code": "jp_kyoei_hs",               "name": "교에이고",               "league": "HIGH_SCHOOL"},
+    {"code": "jp_chukyo_hs",              "name": "주쿄고",                 "league": "HIGH_SCHOOL"},
+    {"code": "jp_mie_hs",                 "name": "미에고",                 "league": "HIGH_SCHOOL"},
+    {"code": "jp_hachiman_shogyo_hs",     "name": "하치만상고",             "league": "HIGH_SCHOOL"},
+    {"code": "jp_ritsumeikan_uji_hs",     "name": "리쓰메이칸우지고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_tenri_hs",               "name": "덴리고",                 "league": "HIGH_SCHOOL"},
+    {"code": "jp_chiben_wakayama_hs",     "name": "지벤와카야마고",         "league": "HIGH_SCHOOL"},
+    {"code": "jp_riseisha_hs",            "name": "리세이샤고",             "league": "HIGH_SCHOOL"},
+    {"code": "jp_yashiro_hs",             "name": "야시로고",               "league": "HIGH_SCHOOL"},
+    {"code": "jp_okayama_gakugeikan_hs",  "name": "오카야마가쿠게이칸고",   "league": "HIGH_SCHOOL"},
+    {"code": "jp_tottori_johoku_hs",      "name": "돗토리조호쿠고",         "league": "HIGH_SCHOOL"},
+    {"code": "jp_fukuyama_hs",            "name": "후쿠야마고",             "league": "HIGH_SCHOOL"},
+    {"code": "jp_rissho_shonan_hs",       "name": "릿쇼다이쇼난고",         "league": "HIGH_SCHOOL"},
+    {"code": "jp_takagawa_gakuen_hs",     "name": "다카가와가쿠엔고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_eimei_hs",               "name": "에이메이고",             "league": "HIGH_SCHOOL"},
+    {"code": "jp_nitta_hs",               "name": "닛타고",                 "league": "HIGH_SCHOOL"},
+    {"code": "jp_naruto_uzushio_hs",      "name": "나루토우즈시오고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_meitoku_gijuku_hs",      "name": "메이토쿠기주쿠고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_tochiku_hs",             "name": "도치쿠고",               "league": "HIGH_SCHOOL"},
+    {"code": "jp_saga_shogyo_hs",         "name": "사가상고",               "league": "HIGH_SCHOOL"},
+    {"code": "jp_nagasaki_nichidai_hs",   "name": "나가사키니치다이고",     "league": "HIGH_SCHOOL"},
+    {"code": "jp_ariake_hs",              "name": "아리아케고",             "league": "HIGH_SCHOOL"},
+    {"code": "jp_oita_shogyo_hs",         "name": "오이타상고",             "league": "HIGH_SCHOOL"},
+    {"code": "jp_nichinan_gakuen_hs",     "name": "니치난가쿠엔고",         "league": "HIGH_SCHOOL"},
+    {"code": "jp_kamimura_gakuen_hs",     "name": "가미무라가쿠엔고",       "league": "HIGH_SCHOOL"},
+    {"code": "jp_okinawa_shogaku_hs",     "name": "오키나와쇼가쿠고",       "league": "HIGH_SCHOOL"},
 ]
 
 AWARDS = [
@@ -122,7 +185,7 @@ async def seed():
             )
 
         await session.commit()
-        print(f"팀 {len(TEAMS)}개, 수상 {len(AWARDS)}개 삽입 완료.")
+        print(f"팀·학교 {len(TEAMS)}개, 수상 {len(AWARDS)}개 삽입 완료.")
 
     await engine.dispose()
 
