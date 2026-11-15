@@ -17,9 +17,10 @@ import { specOfPlayer } from "@/lib/character/avatar";
 import { careerTiles, gameTiles } from "@/lib/homeStats";
 import { LEAGUE_NEWS_LABELS, leagueNews, todayKey, type LeagueNews } from "@/lib/leagueNews";
 import { seasonProgress as progressOf } from "@/lib/timeline";
-import { serverClient } from "@/storage/remote";
+import { createSave } from "@/storage/saveFile";
+import { pushCareer, serverClient, withSession } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
-import { useSession } from "@/store/session";
+import { saveSession, useSession } from "@/store/session";
 import home from "./home.module.css";
 
 // 화면을 만들 때(서버)는 false, 브라우저에서는 true. 날짜처럼 기기마다 다른 값은 브라우저에서만 그린다
@@ -38,14 +39,21 @@ function seasonProgress(game: GameState): { label: string; current: string; perc
 }
 
 export function CareerPanel({ game }: { game: GameState }) {
-  const { deleteCareer } = useGame();
+  const { store, deleteCareer } = useGame();
+  const session = useSession();
   const router = useRouter();
   const retired = game.careerStatus === "retired";
   const summary = game.history.length > 0 ? summarizeCareer(game.history) : null;
   const progress = seasonProgress(game);
+  const [client] = useState(() => serverClient());
 
-  function startNewCareer() {
+  async function startNewCareer() {
     if (!window.confirm("지금 커리어를 지우고 새 선수를 만들까요? 되돌릴 수 없어요.")) return;
+    // 로그인 상태에서 활성 커리어를 버릴 때는 서버에 올리고 은퇴 처리 후 삭제한다
+    if (client && session && store.createdWith && game.careerStatus === "active") {
+      const save = createSave(store.createdWith, store.actions, { ...game, careerStatus: "retired" });
+      await pushCareer(withSession(client, session, saveSession), save);
+    }
     deleteCareer();
     router.push("/create");
   }
