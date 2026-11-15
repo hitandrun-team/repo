@@ -16,10 +16,10 @@ export function HomeScreen() {
   return (
     <>
       <HomeHero />
-      {store.ready && game && <CareerPanel game={game} />}
+      {store.ready && game?.careerStatus === "active" && <CareerPanel game={game} />}
       {store.ready && <AccountPanel />}
       <LeagueTicker />
-      {store.ready && <StatsPanel game={game} />}
+      {store.ready && <StatsPanel game={game?.careerStatus === "active" ? game : null} />}
       <ExploreGrid />
       <NewsPanel />
       <footer className={home.footer}>

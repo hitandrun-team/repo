@@ -47,7 +47,7 @@ export function CreateScreen() {
 
   if (!store.ready) return null;
 
-  if (store.game && !starting) {
+  if (store.game?.careerStatus === "active" && !starting) {
     return (
       <section className={styles.card}>
         <h1 className={styles.cardTitle}>이미 진행 중인 커리어가 있어요</h1>
