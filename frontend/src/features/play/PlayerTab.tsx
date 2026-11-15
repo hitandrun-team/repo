@@ -14,6 +14,7 @@ import {
 } from "@/content/labels";
 import { ECONOMY } from "@/content/tuning";
 import {
+  militaryLabel,
   currentContract,
   isHighSchool,
   type GameState,
@@ -71,6 +72,9 @@ export function PlayerTab({ game, onRaisePotential }: Props) {
         <h2 className={styles.sectionTitle}>선수 정보</h2>
         <dl className={tabs.facts}>
           <div>
+            <dt>병역</dt><dd>{militaryLabel(game)}</dd>
+          </div>
+          <div>
             <dt>나이</dt>
             <dd>만 {game.age}세</dd>
           </div>
@@ -91,7 +95,7 @@ export function PlayerTab({ game, onRaisePotential }: Props) {
             <>
               <div>
                 <dt>연봉</dt>
-                <dd>{formatSalary(contract.salary)}</dd>
+                <dd>{formatSalary(game.military?.status === "sangmu" || game.military?.status === "active" ? 0 : contract.salary)}</dd>
               </div>
               <div>
                 <dt>계약</dt>

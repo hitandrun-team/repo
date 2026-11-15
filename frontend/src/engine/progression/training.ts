@@ -1,4 +1,4 @@
-import { BATTER_FOCUS, PITCHER_FOCUS, TRAINING } from "@/content/tuning";
+import { BATTER_FOCUS, PITCHER_FOCUS, POTENTIAL_SHOP, TRAINING } from "@/content/tuning";
 import { EngineError } from "../errors";
 import type { GameState, Player, TrainingTarget } from "../model/types";
 import { calculateOvr, hasAttribute, raiseAttribute } from "../player/attributes";
@@ -35,7 +35,7 @@ export function train(draft: GameState, attribute: TrainingTarget, rng: Rng, spe
   // 특별 훈련은 아키타입 보너스 없이 어떤 능력치든 같은 양이 오른다. 약점을 메우는 데 쓴다
   const base = special ? TRAINING.specialGain : TRAINING.gain * efficiency(draft.player, attribute);
   const durabilityPenalty = special && attribute === "durability" ? TRAINING.durabilityEfficiency : 1;
-  const expectedGain = base * durabilityPenalty * growthMultiplier(draft.player, attribute, draft.age);
+  const expectedGain = base * durabilityPenalty * growthMultiplier(draft.player, attribute, draft.age) * (1 + draft.potentialLevel * POTENTIAL_SHOP.trainingPerLevel);
   draft.player = raiseAttribute(draft.player, attribute, randomRound(rng, expectedGain));
   draft.ovr = calculateOvr(draft.player);
   draft.status = { ...draft.status, fatigue: Math.min(100, draft.status.fatigue + TRAINING.fatigue) };

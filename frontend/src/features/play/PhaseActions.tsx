@@ -32,6 +32,8 @@ function schoolAdvanceLabel(game: GameState): string {
 
 function advanceLabel(game: GameState): string {
   if (isHighSchool(game)) return schoolAdvanceLabel(game);
+  if (game.military?.status === "active" && game.phase === "preseason") return "현역 복무 1시즌 보내기";
+  if (game.military?.status === "pending" && game.age >= 28 && game.phase === "preseason") return "현역 입영 · 복무 1시즌 보내기";
   switch (game.phase) {
     case "preseason":
       return `전반기 ${GAMES_PER_HALF}경기 치르기`;
@@ -104,6 +106,7 @@ export function PhaseActions({ game, onAct, plan, onPlanConfirm, onPlanClear, sh
   const mayRetire = canRetire(game) && game.age < FORCED_RETIREMENT_AGE;
 
   function advance() {
+    if (game.military?.status === "active") { onAct({ type: "advance" }); return; }
     if (unused > 0 || missingGoal || remindShop) setConfirming(true);
     else onAct({ type: "advance" });
   }

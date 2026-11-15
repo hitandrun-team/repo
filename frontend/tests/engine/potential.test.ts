@@ -62,14 +62,34 @@ describe("잠재력 자금 강화", () => {
     expect(potentialPrice(state)).toBe(Math.round((Math.max(3000, salary * 0.5) * 1.5 ** 2) / 100) * 100);
   });
 
-  it("5단계를 마쳤거나 상한이 99면 도전할 수 없고, 98에서는 +1만 오른다", () => {
+  it("5단계까지만 강화하며 상한 99에서도 남은 단계에 도전한다", () => {
     expect(canRaisePotential(base({ potentialLevel: 5 }), "money")).toContain("5단계");
     const at = (cap: number) => base({ player: { ...base().player, potentialCap: cap } });
-    expect(canRaisePotential(at(99), "money")).toContain("99");
+    expect(canRaisePotential(at(99), "money")).toBeNull();
+    expect(tryMoney(withRoll(at(99), true))).toMatchObject({ potentialLevel: 1, player: { potentialCap: 99 } });
     expect(potentialGain(at(98), "money")).toBe(1);
     expect(tryMoney(withRoll(at(98), true)).player.potentialCap).toBe(99);
   });
 
+  it("99 상한에서도 5단계까지 성공할 수 있고 훈련 성장폭이 단계에 따라 증가한다", () => {
+    let game = base({ player: { ...base().player, potentialCap: 99 } });
+    for (let level = 0; level < 5; level++) {
+      game.seasonNo = level + 1;
+      game = tryMoney(withRoll(game, true));
+      expect(game.potentialLevel).toBe(level + 1);
+      expect(game.player.potentialCap).toBe(99);
+    }
+    const gains = [0, 1, 2, 3, 4, 5].map(potentialLevel => {
+      let total = 0;
+      for (let seed = 1; seed <= 512; seed++) {
+        const before = base({ rngState: seed, potentialLevel });
+        const after = step(before, { type: "train", attribute: "contact" });
+        if (before.player.playerType === "batter" && after.player.playerType === "batter") total += after.player.attributes.contact - before.player.attributes.contact;
+      }
+      return total;
+    });
+    for (let level = 1; level < gains.length; level++) expect(gains[level]).toBeGreaterThan(gains[level - 1]);
+  });
   it("같은 상태와 행동이면 결과가 같다 (시드 재현)", () => {
     const state = base();
     expect(tryMoney(state)).toEqual(tryMoney(state));
@@ -123,12 +143,12 @@ describe("자금·쿠폰 공통 강화와 실패 보정", () => {
     expect(canRaisePotential(nextSeason, "money")).toBeNull();
   });
 
-  it("쿠폰이 없거나, 5단계거나, 상한 99면 두 수단 모두 막힌다", () => {
+  it("쿠폰이 없거나 5단계면 막히지만 상한 99에서는 강화할 수 있다", () => {
     expect(canRaisePotential(atLevel(0, { coupons: 0 }), "coupon")).toContain("쿠폰이 없습니다");
     expect(canRaisePotential(atLevel(5), "coupon")).toContain("5단계");
     expect(canRaisePotential(atLevel(5), "money")).toContain("5단계");
     const maxed = atLevel(0, { player: { ...base().player, potentialCap: 99 } });
-    expect(canRaisePotential(maxed, "coupon")).toContain("99");
+    expect(canRaisePotential(maxed, "coupon")).toBeNull();
     expect(potentialGain(atLevel(0, { player: { ...base().player, potentialCap: 98 } }), "coupon")).toBe(1);
   });
 });

@@ -69,7 +69,7 @@ export function StandingsTable({ game }: { game: GameState }) {
   </>;
   if (isFuturesStandings(standings)) return <>
     {(["north", "south"] as const).map((group) => <Table key={group} rows={standings.filter((row) => FUTURES_GROUPS[group].includes(row.teamCode))} game={game} title={FUTURES_GROUP_LABELS[group]} />)}
-    <p className={modal.note}>북부·남부 각 6팀 편성이에요. 상무는 퓨처스 전용 구단이며 입대·복무는 준비 중이에요.</p>
+    <p className={modal.note}>북부·남부 각 6팀 편성이에요. 상무는 군 복무 선수들이 뛰는 퓨처스 전용 구단이에요.</p>
   </>;
   if (game.level === "futures" && leagueOf(game.teamCode) === "KBO" && standings.length === 10) return <>
     <Table rows={standings} game={game} title="이전 편성 · 진행 중 시즌 기록 유지" />

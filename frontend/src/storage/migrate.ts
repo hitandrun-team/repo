@@ -1,3 +1,4 @@
+import { schoolCountry } from "@/content/teams";
 // 옛 세이브를 지금 형식으로 바꾼다. 형식이 바뀌면 SAVE_VERSION을 올리고 여기에 "v1 → v2" 변환을 추가한다.
 
 import { DEFAULT_BATTER_GEAR, DEFAULT_GEAR, DEFAULT_LOOK, DEFAULT_PITCHER_GEAR } from "@/content/appearance";
@@ -5,7 +6,7 @@ import { PRO_TEAMS } from "@/content/teams";
 import { POTENTIAL_SHOP } from "@/content/tuning";
 import type { Standing, TeamRecord } from "@/engine";
 
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 21;
 
 type MigrateResult = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -297,11 +298,11 @@ export function migrateSave(raw: unknown): MigrateResult {
     const deal = Array.isArray(state?.contracts) ? state.contracts.at(-1) : undefined;
     const invalidOffers = state?.pendingDecision === "transfer" && typeof deal?.endSeason === "number" && typeof state.seasonNo === "number" && deal.endSeason > state.seasonNo;
     const v16 = { ...(v15 as object), saveVersion: 16, ...(invalidOffers ? { state: { ...state, pendingDecision: null, transferOffers: [] } } : {}) };
-    return { ok: true, value: { ...(withPitchingMetrics(v16) as object), saveVersion: 18 } };
+    return { ok: true, value: withMilitary(withPitchingMetrics(v16)) };
   }
   const v17 = version === 16 ? withPitchingMetrics(v15) : v15;
   // 이전 일본 시즌에는 조를 추정해서 넣지 않는다. 승패·순위 규칙을 보존하고 다음 시즌부터 새 편성이다.
-  return { ok: true, value: version <= 17 ? { ...(v17 as object), saveVersion: 18 } : v17 };
+  return { ok: true, value: version <= 18 ? withMilitary(v17) : version === 19 ? withNationalSchedule(v17) : version === 20 ? { ...(v17 as object), saveVersion: 21 } : v17 };
 }
 
 function withPitchingMetrics(raw: unknown): unknown {
@@ -313,4 +314,25 @@ function withPitchingMetrics(raw: unknown): unknown {
     return fields;
   }
   return { ...(visit(raw) as object), saveVersion: 17 };
+}
+
+// 이미 28세 이상인 옛 커리어는 과거 복무를 추정하거나 뒤늦게 강제 입영시키지 않는다.
+function withMilitary(raw: unknown): unknown {
+  const saved = raw as { state?: { age: number; player?: { school: string }; military?: unknown } };
+  const state = saved.state;
+  return { ...(raw as object), saveVersion: 21, ...(state ? { state: { ...state, military: state.military ?? {
+    status: schoolCountry(state.player?.school ?? "") === "JP" ? "not_required" : state.age >= 28 ? "legacy" : "pending", applications: [],
+  } } } : {}) };
+}
+
+// 이전 버전에서 아직 참가하지 않은 2026 차출만 철회한다. 이미 치른 대회와 과거 시즌은 보존한다.
+function withNationalSchedule(raw: unknown): unknown {
+  const saved = raw as { state?: { year?: number; season?: { national?: { competition?: string; status?: string } } } };
+  const state = saved.state, national = state?.season?.national;
+  const year = state?.year ?? 0;
+  const scheduled = national?.competition === "olympics" ? year >= 2028 && year % 4 === 0 : year >= 2030 && year % 4 === 2;
+  if (national?.status !== "pending" || scheduled) return { ...(raw as object), saveVersion: 21 };
+  const season = { ...state!.season };
+  delete season.national;
+  return { ...(raw as object), saveVersion: 21, state: { ...state, season } };
 }

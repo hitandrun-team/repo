@@ -1,3 +1,5 @@
+import { initialMilitary, applySangmu, enlist, selectNational, decideNational, acknowledgeNational, deferMilitary, militaryDecisionDue, finishActiveSeason } from "./season/military";
+import { MILITARY } from "@/content/tuning";
 import { JAPAN_TEAMS, PRO_TEAMS, schoolLeague } from "@/content/teams";
 import { AGING, ECONOMY, INITIAL_STATUS, TRAINING } from "@/content/tuning";
 import { EngineError } from "./errors";
@@ -45,6 +47,7 @@ export function createGame(seed: string, input: CreationInput): GameState {
   const season = newSeasonProgress(rng, league, level);
 
   return {
+    military: initialMilitary(input.school),
     formatVersion: 1,
     engineVersion: ENGINE_VERSION,
     rulesVersion: RULES_VERSION,
@@ -94,6 +97,7 @@ export function createCareer(seed: string, input: CreationInput): GameState {
   const season = newSeasonProgress(rng, schoolLeague(input.school));
 
   return {
+    military: initialMilitary(input.school),
     formatVersion: 1,
     engineVersion: ENGINE_VERSION,
     rulesVersion: RULES_VERSION,
@@ -139,6 +143,7 @@ function playPhase(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
     draft.status = statusAtAllstar(draft.status);
     draft.phase = "allstar";
     selectAllStar(draft);
+    selectNational(draft);
     draft.trainingsLeft = TRAINING.perHub;
     draft.specialTrainingsLeft = TRAINING.specialAtAllstar;
     return;
@@ -171,6 +176,18 @@ function advance(draft: GameState, rng: Rng, log: GameLogEntry[]): void {
   }
   if (draft.pendingDecision === "transfer") throw new EngineError("이적 제안에 먼저 답해 주세요.");
   if (draft.pendingEvent) throw new EngineError("이벤트에 먼저 답해 주세요.");
+  if (draft.phase === "preseason" && draft.military?.status === "pending" && draft.age >= MILITARY.deadline) enlist(draft, rng);
+  if (draft.military?.status === "active" && draft.phase === "preseason") {
+    finishActiveSeason(draft);
+    return;
+  }
+  if (draft.season.national?.status === "played" && draft.season.national.reviewed === false) throw new EngineError("대표팀 경기 결과를 먼저 확인해 주세요.");
+  if (draft.phase === "allstar" && draft.season.national?.status === "pending") decideNational(draft, false);
+  if (militaryDecisionDue(draft)) {
+    // 예전 advance 행동도 재생 가능하게 한다. 화면은 팝업으로 명시적 선택을 받는다.
+    if (draft.age + 1 >= MILITARY.deadline && !draft.military?.planned) enlist(draft, rng);
+    deferMilitary(draft);
+  }
   switch (draft.phase) {
     case "preseason":
       draft.phase = "first_half";
@@ -244,7 +261,13 @@ export function stepWithLog(state: GameState, action: Action): { state: GameStat
   const rng = createRng(state.rngState);
   const log: GameLogEntry[] = [];
 
+  if (draft.military?.status === "active" && !["advance", "retire"].includes(action.type)) throw new EngineError("현역 복무 중에는 경기에 참여하거나 훈련할 수 없어요.");
   switch (action.type) {
+    case "defer_military": deferMilitary(draft); break;
+    case "national_acknowledge": acknowledgeNational(draft); break;
+    case "apply_sangmu": applySangmu(draft, rng); break;
+    case "enlist": enlist(draft, rng); break;
+    case "national_decision": decideNational(draft, action.participate); break;
     case "allstar_decision":
       decideAllStar(draft, action.participate);
       break;

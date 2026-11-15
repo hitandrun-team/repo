@@ -2,6 +2,7 @@
 // 색을 팔레트로 받아서 외형을 고르면 바로 반영된다. 투수와 타자가 같은 머리와 몸을 쓴다.
 // 픽셀 버퍼에만 그리므로 브라우저 없이도 돌아간다. 화면에 올리는 일은 PlayerAvatar가 한다.
 
+import { HAIR_ART, type HairLayer } from "@/content/hairArt";
 import { BATS, BODIES, GLOVES, HAIR_COLORS, SKIN_TONES, UNIFORMS, type Ramp } from "@/content/appearance";
 import type { BatterGear, CreationInput, Look, PitcherGear, Player, PlayerType } from "@/engine";
 import {
@@ -181,76 +182,35 @@ const EYES = {
   far: ["...", "KKK", "KGW", "DDW", "TT."],
 };
 
-// 뒤통수와 뒷머리. 모자를 써도 귀 뒤로 보이는 부분이라 머리 모양의 차이가 여기서 드러난다
-function hairBack(q: Pixels, x: number, y: number, brim: number, style: number, c: number): void {
-  if (style === 1) {
-    // 빡빡이: 아주 짧게 밀어서 뒤통수에 얇게 붙고 귀 위에서 끝난다
-    poly(q, [[x - 25, brim], [x - 11, brim], [x - 12, y - 6], [x - 18, y - 5], [x - 24, y - 7], [x - 26, y - 9]], c);
-    return;
-  }
-  poly(q, [[x - 25, brim], [x - 8, brim], [x - 10, y + 9], [x - 15, y + 12], [x - 20, y + 9], [x - 25, y + 3], [x - 26, y - 3]], c);
-  if (style === 2) {
-    // 웨이브: 목덜미에서 안쪽으로 말린다
-    poly(q, [[x - 26, y - 6], [x - 31, y + 2], [x - 28, y + 9], [x - 31, y + 15], [x - 24, y + 21], [x - 14, y + 19], [x - 9, y + 13], [x - 15, y + 12], [x - 20, y + 13], [x - 21, y + 7]], c);
-  } else if (style === 3) {
-    // 장발: 어깨까지 내려와 끝이 살짝 바깥으로 뻗친다
-    poly(q, [[x - 27, y - 10], [x - 10, y - 2], [x - 8, y + 18], [x - 13, y + 29], [x - 22, y + 33], [x - 35, y + 35], [x - 29, y + 26], [x - 29, y + 10]], c);
-  }
-}
-
-function hairFront(q: Pixels, x: number, y: number, brim: number, style: number, c: number): void {
-  if (style === 1) {
-    // 빡빡이: 앞머리 없이 관자놀이에만 짧은 머리가 보인다
-    poly(q, [[x - 24, brim - 2], [x - 12, brim - 2], [x - 13, brim + 3], [x - 24, brim + 4]], c);
-    return;
-  }
-  if (style === 2) {
-    // 웨이브: 앞머리가 물결처럼 내려온다
-    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 4], [x + 18, y - 1], [x + 12, y - 6], [x + 5, y - 2], [x - 1, y - 7], [x - 8, y - 3], [x - 14, y - 7], [x - 20, y - 2], [x - 24, y - 4]], c);
-    return;
-  }
-  if (style === 3) {
-    // 장발: 앞머리를 옆으로 넘긴다
-    poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], [x + 25, y - 3], [x + 17, y - 8], [x + 6, y - 9], [x - 8, y - 6], [x - 18, y + 1], [x - 24, y + 1]], c);
-    return;
-  }
-  // 단정한 머리: 앞머리 끝이 들쭉날쭉하게 이마로 내려온다
-  const tips: Point[] = [[x + 24, y - 3], [x + 23, y + 3], [x + 21, y - 3], [x + 18, y - 3], [x + 15, y - 8], [x + 11, y - 3], [x + 8, y - 7], [x + 4, y - 3], [x + 1, y - 8], [x - 3, y - 2], [x - 7, y - 7], [x - 11, y + 2], [x - 14, y - 6], [x - 20, y + 1]];
-  poly(q, [[x - 24, brim - 2], [x + 25, brim - 2], ...tips], c);
-}
-
-// 모자를 벗었을 때 보이는 정수리. brim은 모자 챙이 오는 높이다
-function hairTop(q: Pixels, x: number, brim: number, style: number, c: number): void {
-  if (style === 1) {
-    // 빡빡이: 부피 없이 둥근 두상을 따라 얇게 덮는다
-    ellipse(q, x, brim + 2, 23, 14, c);
-    rect(q, 0, brim + 3, q.width * q.unit, 80, 0);
-    return;
-  }
-  ellipse(q, x, brim, 26, 19, c);
-  rect(q, 0, brim + 3, q.width * q.unit, 80, 0);
-  if (style === 2) {
-    // 웨이브: 정수리가 부드럽게 물결친다
-    poly(q, [[x - 27, brim + 2], [x - 29, brim - 9], [x - 23, brim - 14], [x - 20, brim - 21], [x - 11, brim - 20], [x - 5, brim - 25], [x + 5, brim - 21], [x + 13, brim - 24], [x + 20, brim - 17], [x + 27, brim - 13], [x + 28, brim + 2]], c);
-  } else if (style === 3) {
-    // 장발: 가르마를 타고 양옆으로 내린다
-    poly(q, [[x - 27, brim + 2], [x - 25, brim - 12], [x - 14, brim - 20], [x + 2, brim - 21], [x + 18, brim - 18], [x + 27, brim - 8], [x + 27, brim + 2]], c);
-  }
+// 생성된 팔레트 마스크를 눈과 같은 픽셀 기준점에 맞춘다. 가르마·앞머리·옆머리가 한 레이어로 이어진다.
+function hairLayer(board: Board, layer: HairLayer, x: number, y: number, tones: Colors): void {
+  const cx = Math.round(x / UNIT), cy = Math.round(y / UNIT);
+  board.raw(q => {
+    layer.rows.forEach((row, dy) => {
+      for (let dx = 0; dx < row.length; dx++) {
+        const value = Number(row[dx]);
+        if (value >= 1 && value <= 3) plot(q, cx + layer.x + dx, cy + layer.y + dy, tones[value - 1]);
+      }
+    });
+  });
 }
 
 // 머리. (x, y)는 얼굴 가운데다. 투수와 타자가 같은 머리를 쓴다
 function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet: boolean, bare: boolean, neck = { left: -4, right: 10, bottom: 21 }): void {
   const { skin, skinLine, cap } = p;
   const hair = look.hair === 1 ? stubbleOf(p.hair, skin) : p.hair;
+  const art = HAIR_ART[look.hair] ?? HAIR_ART[0];
   const brim = y - 12;
   const f = board.figure;
   const cx = Math.round(x / UNIT);
   const cy = Math.round(y / UNIT);
 
-  board.part(hair, (q, c) => hairBack(q, x, y, brim, look.hair, c), 2, 1);
+  hairLayer(board, bare ? art.back : art.coveredBack, x, y, hair);
 
   // 얼굴과 목. 한 덩어리로 그려서 사이에 선이 생기지 않는다. 턱은 시선 쪽으로 좁아진다
   board.raw((q) => {
+    // 가르마 사이에는 빈 배경 대신 두피가 이어져야 한다. 앞머리 아래와 같은 피부 마스크에 합친다.
+    if (bare) ellipse(q, x, y - 10, 18, 13, skin[1]);
     poly(q, [[x - 19, brim], [x + 21, brim], [x + 21, y + 8], [x + 17, y + 12], [x + 12, y + 15], [x + 4, y + 15], [x - 5, y + 11], [x - 12, y + 7], [x - 17, y + 3], [x - 19, y]], skin[1]);
     poly(q, [[x + neck.left, y + 10], [x + neck.right, y + 13], [x + neck.right, y + neck.bottom], [x + neck.left, y + neck.bottom]], skin[1]);
   });
@@ -268,13 +228,8 @@ function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet
   plot(f, cx + 5, cy + 3, skinLine);
   rect(f, x + 6, y + 11, 6, 1, MOUTH[0]);
 
-  // 앞머리: 모자 아래로 내려오고 사이로 이마가 보인다
-  board.part(hair, (q, c) => hairFront(q, x, y - 2, brim, look.hair, c), 2, 1);
-
-  if (bare) {
-    board.part(hair, (q, c) => hairTop(q, x, brim, look.hair, c), 2, 1);
-    return;
-  }
+  hairLayer(board, bare ? art.front : art.coveredFront, x, y, hair);
+  if (bare) return;
 
   if (helmet) {
     board.part(cap, (q, c) => {
@@ -294,7 +249,7 @@ function head(board: Board, p: Palette, look: Look, x: number, y: number, helmet
 
   // 챙
   board.part(cap, (q, c) => {
-    poly(q, [[x + 2, brim + 1], [x + 14, brim - 4], [x + 26, brim - 3], [x + 33, brim + 1], [x + 33, brim + 4], [x + 20, brim + 3], [x + 6, brim + 5]], c);
+    poly(q, [[x + 2, brim + 1], [x + 14, brim - 4], [x + 26, brim - 3], [x + 33, brim + 1], [x + 33, brim + 4], [x + 20, brim + 2], [x + 6, brim + 2]], c);
   }, 2, 1);
   sprite(f, H_MARK, cx + 2, Math.round(brim / UNIT) - 8, { X: p.capMark });
 }
@@ -614,40 +569,57 @@ export function drawCeremonyActor(look: Look, time: number, handshake: boolean):
   const suit = colors(["#182a47", "#23395d", "#344d70"]);
   const shirt = colors(["#d9d7cf", "#f4f1e8", "#ffffff"]);
   const shoes = colors(["#17151b", "#26232c", "#454049"]);
-  // 얼굴과 옷의 접점을 한 격자에서 맞춘다. 얼굴 중심 27px, 턱 34px, 칼라 35px.
-  const x = 48, faceX = 47, faceY = 27, collarY = 35;
+  // 얼굴·어깨·칼라는 같은 격자에 놓는다. 악수할 때 상체를 한 칸 기울여 팔을 몸에서 뻗는다.
+  const x = 48, faceY = 27, collarY = 35;
   const at = (px: number, py: number): Point => [px * UNIT, py * UNIT];
   const shape = (q: Pixels, points: readonly Point[], c: number) => poly(q, points.map(([px, py]) => at(px, py)), c);
   const reach = handshake ? Math.max(0, Math.min(1, (time - .55) / .4)) : .18 + Math.sin(time * Math.PI) * .08;
-  const bob = time > 1 && time < 1.8 ? Math.round(Math.sin((time - 1) * Math.PI * 5) * 1.5) : 0;
-  const hand: Point = [x + 12 + (handshake ? 12 : 24) * reach, 62 - (handshake ? 12 : 10) * reach + bob];
+  const lean = handshake ? Math.round(reach) : 0;
+  const faceX = 47 + lean;
+  const bob = time > 1 && time < 1.8 ? Math.round(Math.sin((time - 1) * Math.PI * 5)) : 0;
+  const hand: Point = [x + 14 + 10 * reach, 60 - 10 * reach + bob];
+  const elbow: Point = [x + 12 + reach * 2, 54 - 3 * reach + bob * .4];
 
-  const elbow: Point = handshake ? [x + 12 - 2 * reach, 56 - 3 * reach + bob * .35] : [x + 14, 56];
-
-  for (const offset of [-6, 6]) {
-    board.part(suit, (q, c) => capsule(q, at(x + offset, 62), at(x + offset, 82), 3 * UNIT, c));
-    board.part(shoes, (q, c) => shape(q, [[x + offset - 4, 82], [x + offset + 4, 82], [x + offset + 5, 85], [x + offset - 4, 85]], c), 1, 1);
+  // 다리는 무릎과 발목으로 조금 벌려 서고, 신발의 앞코는 악수 상대를 향한다.
+  for (const side of [-1, 1]) {
+    const hip: Point = [x + side * 5, 60], knee: Point = [x + side * 5.5, 72], ankle: Point = [x + side * 6.5, 82];
+    board.part(suit, (q, c) => {
+      capsule(q, at(...hip), at(...knee), 3.2 * UNIT, c, 2.8 * UNIT);
+      capsule(q, at(...knee), at(...ankle), 2.8 * UNIT, c, 2.6 * UNIT);
+    }, 2, 1);
+    board.part(shoes, (q, c) => shape(q, [[ankle[0]-3,81],[ankle[0]+2,81],[ankle[0]+5,83],[ankle[0]+5,85],[ankle[0]-4,85],[ankle[0]-4,83]], c), 1, 1);
+    line(figure, at(ankle[0]-2,84), at(ankle[0]+3,84), shoes[2]);
   }
+
+  // 소매와 재킷을 같은 마스크로 합쳐 어깨·팔꿈치에 검은 조립선이 생기지 않게 한다.
   board.part(suit, (q, c) => {
-    capsule(q, at(x - 9, 40), at(x - 13, 61), 2.5 * UNIT, c);
-  });
-  board.part(palette.skin, (q, c) => rect(q, (x - 15) * UNIT, 61 * UNIT, 4 * UNIT, 5 * UNIT, c), 1, 1);
-  // 넉넉한 소매를 몸통 뒤에 먼저 그려 어깨·팔꿈치의 검은 접합선이 재킷에 가려지게 한다.
-  board.part(suit, (q, c) => {
-    capsule(q, at(x + 8, 40), at(...elbow), 3.25 * UNIT, c, 3 * UNIT);
-    capsule(q, at(...elbow), at(hand[0] - 3, hand[1]), 3 * UNIT, c, 2.5 * UNIT);
-  });
-  board.part(suit, (q, c) => shape(q, [[x - 5, collarY], [x + 5, collarY], [x + 10, 39], [x + 10, 63], [x - 10, 63], [x - 10, 39]], c));
-  shape(figure, [[x - 4, collarY], [x + 4, collarY], [x + 3, 55], [x - 3, 55]], shirt[1]);
-  line(figure, at(hand[0] - 3, hand[1] - 1), at(hand[0] - 3, hand[1] + 1), shirt[1]);
-  board.part(palette.skin, (q, c) => shape(q, [[hand[0] - 2, hand[1] - 1], [hand[0], hand[1] - 2], [hand[0] + 2, hand[1] - 1], [hand[0] + 2, hand[1] + 1], [hand[0], hand[1] + 2], [hand[0] - 2, hand[1] + 1]], c), 1, 1);
+    capsule(q, at(x-9,40), at(x-12,50), 3 * UNIT, c, 2.6 * UNIT);
+    capsule(q, at(x-12,50), at(x-13,61), 2.6 * UNIT, c, 2.3 * UNIT);
+    capsule(q, at(x+9+lean,40), at(...elbow), 3 * UNIT, c, 2.7 * UNIT);
+    capsule(q, at(...elbow), at(hand[0]-3,hand[1]), 2.7 * UNIT, c, 2.1 * UNIT);
+    shape(q, [[x-5+lean,35],[x+4+lean,35],[x+10+lean,38],[x+11,44],[x+8,54],[x+9,61],[x+4,63],[x-8,62],[x-9,55],[x-11,42],[x-10,39]], c);
+  }, 3, 1);
+
+  // 셔츠는 재킷의 V 안에만 보인다. 긴 흰 직사각형 대신 짧은 칼라·매듭으로 상체 비율을 잡는다.
+  shape(figure, [[x-4+lean,35],[x+4+lean,35],[x+2+lean,42],[x+lean,47],[x-3+lean,42]], shirt[1]);
+  shape(figure, [[x-5+lean,35],[x-9+lean,39],[x-6+lean,41],[x-7+lean,43],[x+lean,49],[x-2+lean,40]], suit[2]);
+  shape(figure, [[x+4+lean,35],[x+9+lean,39],[x+6+lean,41],[x+7+lean,43],[x+lean,49],[x+2+lean,40]], suit[0]);
+  line(figure, at(x+lean,49), at(x+lean,60), suit[0]);
+  rect(figure,(x+lean)*UNIT,50*UNIT,UNIT,UNIT,shirt[0]);
+  line(figure,at(x-7,53),at(x-3,53),suit[0]);
+  line(figure,at(x+3,53),at(x+7,53),suit[0]);
+  line(figure,at(x+4+lean,43),at(x+7+lean,43),suit[2]);
 
   head(board, palette, look, faceX * UNIT, faceY * UNIT, false, true, { left: -7, right: 11, bottom: (collarY + 1 - faceY) * UNIT });
-  // 목 위에 칼라를 겹쳐 피부가 셔츠 안으로 들어가게 한다. 머리는 잘라 붙이지 않는다.
-  shape(figure, [[x - 4, collarY - 1], [x, collarY + 1], [x - 2, collarY + 5], [x - 5, collarY + 1]], shirt[2]);
-  shape(figure, [[x + 4, collarY - 1], [x, collarY + 1], [x + 2, collarY + 5], [x + 5, collarY + 1]], shirt[1]);
-  shape(figure, [[x, collarY + 2], [x + 1, collarY + 4], [x + 1, 52], [x, 54], [x - 1, 52], [x - 1, collarY + 4]], suit[0]);
-  shape(figure, [[x - 5, collarY], [x - 8, 39], [x - 6, 42], [x - 7, 43], [x - 3, 49]], suit[2]);
-  shape(figure, [[x + 5, collarY], [x + 8, 39], [x + 6, 42], [x + 7, 43], [x + 3, 49]], suit[0]);
+  shape(figure, [[x-4+lean,34],[x+lean,36],[x-1+lean,39],[x-5+lean,36]], shirt[2]);
+  shape(figure, [[x+4+lean,34],[x+lean,36],[x+1+lean,39],[x+5+lean,36]], shirt[1]);
+  shape(figure, [[x+lean,37],[x+1+lean,38],[x+1+lean,43],[x+lean,46],[x-1+lean,43],[x-1+lean,38]], suit[0]);
+
+  // 손목에는 셔츠 한 줄만 보이고, 손등과 엄지를 나눠 두 손이 맞잡히게 한다.
+  line(figure,at(x-14,61),at(x-12,61),shirt[1]);
+  board.part(palette.skin,(q,c)=>shape(q,[[x-15,62],[x-11,62],[x-11,66],[x-14,66],[x-15,65]],c),1,1);
+  line(figure,at(hand[0]-3,hand[1]-1),at(hand[0]-3,hand[1]+1),shirt[1]);
+  board.part(palette.skin,(q,c)=>shape(q,[[hand[0]-2,hand[1]-2],[hand[0],hand[1]-2],[hand[0]+2,hand[1]-1],[hand[0]+2,hand[1]+1],[hand[0],hand[1]+2],[hand[0]-2,hand[1]+1]],c),1,1);
+  line(figure,at(hand[0]-1,hand[1]-1),at(hand[0],hand[1]),palette.skin[2]);
   return figure;
 }

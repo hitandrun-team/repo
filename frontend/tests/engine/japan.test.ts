@@ -81,7 +81,7 @@ describe("일본 리그 기반", () => {
     const restored=parseSave(JSON.stringify(raw));
     expect(restored.ok).toBe(true);
     if(!restored.ok)return;
-    expect(restored.save.saveVersion).toBe(18);
+    expect(restored.save.saveVersion).toBe(21);
     expect(restored.save.state.season.standings).toEqual(old.season.standings);
     expect(rankGroup(old.season.standings,old.teamCode)).toHaveLength(12);
     expect(postseasonCut(old.teamCode,old.season.standings)).toBe(5);

@@ -1,0 +1,29 @@
+.overline { color: var(--text-muted); margin: 0; font-size: 13px; }
+.invitation { padding: 24px 16px; border-block: 1px solid var(--border); text-align: center; }
+.invitation > svg { display: block; margin: 0 auto 12px; width: 40px; height: 40px; }
+.invitation strong { font-weight: 500; font-size: 20px; }
+.invitation p { margin: 12px 0 0; }
+.rounds { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding: 0; margin: 0; list-style: none; gap: 4px; }
+.rounds li { padding: 8px 0; text-align: center; border-bottom: 2px solid var(--border); color: var(--text-muted); font-size: 13px; word-break: keep-all; }
+.rounds .complete { color: var(--accent); border-color: var(--accent); }
+.rounds .current { color: var(--text); border-color: var(--stitch); }
+.faceoff { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 8px 0; }
+.faceoff span { display: inline-flex; align-items: center; gap: 4px; font-size: 18px; }
+.faceoff small { color: var(--text-muted); }
+.suspense { position: relative; overflow: hidden; text-align: center; padding: 16px 12px; min-height: 104px; border: 1px solid var(--border); border-radius: 8px; animation: arrival 280ms ease-out both; }
+.suspense strong { font-family: var(--font-title); font-size: 24px; font-weight: 500; }
+.suspense p { margin: 8px 0 0; word-break: keep-all; }
+.suspense i { display: block; height: 2px; width: 32px; background: var(--stitch); margin: 12px auto 0; }
+.live i { animation: breath 950ms ease-in-out infinite alternate; }
+.win { color: var(--accent); }
+.results { margin: 0; padding: 0; list-style: none; }
+.results li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 4px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.results strong { font-weight: 500; }
+.medal { text-align: center; padding: 20px 12px; color: var(--sub); border-block: 1px solid var(--border); animation: arrival 450ms ease-out both; }
+.noMedal { color: var(--text-muted); }
+.medal h3 { font-family: var(--font-title); font-size: 28px; font-weight: 500; margin: 12px 0; }
+.medal p { color: var(--text); margin: 0; word-break: keep-all; }
+.medalSeal { display: grid; place-items: center; width: 64px; height: 64px; border: 3px double currentColor; border-radius: 50%; margin: auto; font-family: var(--font-title); font-size: 28px; }
+@keyframes arrival { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes breath { from { transform: scaleX(.5); } to { transform: scaleX(1.5); } }
+@media (prefers-reduced-motion: reduce) { .suspense, .medal, .live i { animation: none; } }

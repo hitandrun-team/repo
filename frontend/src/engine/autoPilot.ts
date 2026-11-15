@@ -1,3 +1,5 @@
+import { militaryDecisionDue } from "./season/military";
+import { MILITARY } from "@/content/tuning";
 import { BATTER_FOCUS, PITCHER_FOCUS } from "@/content/tuning";
 import type { Action, GameState, TrainingTarget } from "./model/types";
 import { FORCED_RETIREMENT_AGE } from "./model/rules";
@@ -20,6 +22,9 @@ export function suggestTraining(state: GameState): TrainingTarget {
 
 // 남은 훈련을 다 쓰고 다음 단계로 간다. 이벤트에는 첫 번째 선택지로 답하고, 아이템은 사지 않고 이적 제안은 거절한다. 은퇴 권고에는 retireAt 나이 이상이면 은퇴, 아니면 계속.
 export function suggestAction(state: GameState, retireAt?: number): Action {
+  if (militaryDecisionDue(state)) return state.military?.planned || state.age + 1 < MILITARY.deadline ? { type: "defer_military" } : { type: "enlist" };
+  if (state.season.national?.status === "played" && state.season.national.reviewed === false) return { type: "national_acknowledge" };
+  if (state.season.national?.status === "pending") return { type: "national_decision", participate: true };
   if (state.pendingEvent) return { type: "event_choice", option: 0 };
   if (state.pendingDecision === "transfer") return { type: "transfer_decision", offer: null };
   if (state.pendingDecision === "retirement") {

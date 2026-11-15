@@ -31,7 +31,6 @@ import { formatSalary } from "@/lib/stats";
 import styles from "@/components/game.module.css";
 import { formMark, formTone } from "./formText";
 import story from "./story.module.css";
-import { STATUS_EFFECT, TRAINING } from "@/content/tuning";
 import { calculateOvr } from "@/engine/player/attributes";
 import { changedPlan, plannedCount, type TrainingPlan } from "./trainingPlan";
 
@@ -233,12 +232,7 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
           );
         })}
       </ul>
-      <p className={story.body}>
-        피로가 {FATIGUE_PENALTY_FROM}을 넘으면 1마다 경기력 −{STATUS_EFFECT.fatigue.weight}이고 부상 위험이 커져요. 훈련 한 번에 피로 +{TRAINING.fatigue}.
-        컨디션은 {STATUS_EFFECT.condition.base}보다 10 높을 때마다 +{(STATUS_EFFECT.condition.weight * 10).toFixed(1)}, 지금 합계는 경기력{" "}
-        {effects.total >= 0 ? "+" : "−"}
-        {Math.abs(effects.total).toFixed(1)}이에요.
-      </p>
+
 
       {game.season.injuries.length > 0 && (
         <ul className={styles.injuries} aria-label="이번 시즌 부상">

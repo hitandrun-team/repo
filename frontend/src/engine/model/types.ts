@@ -202,6 +202,8 @@ export type SeriesProgress = { stage: PostseasonStage; opponent: string; wins: n
 
 // 끝난 시즌 하나 (ERD career_seasons + 구간별 기록)
 export type SeasonRecord = SplitLines & {
+  service?: "active" | "sangmu";
+  national?: NationalRecord;
   allStar?: AllStarRecord;
   seasonNo: number;
   year: number;
@@ -230,6 +232,8 @@ export type SeasonRecord = SplitLines & {
 
 // 진행 중인 시즌
 export type SeasonProgress = SplitLines & {
+  service?: "active" | "sangmu";
+  national?: NationalRecord;
   allStar?: AllStarRecord;
   tradeRequested?: boolean;
   team: TeamRecord;
@@ -338,6 +342,7 @@ export type GameState = {
   // 이벤트에 답할 때까지 경기가 멈춘다. 이때 phase는 first_half 또는 second_half다
   pendingEvent: PendingEvent | null;
 
+  military?: MilitaryState;
   season: SeasonProgress;
   history: SeasonRecord[];
   // 고3 시즌. seasonNo가 0인 동안이 고교 시절이고, 드래프트 뒤 1시즌부터 프로다
@@ -363,7 +368,31 @@ export type PotentialAttempt = {
 };
 
 // 사용자의 선택 하나. 선택 기록(career_saves.actions)에는 이것들이 순서대로 쌓인다.
+export type MilitaryState = {
+  status: "pending" | "active" | "sangmu" | "completed" | "exempt" | "not_required" | "legacy";
+  decisionSeason?: number;
+  planned?: "active" | "sangmu";
+  startSeason?: number;
+  returnTeam?: string;
+  applications: { seasonNo: number; chance: number; accepted: boolean }[];
+};
+
+export type NationalGame = { opponent: string; stage: "group" | "semi" | "medal"; won: boolean; batting?: BattingLine; pitching?: PitchingLine };
+export type NationalRecord = {
+  reviewed?: boolean;
+  games?: NationalGame[];
+  competition: "olympics" | "asian_games";
+  status: "pending" | "played" | "declined" | "injured" | "unselected";
+  score: number;
+  medal?: "gold" | "silver" | "bronze" | "none";
+};
+
 export type Action =
+  | { type: "defer_military" }
+  | { type: "national_acknowledge" }
+  | { type: "apply_sangmu" }
+  | { type: "enlist" }
+  | { type: "national_decision"; participate: boolean }
   | { type: "allstar_decision"; participate: boolean }
   | { type: "request_trade" }
   | { type: "train"; attribute: TrainingTarget }

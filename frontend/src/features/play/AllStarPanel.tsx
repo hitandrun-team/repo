@@ -54,8 +54,6 @@ export function AllStarPanel({ game, onAct }: { game: GameState; onAct: (action:
     <h2 className={styles.sectionTitle}>올스타 브레이크 · 별들의 무대</h2>
     {record ? <>
       <AllStarRecord record={record} />
-      <p className={styles.hint}>선정 당시 OVR {record.ovr} · 인기 {Math.round(record.popularity)} · 선정 점수 {record.score}</p>
-      <p className={styles.hint}>리그 수준을 반영한 OVR {ALL_STAR.ovrWeight * 100}% + 인기 {ALL_STAR.popularityWeight * 100}% · 선발 {ALL_STAR.starterScore}점, 추천 {ALL_STAR.reserveScore}점 이상이에요. 1군 전반기 타자 {ALL_STAR.minBatterGames}경기·투수 {ALL_STAR.minPitcherGames}경기 이상이 필요해요.</p>
       {pending && <>
         <p>팬과 동료들이 올스타 무대로 초대했어요. 참가하거나 휴식을 선택할 수 있어요. 후반기로 바로 넘어가면 참가를 사양해요.</p>
         <div className={styles.actions}>

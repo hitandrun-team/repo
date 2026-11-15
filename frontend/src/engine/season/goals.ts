@@ -17,7 +17,7 @@ export function goalRole(state: GameState): "batter" | "starter" | "reliever" {
 
 // 시즌 목표는 프로 시즌의 스프링캠프에서 한 번만 고른다
 export function canChooseGoal(state: GameState): boolean {
-  return !isHighSchool(state) && state.phase === "preseason" && !state.season.goal && state.careerStatus === "active";
+  return !["active", "sangmu"].includes(state.military?.status ?? "") && !isHighSchool(state) && state.phase === "preseason" && !state.season.goal && state.careerStatus === "active";
 }
 
 // 목표치: 리그 배율로 고치고, 퓨처스는 쌓는 기록만 낮춘다

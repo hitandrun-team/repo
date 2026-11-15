@@ -1,0 +1,25 @@
+{
+  "tool": "davidkim9/pixel-art-mcp",
+  "sourceCommit": "b99835bb76041c2364933a6ab7724f0c90f44fd0",
+  "teamCode": "seoul_twins",
+  "layers": [
+    "무대",
+    "선수",
+    "감독"
+  ],
+  "times": [
+    0,
+    0.55,
+    1,
+    1.25,
+    2.0833333333333335,
+    3.0833333333333335
+  ],
+  "paletteColors": 36,
+  "calls": 32,
+  "validation": {
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  }
+}

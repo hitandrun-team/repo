@@ -104,10 +104,11 @@ export function CustomizeStep({ input, spec, onChange, reducedMotion }: Props) {
             title={style.label}
             aria-label={style.label}
             aria-pressed={look.hair === hair}
-            className={`${create.thumb} ${look.hair === hair ? create.swatchActive : ""}`}
+            className={`${create.thumb} ${create.hairChoice} ${look.hair === hair ? create.swatchActive : ""}`}
             onClick={() => setLook({ hair })}
           >
             <PlayerAvatar spec={headWith({ hair })} crop={BUST_CROP} className={create.thumbAvatar} />
+            <span>{style.label}</span>
           </button>
         ))}
       </Group>

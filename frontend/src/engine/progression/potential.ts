@@ -42,7 +42,7 @@ export function canRaisePotential(state: GameState, method: PotentialMethod): st
   if (state.phase !== "preseason" && state.phase !== "allstar") {
     return "잠재력은 스프링캠프와 올스타 브레이크에서만 올릴 수 있습니다.";
   }
-  if (state.player.potentialCap >= ATTRIBUTE.max) return "잠재력이 이미 최고(99)입니다.";
+  if (state.military?.status === "active") return "현역 복무 중에는 강화할 수 없어요.";
   if (state.potentialLevel >= POTENTIAL_MAX_LEVEL) return `강화 ${POTENTIAL_MAX_LEVEL}단계를 모두 마쳤습니다.`;
   if (method === "coupon") return state.coupons > 0 ? null : "잠재력 쿠폰이 없습니다.";
   if (state.potentialTries.includes(state.seasonNo)) return "이번 시즌 자금 강화 기회를 이미 썼습니다.";

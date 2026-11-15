@@ -1,6 +1,5 @@
 import { DraftLine, TournamentResults } from "@/components/SchoolRecords";
 import { StatCards } from "@/components/StatCards";
-import { StatNotes } from "@/components/StatNotes";
 import { AllStarRecord } from "@/components/AllStarRecord";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
@@ -57,6 +56,7 @@ function SeasonLog({ game }: { game: GameState }) {
 // 시즌 탭: 지금 시즌의 팀 순위와 개인 기록
 export function SeasonTab({ game }: { game: GameState }) {
   if (isHighSchool(game)) return <SchoolSeason game={game} />;
+  if (game.season.service === "active") return <section className={styles.card}><h2 className={styles.sectionTitle}>{game.year}년 현역 복무</h2><p>현역 복무로 프로 경기에 출전하지 않아요. 경기 기록과 프로 연봉은 없어요.</p></section>;
   const { team, standings, batting, pitching } = game.season;
   const isBatter = game.player.playerType === "batter";
   const started = team.wins + team.losses > 0;
@@ -87,7 +87,6 @@ export function SeasonTab({ game }: { game: GameState }) {
         )}
         {isBatter && <p className={styles.hint}>수비 능력이 높을수록 실책이 줄고 호수비가 늘어요. 수비 기회는 포지션과 출전 수에 따라 달라져요.</p>}
         <AllStarRecord record={game.season.allStar} />
-        <StatNotes batter={isBatter} />
         {inPostseason && (
           <>
             <h3 className={styles.sectionTitle}>포스트시즌</h3>

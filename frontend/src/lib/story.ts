@@ -7,7 +7,7 @@ import { findGoal, type SeasonGoal } from "@/content/goals";
 import { findInjuryName } from "@/content/injuries";
 import { POSTSEASON_STAGE_LABELS } from "@/content/labels";
 import { findTeam, leagueOf } from "@/content/teams";
-import { FIRST_TEAM_OVR, LEAGUE_RULES, leagueOvr } from "@/content/tuning";
+import { leagueOvr } from "@/content/tuning";
 import { goalMet, goalMinimum, goalTarget } from "@/engine/season/goals";
 import {
   GAMES_PER_HALF,
@@ -254,8 +254,7 @@ export function managerNote(game: GameState): string {
     const when = current ? "이번 시즌" : "지난 시즌";
     recent = war >= 4 ? ` ${when} WAR ${formatWar(war)}, 팀의 기둥이다.` : war >= 1.5 ? ` ${when} WAR ${formatWar(war)}, 제 몫은 하고 있어.` : ` ${when} WAR ${formatWar(war)}, 기록으로 더 보여 줘야 해.`;
   }
-  const futures = game.level === "futures" ? ` 1군 기준은 OVR ${FIRST_TEAM_OVR + LEAGUE_RULES[league].ovrBonus}이야.` : "";
-  return `${level}${recent}${futures}`;
+  return `${level}${recent}`;
 }
 
 // ── 후반기 추격판 (올스타 브레이크) ──

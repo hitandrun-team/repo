@@ -176,7 +176,23 @@ const allStarRecord = z.object({
   batting: battingLine.optional(), pitching: pitchingLine.optional(),
 });
 
+const nationalRecord = z.object({
+  reviewed: z.boolean().optional(),
+  games: z.array(z.object({ opponent: code, stage: z.enum(["group", "semi", "medal"]), won: z.boolean(), batting: battingLine.optional(), pitching: pitchingLine.optional() })).max(4).optional(),
+  competition: z.enum(["olympics", "asian_games"]),
+  status: z.enum(["pending", "played", "declined", "injured", "unselected"]), score: z.number(),
+  medal: z.enum(["gold", "silver", "bronze", "none"]).optional(),
+});
+const military = z.object({
+  status: z.enum(["pending", "active", "sangmu", "completed", "exempt", "not_required", "legacy"]),
+  decisionSeason: count.optional(), planned: z.enum(["active", "sangmu"]).optional(),
+  startSeason: count.optional(), returnTeam: code.optional(),
+  applications: z.array(z.object({ seasonNo: count, chance: z.number().min(0).max(1), accepted: z.boolean() })).max(100),
+}).refine(m => !["active", "sangmu"].includes(m.status) || (m.startSeason !== undefined && m.returnTeam !== undefined), "복무 시작 시즌과 원소속 구단이 필요해요.");
+
 const seasonCommon = {
+  service: z.enum(["active", "sangmu"]).optional(),
+  national: nationalRecord.optional(),
   allStar: allStarRecord.optional(),
   ...splitLines,
   goal: code.refine((value) => findGoal(value) !== undefined).optional(),
@@ -312,6 +328,7 @@ const highSchool = z
   .nullable();
 
 const gameState: z.ZodType<GameState> = z.object({
+  military: military.optional(),
   formatVersion: z.literal(1),
   engineVersion: z.string().max(20),
   rulesVersion: z.string().max(20),
@@ -409,6 +426,11 @@ const creationInput: z.ZodType<CreationInput> = z.object({
 const trainingTarget = z.union([z.enum(BATTER_ATTRIBUTES), z.enum(PITCHER_ATTRIBUTES)]);
 
 const action: z.ZodType<Action> = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("defer_military") }),
+  z.object({ type: z.literal("national_acknowledge") }),
+  z.object({ type: z.literal("apply_sangmu") }),
+  z.object({ type: z.literal("enlist") }),
+  z.object({ type: z.literal("national_decision"), participate: z.boolean() }),
   z.object({ type: z.literal("allstar_decision"), participate: z.boolean() }),
   z.object({ type: z.literal("request_trade") }),
   z.object({ type: z.literal("train"), attribute: trainingTarget }),

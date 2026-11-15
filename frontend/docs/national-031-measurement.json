@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-15",
+  "method": "256 identical seeds per role and fixed rating70/85, 2030. Compare original unassisted match path with current Asian Games path; unchanged Olympic exact-match hashes are covered in tests/engine/nationalBalance.test.ts.",
+  "samples": {
+    "batter_70": {
+      "before": {
+        "gold": 65,
+        "silver": 69,
+        "bronze": 63,
+        "none": 59
+      },
+      "after": {
+        "gold": 195,
+        "silver": 20,
+        "bronze": 20,
+        "none": 21
+      },
+      "regularAndEconomyUnchanged": 512
+    },
+    "batter_85": {
+      "before": {
+        "gold": 69,
+        "silver": 63,
+        "bronze": 63,
+        "none": 61
+      },
+      "after": {
+        "gold": 199,
+        "silver": 19,
+        "bronze": 16,
+        "none": 22
+      },
+      "regularAndEconomyUnchanged": 512
+    },
+    "SP_70": {
+      "before": {
+        "gold": 70,
+        "silver": 58,
+        "bronze": 81,
+        "none": 47
+      },
+      "after": {
+        "gold": 195,
+        "silver": 17,
+        "bronze": 26,
+        "none": 18
+      },
+      "regularAndEconomyUnchanged": 512
+    },
+    "SP_85": {
+      "before": {
+        "gold": 94,
+        "silver": 39,
+        "bronze": 95,
+        "none": 28
+      },
+      "after": {
+        "gold": 206,
+        "silver": 12,
+        "bronze": 24,
+        "none": 14
+      },
+      "regularAndEconomyUnchanged": 512
+    },
+    "RP_70": {
+      "before": {
+        "gold": 61,
+        "silver": 61,
+        "bronze": 64,
+        "none": 70
+      },
+      "after": {
+        "gold": 193,
+        "silver": 17,
+        "bronze": 23,
+        "none": 23
+      },
+      "regularAndEconomyUnchanged": 512
+    },
+    "RP_85": {
+      "before": {
+        "gold": 65,
+        "silver": 63,
+        "bronze": 64,
+        "none": 64
+      },
+      "after": {
+        "gold": 194,
+        "silver": 18,
+        "bronze": 24,
+        "none": 20
+      },
+      "regularAndEconomyUnchanged": 512
+    }
+  }
+}

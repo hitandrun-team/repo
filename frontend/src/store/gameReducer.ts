@@ -154,7 +154,7 @@ export function celebratesMvp(game: GameState | null): boolean {
 
 // 고교에서 프로로 넘어갈 때는 드래프트 팝업이 소속을 알려 주므로 따로 띄우지 않는다
 function levelChangeOf(before: GameState, after: GameState): Level | null {
-  if (isHighSchool(before)) return null;
+  if (isHighSchool(before) || before.military?.status === "sangmu" || after.military?.status === "sangmu") return null;
   return after.seasonNo !== before.seasonNo && after.level !== before.level ? after.level : null;
 }
 

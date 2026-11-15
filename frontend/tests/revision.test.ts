@@ -25,7 +25,7 @@ describe('이번 회의 규칙',()=> {
   for(const age of [36,37,40,41]) {const s={...retired,age};expect(canChoosePath(s)).toBe(age>=37&&age<=40); if(age===36||age===41) {expect(epilogue({...s,postCareer:'coach'})).toBeNull();expect(careerCardData({...s,postCareer:'coach'})?.after).toBeNull();}}
  });
  it('40세 결산은 은퇴 거절과 다음 시즌 시작을 막는다',()=> {
-  const s=playToWrapUp({...createGame('age40',BATTER),age:40});
+  const s=playToWrapUp({...createGame('age40',BATTER),age:40,military:{status:'completed',applications:[]}});
   expect(s.pendingDecision).toBe('retirement');expect(s.transferOffers).toEqual([]);
   expect(()=>step(s,{type:'retirement_decision',retire:false})).toThrow('40세');
   expect(step(s,{type:'retirement_decision',retire:true})).toMatchObject({age:40,careerStatus:'retired',retireReason:'forced_age'});

@@ -4,7 +4,6 @@ import { EmptyCareer } from "@/components/EmptyCareer";
 import { NewCareerButton } from "@/components/NewCareerButton";
 import { HighSchoolHistory } from "@/components/SchoolRecords";
 import { statItems } from "@/components/StatCards";
-import { StatNotes } from "@/components/StatNotes";
 import styles from "@/components/game.module.css";
 import { findAward } from "@/content/awards";
 import { findInjuryName, isSeasonOut } from "@/content/injuries";
@@ -83,7 +82,6 @@ export function Totals({ game }: { game: GameState }) {
   return (
     <section className={styles.card}>
       <h2 className={styles.sectionTitle}>{playing ? "통산 기록 (마친 시즌)" : "통산 기록"}</h2>
-      <StatNotes batter={isBatter} />
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
