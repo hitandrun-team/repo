@@ -180,6 +180,7 @@ export function finishSeason(draft: GameState): void {
     awards: [],
     items: draft.season.items,
     ...(draft.season.goal ? { goal: draft.season.goal } : {}),
+    ...(draft.season.goalBonus ? { goalBonus: draft.season.goalBonus } : {}),
   };
   const awards = computeAwards(record, draft);
   record.awards = awards.map((award) => award.code);

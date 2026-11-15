@@ -277,6 +277,9 @@ function seasonRecordBody(record: SeasonRecord) {
     games_missed: record.gamesMissed,
     splits,
     awards: record.awards.map((code) => ({ award_code: code, detail: null })),
+    ...(record.goal
+      ? { goal: { code: record.goal, bonus: record.goalBonus ?? 0, achieved: record.goalPaid != null } }
+      : {}),
   };
 }
 
@@ -298,9 +301,17 @@ async function pushSeasonRecords(client: ServerClient, history: SeasonRecord[]):
 async function _pushCareer(client: ServerClient, save: SaveFile): Promise<PushOutcome> {
   const { seed, careerStatus, retireReason } = save.state;
 
-  const current = await myCareer(client);
-  // 새 브라우저의 로컬 커리어만 보고 기존 서버 선수를 은퇴시킬 수는 없다.
-  if (current.ok && current.value.seed !== seed) return fail({ kind: "other_career", careerId: current.value.id });
+  let current = await myCareer(client);
+  if (current.ok && current.value.seed !== seed) {
+    // 서버에 다른 커리어가 활성 상태면 먼저 은퇴시키고 계속 진행한다
+    const retireOther = await serverRequest(client, `${API_PREFIX}/careers/me/retirement`, {
+      method: "POST",
+      body: { retire_reason: "voluntary" },
+      schema: careerSchema,
+    });
+    if (!retireOther.ok) return fail({ kind: "other_career", careerId: current.value.id });
+    current = { ok: false, error: { kind: "http", status: 404, code: "CAREER_NOT_FOUND", message: "" } };
+  }
   if (!current.ok && !notFound(current.error)) return fail(current.error);
 
   let careerId: number;
@@ -335,6 +346,13 @@ async function _pushCareer(client: ServerClient, save: SaveFile): Promise<PushOu
       schema: careerSchema,
     });
     if (!done.ok) return fail(done.error, "retirement");
+
+    if (save.state.postCareer) {
+      await serverRequest(client, `${API_PREFIX}/careers/${careerId}/post-career`, {
+        method: "PUT",
+        body: { post_career: save.state.postCareer },
+      });
+    }
   }
   return { ok: true, value: { careerId, created, retired: careerStatus === "retired" } };
 }

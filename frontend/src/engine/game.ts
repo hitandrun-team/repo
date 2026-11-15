@@ -234,14 +234,14 @@ function decideRetirement(draft: GameState, wantsToRetire: boolean): void {
   draft.pendingDecision = null;
 }
 
-// 자진 은퇴를 할 수 있는지. 프로 시즌을 하나 이상 마친 시즌 결산에서만 된다 (시즌 도중에는 그 시즌 기록이 남지 않으므로 막는다)
+// 자진 은퇴를 할 수 있는지. 프로 5시즌 이상 마친 시즌 결산에서만 된다 (시즌 도중에는 그 시즌 기록이 남지 않으므로 막는다)
 export function canRetire(state: GameState): boolean {
-  return state.careerStatus === "active" && state.phase === "wrap_up" && !isHighSchool(state) && state.history.length > 0;
+  return state.careerStatus === "active" && state.phase === "wrap_up" && !isHighSchool(state) && state.history.length >= 5;
 }
 
 // 자진 은퇴 (FE.md 💬G28). 은퇴 권고나 이적 제안에 답하지 않았어도 그만둘 수 있다
 function retireNow(draft: GameState): void {
-  if (!canRetire(draft)) throw new EngineError("은퇴는 프로 시즌을 마친 시즌 결산에서만 할 수 있습니다.");
+  if (!canRetire(draft)) throw new EngineError("은퇴는 프로 5시즌 이상 마친 시즌 결산에서만 할 수 있습니다.");
   draft.transferOffers = [];
   retire(draft, draft.age >= FORCED_RETIREMENT_AGE ? "forced_age" : "voluntary");
 }

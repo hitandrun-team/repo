@@ -42,6 +42,10 @@ class Career(Base):
     engine_version: Mapped[str] = mapped_column(String(20), nullable=False)
     rules_version: Mapped[str] = mapped_column(String(20), nullable=False)
 
+    # 은퇴 후 진로
+    post_career: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    post_career_chosen_at: Mapped[Optional[datetime]] = mapped_column(nullable=True)
+
     # 타임스탬프
     created_at: Mapped[datetime] = mapped_column(nullable=False, server_default=func.now())
     retired_at: Mapped[Optional[datetime]] = mapped_column(nullable=True)

@@ -95,6 +95,13 @@ class CareerRepository:
         await self.db.execute(delete(Career).where(Career.id == career_id))
         await self.db.flush()
 
+    async def count_seasons(self, career_id: int) -> int:
+        from sqlalchemy import func
+        result = await self.db.execute(
+            select(func.count()).select_from(CareerSeason).where(CareerSeason.career_id == career_id)
+        )
+        return result.scalar_one()
+
     async def upsert_save(self, career_id: int, save_version: int, actions: list, snapshot: dict) -> CareerSave:
         career_save = await self.get_save(career_id)
         if career_save is None:

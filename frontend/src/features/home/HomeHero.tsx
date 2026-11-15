@@ -131,9 +131,10 @@ export function HomeHero() {
   const router = useRouter();
   const { game } = store;
   const [sample] = useState(sampleSpec);
-  const spec = useMemo(() => (game ? specOfPlayer(game.player) : sample), [game, sample]);
-  const facts = factsOf(game);
-  const kicker = game && !isHighSchool(game) && game.careerStatus === "active" ? `${game.year}년 시즌` : "야구 선수 커리어 시뮬레이션";
+  const active = game?.careerStatus === "active" ? game : null;
+  const spec = useMemo(() => (active ? specOfPlayer(active.player) : sample), [active, sample]);
+  const facts = factsOf(active);
+  const kicker = active && !isHighSchool(active) ? `${active.year}년 시즌` : "야구 선수 커리어 시뮬레이션";
 
   return (
     <section className={home.hero} aria-labelledby="home-hero-title">
@@ -144,7 +145,7 @@ export function HomeHero() {
         </h1>
         <p className={home.lead}>훈련과 출전, 이적을 고를 때마다 시즌 기록이 한 줄씩 쌓이고, 그 기록이 커리어가 돼요.</p>
         <div className={home.heroActions}>
-          {store.ready && !game && (
+          {store.ready && !active && (
             <>
               <Link href="/create" className={home.cta}>
                 선수 만들기
@@ -152,23 +153,13 @@ export function HomeHero() {
               <ImportSaveButton className={home.ghost} onImported={() => router.push("/play")} />
             </>
           )}
-          {game?.careerStatus === "active" && (
+          {active && (
             <>
               <Link href="/play" className={home.cta}>
                 이어하기
               </Link>
               <Link href="/career" className={home.ghost}>
                 커리어 기록
-              </Link>
-            </>
-          )}
-          {game?.careerStatus === "retired" && (
-            <>
-              <Link href="/career" className={home.cta}>
-                커리어 요약 보기
-              </Link>
-              <Link href="/team" className={home.ghost}>
-                내 구단
               </Link>
             </>
           )}

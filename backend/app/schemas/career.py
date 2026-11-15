@@ -31,6 +31,7 @@ class CareerResponse(BaseModel):
     potential: str
     status: str
     retire_reason: Optional[str]
+    post_career: Optional[str] = None
     seed: str
     engine_version: str
     rules_version: str
@@ -38,6 +39,16 @@ class CareerResponse(BaseModel):
     retired_at: Optional[datetime]
 
     model_config = {"from_attributes": True}
+
+
+class PostCareerRequest(BaseModel):
+    post_career: str
+
+
+class PostCareerResponse(BaseModel):
+    career_id: int
+    post_career: str
+    post_career_chosen_at: datetime
 
 
 class RetireRequest(BaseModel):

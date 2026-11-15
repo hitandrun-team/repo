@@ -1,5 +1,7 @@
 import logging
 
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -7,7 +9,22 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.exceptions import AppExceptionMiddleware
 
-_fmt = logging.Formatter("%(asctime)s %(levelname)s:     %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+_LEVEL_COLORS = {
+    "DEBUG":    "\033[36m",   # cyan
+    "INFO":     "\033[32m",   # green
+    "WARNING":  "\033[33m",   # yellow
+    "ERROR":    "\033[31m",   # red
+    "CRITICAL": "\033[1;31m", # bold red
+}
+_RESET = "\033[0m"
+
+class _ColorFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        color = _LEVEL_COLORS.get(record.levelname, "")
+        record.levelname = f"{color}{record.levelname}{_RESET}"
+        return super().format(record)
+
+_fmt = _ColorFormatter("%(asctime)s %(levelname)s:     %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
 for _name in ("uvicorn", "uvicorn.access", "uvicorn.error"):
     _handler = logging.StreamHandler()
     _handler.setFormatter(_fmt)
@@ -30,6 +47,12 @@ app.add_middleware(
 )
 
 app.include_router(api_router, prefix="/api/v1")
+
+
+@app.on_event("startup")
+async def run_migrations() -> None:
+    alembic_cfg = Config("alembic.ini")
+    command.upgrade(alembic_cfg, "head")
 
 
 @app.get("/health")
