@@ -1,0 +1,151 @@
+{
+  "date": "2026-11-15",
+  "samplesPerGroup": 64,
+  "method": "2028 Olympic fixed-rating players, age20/21, first/futures, batter/SP/RP, rating50/85. Compare previous first-team/score selection with the new youth pathway. Existing Olympic hashes are also checked by nationalBalance.test.ts.",
+  "samples": {
+    "batter_20_first_team_50": {
+      "beforeSelected": 0,
+      "afterSelected": 64,
+      "afterExempt": 43,
+      "regularAndEconomyUnchanged": 64
+    },
+    "batter_20_first_team_85": {
+      "beforeSelected": 64,
+      "afterSelected": 64,
+      "afterExempt": 51,
+      "regularAndEconomyUnchanged": 64
+    },
+    "batter_20_futures_50": {
+      "beforeSelected": 0,
+      "afterSelected": 64,
+      "afterExempt": 43,
+      "regularAndEconomyUnchanged": 64
+    },
+    "batter_20_futures_85": {
+      "beforeSelected": 0,
+      "afterSelected": 64,
+      "afterExempt": 51,
+      "regularAndEconomyUnchanged": 64
+    },
+    "batter_21_first_team_50": {
+      "beforeSelected": 0,
+      "afterSelected": 0,
+      "afterExempt": 0,
+      "regularAndEconomyUnchanged": 64
+    },
+    "batter_21_first_team_85": {
+      "beforeSelected": 64,
+      "afterSelected": 64,
+      "afterExempt": 51,
+      "regularAndEconomyUnchanged": 64
+    },
+    "batter_21_futures_50": {
+      "beforeSelected": 0,
+      "afterSelected": 0,
+      "afterExempt": 0,
+      "regularAndEconomyUnchanged": 64
+    },
+    "batter_21_futures_85": {
+      "beforeSelected": 0,
+      "afterSelected": 0,
+      "afterExempt": 0,
+      "regularAndEconomyUnchanged": 64
+    },
+    "SP_20_first_team_50": {
+      "beforeSelected": 0,
+      "afterSelected": 64,
+      "afterExempt": 41,
+      "regularAndEconomyUnchanged": 64
+    },
+    "SP_20_first_team_85": {
+      "beforeSelected": 64,
+      "afterSelected": 64,
+      "afterExempt": 50,
+      "regularAndEconomyUnchanged": 64
+    },
+    "SP_20_futures_50": {
+      "beforeSelected": 0,
+      "afterSelected": 64,
+      "afterExempt": 41,
+      "regularAndEconomyUnchanged": 64
+    },
+    "SP_20_futures_85": {
+      "beforeSelected": 0,
+      "afterSelected": 64,
+      "afterExempt": 50,
+      "regularAndEconomyUnchanged": 64
+    },
+    "SP_21_first_team_50": {
+      "beforeSelected": 0,
+      "afterSelected": 0,
+      "afterExempt": 0,
+      "regularAndEconomyUnchanged": 64
+    },
+    "SP_21_first_team_85": {
+      "beforeSelected": 64,
+      "afterSelected": 64,
+      "afterExempt": 50,
+      "regularAndEconomyUnchanged": 64
+    },
+    "SP_21_futures_50": {
+      "beforeSelected": 0,
+      "afterSelected": 0,
+      "afterExempt": 0,
+      "regularAndEconomyUnchanged": 64
+    },
+    "SP_21_futures_85": {
+      "beforeSelected": 0,
+      "afterSelected": 0,
+      "afterExempt": 0,
+      "regularAndEconomyUnchanged": 64
+    },
+    "RP_20_first_team_50": {
+      "beforeSelected": 0,
+      "afterSelected": 64,
+      "afterExempt": 45,
+      "regularAndEconomyUnchanged": 64
+    },
+    "RP_20_first_team_85": {
+      "beforeSelected": 64,
+      "afterSelected": 64,
+      "afterExempt": 47,
+      "regularAndEconomyUnchanged": 64
+    },
+    "RP_20_futures_50": {
+      "beforeSelected": 0,
+      "afterSelected": 64,
+      "afterExempt": 45,
+      "regularAndEconomyUnchanged": 64
+    },
+    "RP_20_futures_85": {
+      "beforeSelected": 0,
+      "afterSelected": 64,
+      "afterExempt": 47,
+      "regularAndEconomyUnchanged": 64
+    },
+    "RP_21_first_team_50": {
+      "beforeSelected": 0,
+      "afterSelected": 0,
+      "afterExempt": 0,
+      "regularAndEconomyUnchanged": 64
+    },
+    "RP_21_first_team_85": {
+      "beforeSelected": 64,
+      "afterSelected": 64,
+      "afterExempt": 47,
+      "regularAndEconomyUnchanged": 64
+    },
+    "RP_21_futures_50": {
+      "beforeSelected": 0,
+      "afterSelected": 0,
+      "afterExempt": 0,
+      "regularAndEconomyUnchanged": 64
+    },
+    "RP_21_futures_85": {
+      "beforeSelected": 0,
+      "afterSelected": 0,
+      "afterExempt": 0,
+      "regularAndEconomyUnchanged": 64
+    }
+  }
+}

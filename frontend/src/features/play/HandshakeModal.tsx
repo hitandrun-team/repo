@@ -43,7 +43,7 @@ export function HandshakeModal({ game, onClose }: Props) {
       <span className={modal.resultGood}>계약 확정</span>
       <h3 id="handshake-title">{team?.name ?? contract.teamCode} 입단</h3>
       <p className={css.club}><TeamName code={contract.teamCode} /></p>
-      <CeremonyScene look={game.player.look} scene="handshake" playing={playing} label="양복을 입은 선수와 감독의 입단 악수" />
+      <CeremonyScene look={game.player.look} scene="handshake" playing={playing} teamCode={contract.teamCode} label="구단 포토월과 계약 테이블 앞에서 선수와 감독의 입단 악수" />
       <dl className={styles.potentialFacts}>
         <div>
           <dt>리그</dt>

@@ -293,6 +293,8 @@ export const MILITARY = { minAge: 21, deadline: 28, seasons: 2,
   performanceWeights: { batter: 1, SP: 1, RP: 3 },
   baseChance: 0.15, perPerformance: 0.12, minChance: 0.1, maxChance: 0.85,
   nationalMinScore: 70, nationalPerformanceWeight: 2,
+  // 2026년 만18세 데뷔 선수도 2028년 첫 올림픽부터 기회를 받도록, 미필 유망주는 등급·성적 컷을 면제한다 (2026-11-15).
+  nationalProspectMaxAge: 20,
   // 아시안게임은 부담을 완화하는 내부 밸런스. 선정 이후 참가한 선수의 우승 경로에만 적용하며 화면에 노출하지 않는다.
   asianGoldFloor: 0.7,
   nationalPopularity: 5, nationalEdge: 0,

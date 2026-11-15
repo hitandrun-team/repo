@@ -569,40 +569,57 @@ export function drawCeremonyActor(look: Look, time: number, handshake: boolean):
   const suit = colors(["#182a47", "#23395d", "#344d70"]);
   const shirt = colors(["#d9d7cf", "#f4f1e8", "#ffffff"]);
   const shoes = colors(["#17151b", "#26232c", "#454049"]);
-  // 얼굴과 옷의 접점을 한 격자에서 맞춘다. 얼굴 중심 27px, 턱 34px, 칼라 35px.
-  const x = 48, faceX = 47, faceY = 27, collarY = 35;
+  // 얼굴·어깨·칼라는 같은 격자에 놓는다. 악수할 때 상체를 한 칸 기울여 팔을 몸에서 뻗는다.
+  const x = 48, faceY = 27, collarY = 35;
   const at = (px: number, py: number): Point => [px * UNIT, py * UNIT];
   const shape = (q: Pixels, points: readonly Point[], c: number) => poly(q, points.map(([px, py]) => at(px, py)), c);
   const reach = handshake ? Math.max(0, Math.min(1, (time - .55) / .4)) : .18 + Math.sin(time * Math.PI) * .08;
-  const bob = time > 1 && time < 1.8 ? Math.round(Math.sin((time - 1) * Math.PI * 5) * 1.5) : 0;
-  const hand: Point = [x + 12 + (handshake ? 12 : 24) * reach, 62 - (handshake ? 12 : 10) * reach + bob];
+  const lean = handshake ? Math.round(reach) : 0;
+  const faceX = 47 + lean;
+  const bob = time > 1 && time < 1.8 ? Math.round(Math.sin((time - 1) * Math.PI * 5)) : 0;
+  const hand: Point = [x + 14 + 10 * reach, 60 - 10 * reach + bob];
+  const elbow: Point = [x + 12 + reach * 2, 54 - 3 * reach + bob * .4];
 
-  const elbow: Point = handshake ? [x + 12 - 2 * reach, 56 - 3 * reach + bob * .35] : [x + 14, 56];
-
-  for (const offset of [-6, 6]) {
-    board.part(suit, (q, c) => capsule(q, at(x + offset, 62), at(x + offset, 82), 3 * UNIT, c));
-    board.part(shoes, (q, c) => shape(q, [[x + offset - 4, 82], [x + offset + 4, 82], [x + offset + 5, 85], [x + offset - 4, 85]], c), 1, 1);
+  // 다리는 무릎과 발목으로 조금 벌려 서고, 신발의 앞코는 악수 상대를 향한다.
+  for (const side of [-1, 1]) {
+    const hip: Point = [x + side * 5, 60], knee: Point = [x + side * 5.5, 72], ankle: Point = [x + side * 6.5, 82];
+    board.part(suit, (q, c) => {
+      capsule(q, at(...hip), at(...knee), 3.2 * UNIT, c, 2.8 * UNIT);
+      capsule(q, at(...knee), at(...ankle), 2.8 * UNIT, c, 2.6 * UNIT);
+    }, 2, 1);
+    board.part(shoes, (q, c) => shape(q, [[ankle[0]-3,81],[ankle[0]+2,81],[ankle[0]+5,83],[ankle[0]+5,85],[ankle[0]-4,85],[ankle[0]-4,83]], c), 1, 1);
+    line(figure, at(ankle[0]-2,84), at(ankle[0]+3,84), shoes[2]);
   }
+
+  // 소매와 재킷을 같은 마스크로 합쳐 어깨·팔꿈치에 검은 조립선이 생기지 않게 한다.
   board.part(suit, (q, c) => {
-    capsule(q, at(x - 9, 40), at(x - 13, 61), 2.5 * UNIT, c);
-  });
-  board.part(palette.skin, (q, c) => rect(q, (x - 15) * UNIT, 61 * UNIT, 4 * UNIT, 5 * UNIT, c), 1, 1);
-  // 넉넉한 소매를 몸통 뒤에 먼저 그려 어깨·팔꿈치의 검은 접합선이 재킷에 가려지게 한다.
-  board.part(suit, (q, c) => {
-    capsule(q, at(x + 8, 40), at(...elbow), 3.25 * UNIT, c, 3 * UNIT);
-    capsule(q, at(...elbow), at(hand[0] - 3, hand[1]), 3 * UNIT, c, 2.5 * UNIT);
-  });
-  board.part(suit, (q, c) => shape(q, [[x - 5, collarY], [x + 5, collarY], [x + 10, 39], [x + 10, 63], [x - 10, 63], [x - 10, 39]], c));
-  shape(figure, [[x - 4, collarY], [x + 4, collarY], [x + 3, 55], [x - 3, 55]], shirt[1]);
-  line(figure, at(hand[0] - 3, hand[1] - 1), at(hand[0] - 3, hand[1] + 1), shirt[1]);
-  board.part(palette.skin, (q, c) => shape(q, [[hand[0] - 2, hand[1] - 1], [hand[0], hand[1] - 2], [hand[0] + 2, hand[1] - 1], [hand[0] + 2, hand[1] + 1], [hand[0], hand[1] + 2], [hand[0] - 2, hand[1] + 1]], c), 1, 1);
+    capsule(q, at(x-9,40), at(x-12,50), 3 * UNIT, c, 2.6 * UNIT);
+    capsule(q, at(x-12,50), at(x-13,61), 2.6 * UNIT, c, 2.3 * UNIT);
+    capsule(q, at(x+9+lean,40), at(...elbow), 3 * UNIT, c, 2.7 * UNIT);
+    capsule(q, at(...elbow), at(hand[0]-3,hand[1]), 2.7 * UNIT, c, 2.1 * UNIT);
+    shape(q, [[x-5+lean,35],[x+4+lean,35],[x+10+lean,38],[x+11,44],[x+8,54],[x+9,61],[x+4,63],[x-8,62],[x-9,55],[x-11,42],[x-10,39]], c);
+  }, 3, 1);
+
+  // 셔츠는 재킷의 V 안에만 보인다. 긴 흰 직사각형 대신 짧은 칼라·매듭으로 상체 비율을 잡는다.
+  shape(figure, [[x-4+lean,35],[x+4+lean,35],[x+2+lean,42],[x+lean,47],[x-3+lean,42]], shirt[1]);
+  shape(figure, [[x-5+lean,35],[x-9+lean,39],[x-6+lean,41],[x-7+lean,43],[x+lean,49],[x-2+lean,40]], suit[2]);
+  shape(figure, [[x+4+lean,35],[x+9+lean,39],[x+6+lean,41],[x+7+lean,43],[x+lean,49],[x+2+lean,40]], suit[0]);
+  line(figure, at(x+lean,49), at(x+lean,60), suit[0]);
+  rect(figure,(x+lean)*UNIT,50*UNIT,UNIT,UNIT,shirt[0]);
+  line(figure,at(x-7,53),at(x-3,53),suit[0]);
+  line(figure,at(x+3,53),at(x+7,53),suit[0]);
+  line(figure,at(x+4+lean,43),at(x+7+lean,43),suit[2]);
 
   head(board, palette, look, faceX * UNIT, faceY * UNIT, false, true, { left: -7, right: 11, bottom: (collarY + 1 - faceY) * UNIT });
-  // 목 위에 칼라를 겹쳐 피부가 셔츠 안으로 들어가게 한다. 머리는 잘라 붙이지 않는다.
-  shape(figure, [[x - 4, collarY - 1], [x, collarY + 1], [x - 2, collarY + 5], [x - 5, collarY + 1]], shirt[2]);
-  shape(figure, [[x + 4, collarY - 1], [x, collarY + 1], [x + 2, collarY + 5], [x + 5, collarY + 1]], shirt[1]);
-  shape(figure, [[x, collarY + 2], [x + 1, collarY + 4], [x + 1, 52], [x, 54], [x - 1, 52], [x - 1, collarY + 4]], suit[0]);
-  shape(figure, [[x - 5, collarY], [x - 8, 39], [x - 6, 42], [x - 7, 43], [x - 3, 49]], suit[2]);
-  shape(figure, [[x + 5, collarY], [x + 8, 39], [x + 6, 42], [x + 7, 43], [x + 3, 49]], suit[0]);
+  shape(figure, [[x-4+lean,34],[x+lean,36],[x-1+lean,39],[x-5+lean,36]], shirt[2]);
+  shape(figure, [[x+4+lean,34],[x+lean,36],[x+1+lean,39],[x+5+lean,36]], shirt[1]);
+  shape(figure, [[x+lean,37],[x+1+lean,38],[x+1+lean,43],[x+lean,46],[x-1+lean,43],[x-1+lean,38]], suit[0]);
+
+  // 손목에는 셔츠 한 줄만 보이고, 손등과 엄지를 나눠 두 손이 맞잡히게 한다.
+  line(figure,at(x-14,61),at(x-12,61),shirt[1]);
+  board.part(palette.skin,(q,c)=>shape(q,[[x-15,62],[x-11,62],[x-11,66],[x-14,66],[x-15,65]],c),1,1);
+  line(figure,at(hand[0]-3,hand[1]-1),at(hand[0]-3,hand[1]+1),shirt[1]);
+  board.part(palette.skin,(q,c)=>shape(q,[[hand[0]-2,hand[1]-2],[hand[0],hand[1]-2],[hand[0]+2,hand[1]-1],[hand[0]+2,hand[1]+1],[hand[0],hand[1]+2],[hand[0]-2,hand[1]+1]],c),1,1);
+  line(figure,at(hand[0]-1,hand[1]-1),at(hand[0],hand[1]),palette.skin[2]);
   return figure;
 }

@@ -2,6 +2,12 @@ import { color, createPixels, poly, rect, type Pixels } from "./pixels";
 
 export const CEREMONY_DURATION_MS = 3200;
 
+// 포토월의 빈 셀에 실제 계약 구단 엠블럼을 넣는다. 편집용 미리보기도 같은 좌표를 쓴다.
+export const SIGNING_WALL_MARKS = Array.from({ length: 21 }, (_, index) => ({
+  x: 23 + index % 7 * 18,
+  y: 24 + Math.floor(index / 7) * 15,
+}));
+
 // 기념 촬영 때 0.5초 간격으로 터뜨리고 마지막 프레임에는 빛을 남기지 않는다.
 export function drawCeremonyFlash(time: number): Pixels | null {
   const shots = [{ time: 1.9, x: 12, y: 43 }, { time: 2.4, x: 147, y: 38 }, { time: 2.9, x: 18, y: 25 }];

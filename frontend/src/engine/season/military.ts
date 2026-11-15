@@ -3,6 +3,7 @@ import { MILITARY } from "@/content/tuning";
 import { batterWar, pitcherWar, regularBatting, regularPitching } from "@/lib/stats";
 import { EngineError } from "../errors";
 import type { GameState, MilitaryState, NationalRecord, SplitLines } from "../model/types";
+import { START_AGE } from "../model/rules";
 import { chance, createRng, seedToState, type Rng } from "../rng/rng";
 import { simulateMatch } from "../match/matchSimulator";
 import { newSeasonProgress } from "./seasonSimulator";
@@ -113,7 +114,9 @@ export function selectNational(game: GameState): void {
   if (!competition) return;
   const score = Math.round((game.ovr + performance(game, game.season) * MILITARY.nationalPerformanceWeight) * 10) / 10;
   const games = game.player.playerType === "batter" ? regularBatting(game.season).games : regularPitching(game.season).games;
-  game.season.national = { competition, score, status: game.level !== "first_team" || games === 0 || score < MILITARY.nationalMinScore ? "unselected" : game.injury ? "injured" : "pending" };
+  const prospect = game.military?.status === "pending" && game.age >= START_AGE && game.age <= MILITARY.nationalProspectMaxAge;
+  const selected = games > 0 && (prospect || (game.level === "first_team" && score >= MILITARY.nationalMinScore));
+  game.season.national = { competition, score, status: !selected ? "unselected" : game.injury ? "injured" : "pending" };
 }
 export function decideNational(game: GameState, participate: boolean): void {
   const record = game.season.national;
