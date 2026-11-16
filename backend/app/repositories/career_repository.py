@@ -6,11 +6,9 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.award import SeasonAward
 from app.models.career import Career, CareerSave
-from app.models.season import CareerSeason, SeasonBattingStats, SeasonPitchingStats
-from app.models.item import CareerPurchase
-from app.models.team import Contract
+from app.models.season import CareerSeason
+from app.models.award import SeasonAward
 
 
 class CareerRepository:
@@ -81,17 +79,7 @@ class CareerRepository:
         return result.scalar_one_or_none()
 
     async def delete_career(self, career_id: int) -> None:
-        # FK에 CASCADE가 없으므로 의존 테이블부터 순서대로 삭제한다
-        season_ids = (
-            select(CareerSeason.id).where(CareerSeason.career_id == career_id)
-        ).scalar_subquery()
-        await self.db.execute(delete(SeasonBattingStats).where(SeasonBattingStats.career_season_id.in_(season_ids)))
-        await self.db.execute(delete(SeasonPitchingStats).where(SeasonPitchingStats.career_season_id.in_(season_ids)))
-        await self.db.execute(delete(SeasonAward).where(SeasonAward.career_season_id.in_(season_ids)))
-        await self.db.execute(delete(CareerSeason).where(CareerSeason.career_id == career_id))
-        await self.db.execute(delete(CareerSave).where(CareerSave.career_id == career_id))
-        await self.db.execute(delete(CareerPurchase).where(CareerPurchase.career_id == career_id))
-        await self.db.execute(delete(Contract).where(Contract.career_id == career_id))
+        # FK ON DELETE CASCADE가 걸려 있으므로 careers 행만 지우면 연관 행이 모두 삭제된다
         await self.db.execute(delete(Career).where(Career.id == career_id))
         await self.db.flush()
 

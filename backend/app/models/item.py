@@ -29,7 +29,7 @@ class CareerPurchase(Base):
     __tablename__ = "career_purchases"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    career_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("careers.id"), nullable=False)
+    career_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("careers.id", ondelete="CASCADE"), nullable=False)
     item_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("items.id"), nullable=False)
     season_no: Mapped[int] = mapped_column(Integer, nullable=False)
     phase: Mapped[str] = mapped_column(String(30), nullable=False)

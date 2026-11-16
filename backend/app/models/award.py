@@ -28,7 +28,7 @@ class Award(Base):
 class SeasonAward(Base):
     __tablename__ = "season_awards"
 
-    career_season_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("career_seasons.id"), primary_key=True)
+    career_season_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("career_seasons.id", ondelete="CASCADE"), primary_key=True)
     award_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("awards.id"), primary_key=True)
     detail: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
 
