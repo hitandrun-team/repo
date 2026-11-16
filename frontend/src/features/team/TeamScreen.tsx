@@ -1,12 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
 import styles from "@/components/game.module.css";
 import { ARCHETYPE_LABELS, POSITION_LABELS } from "@/content/labels";
-import { beginGoogleLogin, loginAvailable } from "@/features/account/login";
 import { CareerCard } from "@/features/career/CareerCard";
 import home from "@/features/home/home.module.css";
 import modal from "@/features/play/modal.module.css";
@@ -34,6 +32,7 @@ import { parseMyTeam, readTeamEmblem, writeTeamEmblem } from "@/storage/myTeam";
 import { fetchMyTeam, saveMyTeam, serverClient, withSession, type ServerClient } from "@/storage/remote";
 import { saveSession, useSession } from "@/store/session";
 import { TeamField } from "./TeamField";
+import { TeamWelcome } from "./TeamWelcome";
 import { useRetiredPlayers } from "./useRetiredPlayers";
 import css from "./team.module.css";
 
@@ -48,7 +47,7 @@ const TABS: { code: Tab; label: string }[] = [
 export function TeamScreen() {
   const [client] = useState<ServerClient | null>(() => serverClient());
   const session = useSession();
-  // 로그인했으면 그 계정으로, 아니면 개발용 사용자 번호로 부른다 (설정 화면의 서버 저장과 같다).
+  // 구단 기록은 로그인한 계정으로만 읽는다. 비로그인은 개발용 번호가 있어도 미리보기를 보여 준다.
   // useMemo로 session이 바뀔 때만 새 클라이언트를 만든다 — 렌더링마다 새 객체가 생기면
   // useRetiredPlayers의 effect가 불필요하게 재실행되고, 동시 refresh 경쟁 조건이 발생한다.
   const target = useMemo(
@@ -68,35 +67,13 @@ export function TeamScreen() {
         <p className={css.lead}>은퇴한 내 선수들을 모아 구단을 만들고, 팀 관리에서 야구장 자리마다 선수를 세워요.</p>
       </header>
       {!target ? (
-        <section className={home.panel}>
-          <p>서버 주소가 없는 빌드라서 내 구단을 쓸 수 없어요.</p>
-        </section>
-      ) : target.userId === null ? (
-        <LoginGate />
+        <TeamWelcome mode="offline" />
+      ) : !session || target.userId === null ? (
+        <TeamWelcome mode="login" />
       ) : (
         <TeamLoader key={target.userId} client={target} userId={target.userId} />
       )}
     </div>
-  );
-}
-
-function LoginGate() {
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <section className={home.panel}>
-      <h2 className={home.panelTitle}>로그인하면 내 구단을 꾸릴 수 있어요</h2>
-      <p className={css.muted}>은퇴한 선수 기록은 계정(서버)에 남아 있어야 구단에 넣을 수 있어요. 은퇴한 커리어를 로그인한 계정에 올리면 여기에 나와요.</p>
-      {error && <p className={styles.bad}>{error}</p>}
-      {loginAvailable() ? (
-        <div className={styles.actions}>
-          <button type="button" className={styles.primary} onClick={() => setError(beginGoogleLogin("/team"))}>
-            구글로 로그인
-          </button>
-        </div>
-      ) : (
-        <p className={css.muted}>이 빌드에는 로그인 설정이 없어요.</p>
-      )}
-    </section>
   );
 }
 
@@ -111,29 +88,10 @@ function TeamLoader({ client, userId }: { client: ServerClient; userId: number }
     );
   }
   if (load.status === "error") {
-    return (
-      <section className={home.panel}>
-        <p className={styles.bad}>{load.message}</p>
-        <div className={styles.actions}>
-          <button type="button" onClick={reload}>
-            다시 불러오기
-          </button>
-        </div>
-      </section>
-    );
+    return <TeamWelcome mode={load.authRequired ? "expired" : "error"} message={load.message} onRetry={reload} />;
   }
   if (load.players.length === 0) {
-    return (
-      <section className={home.panel}>
-        <h2 className={home.panelTitle}>아직 은퇴한 선수가 없어요</h2>
-        <p className={css.muted}>커리어를 은퇴까지 마치고 로그인한 계정에 올리면, 그 선수가 여기 명단에 들어와요.</p>
-        <div className={styles.actions}>
-          <Link href="/play" className={css.linkButton}>
-            경기 화면으로
-          </Link>
-        </div>
-      </section>
-    );
+    return <TeamWelcome mode="empty" />;
   }
   return <TeamBuilder players={load.players} userId={userId} missingSaves={load.missingSaves} client={client} />;
 }

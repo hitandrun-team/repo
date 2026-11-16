@@ -38,7 +38,7 @@ const THIRD = { x: HOME.x - BASE, y: HOME.y - BASE };
 const MOUND = { x: HOME.x, y: HOME.y - BASE };
 
 // 경기장 위 자리. 수비수는 베이스에서 조금 떨어진 실제 수비 위치쯤에 선다
-const FIELD_SPOTS: { slot: SlotCode; x: number; y: number }[] = [
+export const FIELD_SPOTS: { slot: SlotCode; x: number; y: number }[] = [
   { slot: "CF", x: 200, y: 66 },
   { slot: "LF", x: 82, y: 122 },
   { slot: "RF", x: 318, y: 122 },
@@ -297,7 +297,7 @@ function SlotPicker({
 }
 
 // 기록지에 그린 듯한 야구장: 외야 잔디, 내야 흙, 파울선, 베이스, 마운드
-function FieldDrawing() {
+export function FieldDrawing() {
   const diamond = `M ${HOME.x} ${HOME.y} L ${FIRST.x} ${FIRST.y} L ${SECOND.x} ${SECOND.y} L ${THIRD.x} ${THIRD.y} Z`;
   return (
     <svg className={css.drawing} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
