@@ -9,7 +9,7 @@ import { retiredCareerSave, retiredCareers, serverErrorMessage, type ServerClien
 
 export type RetiredLoad =
   | { status: "loading" }
-  | { status: "error"; message: string }
+  | { status: "error"; message: string; authRequired: boolean }
   | { status: "ready"; players: RetiredPlayer[]; missingSaves: number };
 
 export function useRetiredPlayers(client: ServerClient): { load: RetiredLoad; reload: () => void } {
@@ -30,7 +30,7 @@ export function useRetiredPlayers(client: ServerClient): { load: RetiredLoad; re
       const list = await retiredCareers(target);
       if (!alive) return;
       if (!list.ok) {
-        setLoad({ status: "error", message: serverErrorMessage(list.error) });
+        setLoad({ status: "error", message: serverErrorMessage(list.error), authRequired: list.error.kind === "http" && list.error.status === 401 });
         return;
       }
       const saves = await Promise.all(list.value.map((row) => retiredCareerSave(target, row.id)));
