@@ -35,7 +35,7 @@ class Contract(Base):
     __tablename__ = "contracts"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    career_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("careers.id"), nullable=False)
+    career_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("careers.id", ondelete="CASCADE"), nullable=False)
     team_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("teams.id"), nullable=False)
     start_season: Mapped[int] = mapped_column(Integer, nullable=False)
     end_season: Mapped[int] = mapped_column(Integer, nullable=False)

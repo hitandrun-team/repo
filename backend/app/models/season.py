@@ -20,7 +20,7 @@ class CareerSeason(Base):
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    career_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("careers.id"), nullable=False)
+    career_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("careers.id", ondelete="CASCADE"), nullable=False)
     season_no: Mapped[int] = mapped_column(Integer, nullable=False)
     year: Mapped[int] = mapped_column(Integer, nullable=False)
     age: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -50,7 +50,7 @@ class CareerSeason(Base):
 class SeasonBattingStats(Base):
     __tablename__ = "season_batting_stats"
 
-    career_season_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("career_seasons.id"), primary_key=True)
+    career_season_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("career_seasons.id", ondelete="CASCADE"), primary_key=True)
     split: Mapped[str] = mapped_column(String(20), primary_key=True)
 
     games: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -72,7 +72,7 @@ class SeasonBattingStats(Base):
 class SeasonPitchingStats(Base):
     __tablename__ = "season_pitching_stats"
 
-    career_season_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("career_seasons.id"), primary_key=True)
+    career_season_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("career_seasons.id", ondelete="CASCADE"), primary_key=True)
     split: Mapped[str] = mapped_column(String(20), primary_key=True)
 
     games: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

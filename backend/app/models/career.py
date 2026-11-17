@@ -60,7 +60,7 @@ class Career(Base):
 class CareerSave(Base):
     __tablename__ = "career_saves"
 
-    career_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("careers.id"), primary_key=True)
+    career_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("careers.id", ondelete="CASCADE"), primary_key=True)
     save_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     actions: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default="'[]'")
     snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)

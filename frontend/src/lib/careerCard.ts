@@ -106,6 +106,33 @@ export type CareerCardData = {
   after: string | null;
 };
 
+// 활성 커리어(은퇴 전)용 카드. 시즌 기록이 없어도 항상 데이터를 반환한다
+export function activeCareerCardData(game: GameState): CareerCardData {
+  const { history, player, ovr, year, teamCode } = game;
+  const champions = history.filter((s) => s.champion).length;
+  const awards = history.reduce((sum, s) => sum + s.awards.length, 0);
+  const historyTeams = [...new Set(history.map((s) => s.teamCode))];
+  const teams = [...new Set([player.school, ...historyTeams, teamCode].filter(Boolean))];
+  const tier: CardTier =
+    ovr >= 95 ? "legend" :
+    ovr >= 88 ? "allstar" :
+    history.length >= 10 ? "veteran" :
+    "pro";
+  const firstYear = history.length > 0 ? history[0].year : year;
+  return {
+    name: player.name,
+    tier,
+    years: firstYear === year ? String(year) : `${firstYear}–${year}`,
+    role: `${POSITION_LABELS[player.position]} · ${ARCHETYPE_LABELS[player.archetype]} · 등번호 ${player.look.number}`,
+    teams,
+    stats: cardStats(game),
+    badges: [`${history.length}시즌`, `현재 OVR ${ovr}`, `우승 ${champions}회`, `수상 ${awards}회`],
+    headline: null,
+    earnings: `통산 연봉 ${formatSalary(history.reduce((sum, s) => sum + s.salary, 0))}`,
+    after: null,
+  };
+}
+
 // 프로 시즌이 하나도 없으면 카드를 만들 수 없다
 export function careerCardData(game: GameState): CareerCardData | null {
   const { history, player } = game;

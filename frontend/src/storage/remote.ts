@@ -214,8 +214,16 @@ export function checkServer(client: ServerClient): Promise<ServerResult<unknown>
   return serverRequest(client, "/health", { schema: healthSchema });
 }
 
-function myCareer(client: ServerClient) {
+export function getMyCareer(client: ServerClient) {
   return serverRequest(client, `${API_PREFIX}/careers/me`, { schema: careerSchema });
+}
+
+export function retireActiveCareer(client: ServerClient, retireReason?: string): Promise<ServerResult<ServerCareer>> {
+  return serverRequest(client, `${API_PREFIX}/careers/me/retirement`, {
+    method: "POST",
+    body: { retire_reason: retireReason ?? "voluntary" },
+    schema: careerSchema,
+  });
 }
 
 function myRetiredCareers(client: ServerClient) {
@@ -223,13 +231,13 @@ function myRetiredCareers(client: ServerClient) {
 }
 
 // 로컬에서 커리어를 지울 때 서버의 활성 커리어도 함께 삭제한다. 없어도 에러가 아니다
-export async function deleteCareerOnServer(
+export function deleteCareerOnServer(
   client: ServerClient,
   session?: Session,
   onRefresh?: (session: Session) => void,
-): Promise<void> {
+): Promise<ServerResult<void>> {
   const authedClient = session ? withSession(client, session, onRefresh ?? (() => {})) : client;
-  await serverRequest(authedClient, `${API_PREFIX}/careers/me`, { method: "DELETE" });
+  return serverRequest(authedClient, `${API_PREFIX}/careers/me`, { method: "DELETE" });
 }
 
 export type PushResult = {
@@ -301,16 +309,9 @@ async function pushSeasonRecords(client: ServerClient, history: SeasonRecord[]):
 async function _pushCareer(client: ServerClient, save: SaveFile): Promise<PushOutcome> {
   const { seed, careerStatus, retireReason } = save.state;
 
-  let current = await myCareer(client);
+  let current = await getMyCareer(client);
   if (current.ok && current.value.seed !== seed) {
-    // 서버에 다른 커리어가 활성 상태면 먼저 은퇴시키고 계속 진행한다
-    const retireOther = await serverRequest(client, `${API_PREFIX}/careers/me/retirement`, {
-      method: "POST",
-      body: { retire_reason: "voluntary" },
-      schema: careerSchema,
-    });
-    if (!retireOther.ok) return fail({ kind: "other_career", careerId: current.value.id });
-    current = { ok: false, error: { kind: "http", status: 404, code: "CAREER_NOT_FOUND", message: "" } };
+    return fail({ kind: "other_career", careerId: current.value.id });
   }
   if (!current.ok && !notFound(current.error)) return fail(current.error);
 
