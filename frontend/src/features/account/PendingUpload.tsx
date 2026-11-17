@@ -170,7 +170,7 @@ function UploadDialog({ phase, onClose }: { phase: Phase; onClose: () => void })
 
 type ConflictPhase = Phase & { kind: "conflict" | "loadingConflict" };
 
-function ConflictDialog({
+export function ConflictDialog({
   phase,
   localGame,
   onKeepServer,
