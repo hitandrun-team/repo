@@ -7,13 +7,14 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
+import { CareerCardDialog } from "@/components/CareerCardDialog";
 import { TeamName } from "@/components/TeamName";
 import styles from "@/components/game.module.css";
 import { POSITION_LABELS } from "@/content/labels";
 import { findTeam } from "@/content/teams";
 import home from "@/features/home/home.module.css";
 import { useRetiredPlayers } from "@/features/team/useRetiredPlayers";
-import { specOfPlayer } from "@/lib/character/avatar";
+import { specOfPlayer, type AvatarSpec } from "@/lib/character/avatar";
 import {
   RANKING_CATEGORIES,
   RANKING_INFO,
@@ -24,7 +25,7 @@ import {
   type RankingEntry,
 } from "@/lib/rankings";
 import type { GameState } from "@/engine";
-import { asUser, rankingBoard, serverClient, serverErrorMessage, type ServerClient, type ServerRankingBoard, type ServerResult } from "@/storage/remote";
+import { asUser, publicCareerSave, rankingBoard, serverClient, serverErrorMessage, type ServerClient, type ServerRankingBoard, type ServerResult } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
 import { useSession } from "@/store/session";
 import css from "./rankings.module.css";
@@ -98,6 +99,7 @@ export function RankingsScreen() {
           </div>
         </div>
         <p className={css.text}>{RANKING_INFO[category].description}</p>
+        {scope === "all" && <p className={css.updated}>점수가 같으면 먼저 시작한 커리어가 위예요.</p>}
         {scope === "all" ? <AllBoard client={client} category={category} /> : <MyBoard client={client} category={category} />}
       </section>
     </div>
@@ -107,6 +109,11 @@ export function RankingsScreen() {
 // ── 전체 (서버) ──
 
 type BoardLoad = { status: "loading" } | { status: "done"; result: ServerResult<ServerRankingBoard> };
+type ServerViewState =
+  | { status: "idle" }
+  | { status: "loading"; careerId: number }
+  | { status: "viewing"; game: GameState }
+  | { status: "error" };
 
 function AllBoard({ client, category }: { client: ServerClient | null; category: RankingCategory }) {
   if (!client) return <p className={css.text}>서버 주소가 없는 빌드라서 전체 랭킹을 볼 수 없어요. 내 선수 순위는 볼 수 있어요.</p>;
@@ -116,6 +123,7 @@ function AllBoard({ client, category }: { client: ServerClient | null; category:
 function ServerBoard({ client, category }: { client: ServerClient; category: RankingCategory }) {
   const [load, setLoad] = useState<BoardLoad>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [view, setView] = useState<ServerViewState>({ status: "idle" });
 
   useEffect(() => {
     let alive = true;
@@ -126,6 +134,16 @@ function ServerBoard({ client, category }: { client: ServerClient; category: Ran
       alive = false;
     };
   }, [client, category, attempt]);
+
+  async function openCard(careerId: number) {
+    setView({ status: "loading", careerId });
+    const result = await publicCareerSave(client, careerId);
+    if (!result.ok) {
+      setView({ status: "error" });
+      return;
+    }
+    setView({ status: "viewing", game: result.value.state });
+  }
 
   if (load.status === "loading") return <p className={css.text}>순위를 불러오는 중이에요…</p>;
   const { result } = load;
@@ -161,15 +179,29 @@ function ServerBoard({ client, category }: { client: ServerClient; category: Ran
 
   const { entries, updated_at } = result.value;
   const updated = new Date(updated_at);
+  const isLoading = view.status === "loading";
   return (
     <>
+      {view.status === "error" && <p className={css.updated}>커리어 기록을 불러오지 못했어요. 다시 눌러 보세요.</p>}
       {entries.length === 0 ? (
         <p className={css.text}>아직 이 부문에 오른 선수가 없어요.</p>
       ) : (
         <ol className={css.board}>
           {entries.map((row) => (
-            <li key={row.career_id} className={`${css.row} ${row.rank <= 3 ? css.top : ""}`}>
+            <li
+              key={row.career_id}
+              className={`${css.row} ${row.rank <= 3 ? css.top : ""}${isLoading ? ` ${css.loading}` : ""}`}
+              tabIndex={0}
+              role="button"
+              aria-busy={view.status === "loading" && view.careerId === row.career_id}
+              onClick={() => { if (!isLoading) openCard(row.career_id); }}
+              onKeyDown={(e) => { if (!isLoading && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openCard(row.career_id); } }}
+            >
               <span className={css.rank}>{row.rank}</span>
+              {row.avatar_spec
+                ? <PlayerAvatar spec={row.avatar_spec as AvatarSpec} crop={BUST_CROP} className={css.bust} />
+                : <span className={css.bustEmpty} aria-hidden="true" />
+              }
               <span className={css.who}>
                 <strong>{row.player_name}</strong>
                 <span className={css.meta}>
@@ -190,6 +222,7 @@ function ServerBoard({ client, category }: { client: ServerClient; category: Ran
           {updated.toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })} 기준
         </p>
       )}
+      {view.status === "viewing" && <CareerCardDialog game={view.game} onClose={() => setView({ status: "idle" })} />}
     </>
   );
 }
@@ -198,6 +231,7 @@ function positionLabel(position: string, role: string): string {
   if (position in POSITION_LABELS) return POSITION_LABELS[position as keyof typeof POSITION_LABELS];
   return role === "pitcher" ? "투수" : "타자";
 }
+
 
 // ── 내 선수 ──
 
@@ -263,6 +297,7 @@ function AccountBoard({ client, local, category }: { client: ServerClient; local
 function MyList({ entries, category, note }: { entries: MyEntry[]; category: RankingCategory; note?: string }) {
   const ranked = rankEntries(entries, category);
   const others = RANKING_CATEGORIES.filter((code) => code !== category);
+  const [viewing, setViewing] = useState<GameState | null>(null);
   return (
     <>
       {ranked.length === 0 ? (
@@ -284,7 +319,14 @@ function MyList({ entries, category, note }: { entries: MyEntry[]; category: Ran
           {ranked.map(({ rank, entry }) => {
             const last = entry.state.history[entry.state.history.length - 1];
             return (
-              <li key={entry.id} className={`${css.row} ${rank <= 3 ? css.top : ""}`}>
+              <li
+                key={entry.id}
+                className={`${css.row} ${rank <= 3 ? css.top : ""}`}
+                tabIndex={0}
+                role="button"
+                onClick={() => setViewing(entry.state)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setViewing(entry.state); } }}
+              >
                 <span className={css.rank}>{rank}</span>
                 <PlayerAvatar spec={specOfPlayer(entry.state.player)} crop={BUST_CROP} className={css.bust} />
                 <span className={css.who}>
@@ -307,6 +349,7 @@ function MyList({ entries, category, note }: { entries: MyEntry[]; category: Ran
         </ol>
       )}
       {note && <p className={css.updated}>{note}</p>}
+      {viewing && <CareerCardDialog game={viewing} onClose={() => setViewing(null)} />}
     </>
   );
 }

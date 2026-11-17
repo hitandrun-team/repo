@@ -10,6 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.exceptions import AppExceptionMiddleware
+from app.db.session import AsyncSessionLocal
+from app.services.ranking_service import build_ranking_snapshot
+
+logger = logging.getLogger(__name__)
 
 _LEVEL_COLORS = {
     "DEBUG":    "\033[36m",   # cyan
@@ -61,6 +65,21 @@ async def run_migrations() -> None:
     loop = asyncio.get_event_loop()
     with ThreadPoolExecutor() as pool:
         await loop.run_in_executor(pool, _run_migrations_sync)
+
+
+async def _ranking_loop() -> None:
+    while True:
+        try:
+            async with AsyncSessionLocal() as db:
+                await build_ranking_snapshot(db)
+        except Exception:
+            logger.exception("ranking snapshot failed")
+        await asyncio.sleep(30 * 60)
+
+
+@app.on_event("startup")
+async def start_ranking_scheduler() -> None:
+    asyncio.create_task(_ranking_loop())
 
 
 @app.get("/health")
