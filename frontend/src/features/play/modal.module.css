@@ -400,6 +400,19 @@
   max-height: 720px;
 }
 
+/* 왼쪽 위 뒤로가기 버튼 */
+.dialog button.back {
+  align-self: flex-start;
+  min-height: auto;
+  padding: 0 4px;
+  font-size: 20px;
+  color: var(--text-muted);
+}
+
+.dialog button.back:hover:not(:disabled) {
+  color: var(--text);
+}
+
 /* 오른쪽 위 닫기 버튼. 아래 확인 버튼이 가려져도 언제든 닫을 수 있다 */
 .dialog button.close {
   position: absolute;
