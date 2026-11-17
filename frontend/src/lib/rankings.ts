@@ -17,7 +17,7 @@ export const RANKING_INFO: Record<RankingCategory, { label: string; short: strin
   mlb_mvp: {
     label: "메이저리그 MVP",
     short: "MLB MVP",
-    description: "미국 리그 1군에서 받은 시즌 MVP 횟수예요. 한 번 이상 받은 선수만 올라요.",
+    description: "미국 리그 1군에서 받은 시즌 MVP(타자)·사이영상(투수) 횟수예요. 한 번 이상 받은 선수만 올라요.",
   },
   best_ovr: {
     label: "최고 OVR",
@@ -33,7 +33,8 @@ export const RANKING_INFO: Record<RankingCategory, { label: string; short: strin
 
 export type RankingScores = Record<RankingCategory, number>;
 
-const MVP_AWARDS = new Set(["mvp_batter", "mvp_pitcher"]);
+// cy_young은 MLB 투수의 MVP 역할이므로 함께 집계한다
+const MVP_AWARDS = new Set(["mvp_batter", "mvp_pitcher", "cy_young"]);
 
 // 미국 리그 1군 시즌에 받은 MVP만 센다 (한국·일본·대만 MVP와 퓨처스는 빼고)
 export function mlbMvpCount(game: GameState): number {
