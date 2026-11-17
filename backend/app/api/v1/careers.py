@@ -95,6 +95,15 @@ async def get_retired_career_save(
     return await service.get_retired_career_save(user_id, career_id)
 
 
+@router.get("/{career_id}/save", response_model=CareerSaveResponse)
+async def get_public_career_save(
+    career_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    service = CareerService(db)
+    return await service.get_public_career_save(career_id)
+
+
 @router.put("/{career_id}/post-career", response_model=PostCareerResponse)
 async def set_post_career(
     career_id: int,

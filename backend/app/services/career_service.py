@@ -98,6 +98,12 @@ class CareerService:
             raise AppException(404, "SAVE_NOT_FOUND", "Save not found.")
         return save
 
+    async def get_public_career_save(self, career_id: int) -> CareerSave:
+        save = await self.career_repo.get_public_retired_save(career_id)
+        if not save:
+            raise AppException(404, "SAVE_NOT_FOUND", "Save not found.")
+        return save
+
     _VALID_POST_CAREERS = {
         "youtuber", "entertainer", "manager", "coach",
         "youth_coach", "commentator", "academy", "front_office", "farmer",
