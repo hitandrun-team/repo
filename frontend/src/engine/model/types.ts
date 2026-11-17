@@ -226,6 +226,7 @@ export type SeasonRecord = SplitLines & {
   awards: string[];
   items: string[];
   goal?: string;
+  goalBonus?: number;
   // 목표를 이뤄 받은 인센티브. 못 이뤘으면 없다
   goalPaid?: number;
 };

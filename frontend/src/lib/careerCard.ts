@@ -2,8 +2,9 @@ import { POST_CAREER_RULES } from "@/content/tuning";
 import { findPostCareer } from "@/content/postCareer";
 import { CAREER_AWARD_GROUPS, CAREER_AWARD_LEAGUES, findAward } from "@/content/awards";
 import { leagueOf } from "@/content/teams";
-import { ARCHETYPE_LABELS, POSITION_LABELS } from "@/content/labels";
+import { ARCHETYPE_LABELS, ATTRIBUTE_LABELS, POSITION_LABELS } from "@/content/labels";
 import { sumBattingLines, sumPitchingLines, type GameState, type SeasonRecord } from "@/engine";
+import { BATTER_ATTRIBUTES, PITCHER_ATTRIBUTES } from "@/engine/model/values";
 import { avg, era, formatInnings, formatRate, formatSalary, formatTwoDecimals, ops, regularBatting, regularPitching, whip } from "./stats";
 
 // 은퇴한 선수의 커리어 카드. 등급은 카드 테두리 색을 정한다 (레전드는 금, 올스타는 은, 베테랑은 동, 프로는 남색)
@@ -63,6 +64,15 @@ export function topAwards(history: SeasonRecord[], count = 3): string[] {
     .sort((a, b) => a.group - b.group || a.league - b.league || b.times - a.times || a.name.localeCompare(b.name, "ko"))
     .slice(0, count)
     .map(({ name, times }) => `${name} ${times}회`);
+}
+
+// 카드 가운데 현재 선수 능력치 6칸 (충돌 선택 카드용)
+function playerAttributeStats(game: GameState): [string, string][] {
+  const { player } = game;
+  if (player.playerType === "batter") {
+    return BATTER_ATTRIBUTES.map((attr) => [ATTRIBUTE_LABELS[attr], String(player.attributes[attr])]);
+  }
+  return PITCHER_ATTRIBUTES.map((attr) => [ATTRIBUTE_LABELS[attr], String(player.attributes[attr])]);
 }
 
 // 카드 가운데 통산 기록 6칸
@@ -125,7 +135,7 @@ export function activeCareerCardData(game: GameState): CareerCardData {
     years: firstYear === year ? String(year) : `${firstYear}–${year}`,
     role: `${POSITION_LABELS[player.position]} · ${ARCHETYPE_LABELS[player.archetype]} · 등번호 ${player.look.number}`,
     teams,
-    stats: cardStats(game),
+    stats: playerAttributeStats(game),
     badges: [`${history.length}시즌`, `현재 OVR ${ovr}`, `우승 ${champions}회`, `수상 ${awards}회`],
     headline: null,
     earnings: `통산 연봉 ${formatSalary(history.reduce((sum, s) => sum + s.salary, 0))}`,
