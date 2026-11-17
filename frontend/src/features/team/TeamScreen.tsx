@@ -3,11 +3,10 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
+import { CareerCardDialog } from "@/components/CareerCardDialog";
 import styles from "@/components/game.module.css";
 import { ARCHETYPE_LABELS, POSITION_LABELS } from "@/content/labels";
-import { CareerCard } from "@/features/career/CareerCard";
 import home from "@/features/home/home.module.css";
-import modal from "@/features/play/modal.module.css";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { CARD_TIER_LABELS } from "@/lib/careerCard";
 import {
@@ -287,7 +286,7 @@ function TeamBuilder({ players, userId, missingSaves, client }: { players: Retir
       {saveFailed && <p className={styles.bad}>구단 구성을 서버에 저장하지 못했어요. 잠시 뒤에 다시 변경해 보세요.</p>}
       <p className={css.note}>구단 이름과 자리 배치는 로그인한 계정에 저장돼요. 다른 기기에서도 그대로 볼 수 있어요.</p>
 
-      {viewing?.state && <CardDialog player={viewing} onClose={() => setViewing(null)} />}
+      {viewing?.state && <CareerCardDialog game={viewing.state} onClose={() => setViewing(null)} />}
     </>
   );
 }
@@ -339,20 +338,3 @@ function RosterCard({ player, slot, onOpen }: { player: RetiredPlayer; slot: Slo
   );
 }
 
-function CardDialog({ player, onClose }: { player: RetiredPlayer; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (dialog.current && !dialog.current.open) dialog.current.showModal();
-  }, []);
-
-  if (!player.state) return null;
-  return (
-    <dialog ref={dialog} className={`${modal.dialog} ${css.cardDialog}`} onClose={onClose} aria-label={`${player.name} 커리어 카드`}>
-      <CareerCard game={player.state} />
-      <button type="button" className={`${styles.primary} ${modal.confirm}`} onClick={() => dialog.current?.close()}>
-        닫기
-      </button>
-    </dialog>
-  );
-}
