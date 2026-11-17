@@ -226,7 +226,7 @@ export function retireActiveCareer(client: ServerClient, retireReason?: string):
   });
 }
 
-function myRetiredCareers(client: ServerClient) {
+export function getRetiredCareers(client: ServerClient) {
   return serverRequest(client, `${API_PREFIX}/careers/me/retired`, { schema: z.array(careerSchema) });
 }
 
@@ -321,7 +321,7 @@ async function _pushCareer(client: ServerClient, save: SaveFile): Promise<PushOu
     careerId = current.value.id;
   } else {
     if (careerStatus === "retired") {
-      const retired = await myRetiredCareers(client);
+      const retired = await getRetiredCareers(client);
       if (!retired.ok) return fail(retired.error);
       const same = retired.value.find((career) => career.seed === seed);
       if (same) return { ok: true, value: { careerId: same.id, created: false, retired: true } };
@@ -390,10 +390,34 @@ export async function retiredCareerSave(client: ServerClient, careerId: number):
   return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "invalid" } };
 }
 
+// 누구나 볼 수 있는 공개 커리어 세이브. 은퇴한 커리어라면 소유자 인증 없이 가져올 수 있다
+export async function publicCareerSave(client: ServerClient, careerId: number): Promise<ServerResult<SaveFile>> {
+  const body = await serverRequest(client, `${API_PREFIX}/careers/${careerId}/save`, { schema: saveBodySchema });
+  if (!body.ok) return body;
+  const parsed = parseSave(JSON.stringify(saveFromServer(body.value as ReturnType<typeof saveUploadBody>)));
+  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "invalid" } };
+}
+
 // ── 전체 랭킹 ──
 
 // GET /rankings?category=…: 서버가 모든 계정의 은퇴 커리어로 30분마다 만드는 순위. 팀원에게 요청한 엔드포인트다 (FE.md 💬E30).
 // 서버에 아직 없으면 404로 실패하고, 화면은 "준비 중"으로 보여 준다. 로그인하지 않아도 볼 수 있다
+const rankingAvatarSpecSchema = z.object({
+  playerType: z.enum(["batter", "pitcher"]),
+  look: z.object({
+    skin: z.number().int(),
+    hair: z.number().int(),
+    hairColor: z.number().int(),
+    face: z.number().int(),
+    body: z.number().int(),
+    uniform: z.number().int(),
+    number: z.number().int(),
+  }),
+  gear: z.unknown(),
+  left: z.boolean(),
+});
+export type ServerAvatarSpec = z.infer<typeof rankingAvatarSpecSchema>;
+
 const rankingRowSchema = z.object({
   rank: z.int().positive(),
   career_id: z.int(),
@@ -405,6 +429,8 @@ const rankingRowSchema = z.object({
   // 은퇴할 때 뛰던 구단 코드
   last_team_code: z.string().nullable(),
   value: z.number(),
+  // 선수 아바타 렌더링에 필요한 외형 정보. 오래된 스냅샷에는 없을 수 있다
+  avatar_spec: rankingAvatarSpecSchema.nullish(),
 });
 const rankingBoardSchema = z.object({
   category: z.string(),
