@@ -78,6 +78,17 @@ class CareerRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_public_retired_save(self, career_id: int) -> CareerSave | None:
+        result = await self.db.execute(
+            select(CareerSave)
+            .join(Career, CareerSave.career_id == Career.id)
+            .where(
+                CareerSave.career_id == career_id,
+                Career.status == "retired",
+            )
+        )
+        return result.scalar_one_or_none()
+
     async def delete_career(self, career_id: int) -> None:
         # FK ON DELETE CASCADE가 걸려 있으므로 careers 행만 지우면 연관 행이 모두 삭제된다
         await self.db.execute(delete(Career).where(Career.id == career_id))
