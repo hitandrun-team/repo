@@ -248,8 +248,8 @@ function MyBoard({ client, category }: { client: ServerClient | null; category: 
   // 내 구단과 같이: 로그인했으면 그 계정으로, 아니면 개발용 사용자 번호로 서버의 은퇴 선수를 부른다
   const target = client && session ? asUser(client, session) : client;
 
-  if (target && target.userId !== null) {
-    return <AccountBoard key={target.userId} client={target} local={local} category={category} />;
+  if (target && session) {
+    return <AccountBoard key={session.userId} client={target} local={local} category={category} />;
   }
   return (
     <MyList

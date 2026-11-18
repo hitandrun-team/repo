@@ -23,7 +23,7 @@ export function SettingsScreen() {
   async function handleDelete() {
     if (!window.confirm("지금 커리어를 지울까요? 되돌릴 수 없어요.")) return;
     if (client && session) {
-      const result = await deleteCareerOnServer(client, session, saveSession, game.seed);
+      const result = await deleteCareerOnServer(client, session, saveSession, game?.seed);
       if (!result.ok) {
         const is404 = result.error.kind === "http" && result.error.status === 404;
         if (!is404) {

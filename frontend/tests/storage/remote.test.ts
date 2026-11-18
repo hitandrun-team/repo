@@ -32,7 +32,7 @@ function fakeServer(routes: Record<string, Reply>) {
     if (!reply || reply === "network_error") throw new TypeError("Failed to fetch");
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status });
   };
-  const client = serverClient({ url: "http://localhost:8000/", devUserId: "7" }, fetcher) as ServerClient;
+  const client = serverClient({ url: "http://localhost:8000/" }, fetcher) as ServerClient;
   return { client, calls, writes: () => calls.filter((call) => call.method !== "GET").map((call) => `${call.method} ${call.path}`) };
 }
 
@@ -44,12 +44,10 @@ function saveOf(state = createCareer("remote-test", BATTER), input = BATTER): Sa
 }
 
 describe("서버 연결 설정", () => {
-  it("주소가 없으면 서버 기능을 끄고, 있으면 끝의 / 를 떼고 개발용 사용자 번호를 읽는다", () => {
+  it("주소가 없으면 서버 기능을 끄고, 있으면 끝의 / 를 뗀다", () => {
     expect(serverClient({})).toBeNull();
     expect(serverClient({ url: "  " })).toBeNull();
-    expect(serverClient({ url: "http://localhost:8000//", devUserId: "3" })).toMatchObject({ baseUrl: "http://localhost:8000", userId: 3, accessToken: null });
-    expect(serverClient({ url: "http://localhost:8000", devUserId: "abc" })?.userId).toBeNull();
-    expect(serverClient({ url: "http://localhost:8000", devUserId: "0" })?.userId).toBeNull();
+    expect(serverClient({ url: "http://localhost:8000//" })).toMatchObject({ baseUrl: "http://localhost:8000", accessToken: null });
   });
 });
 
@@ -83,10 +81,11 @@ describe("서버로 보내는 형식", () => {
 });
 
 describe("요청과 오류", () => {
-  it("개발용 사용자 번호를 X-User-Id 머리글로 보낸다", async () => {
+  it("로그인하지 않은 상태에서는 Authorization 머리글 없이 요청을 보낸다", async () => {
     const server = fakeServer({ "GET /health": { status: 200, body: { status: "ok" } } });
     expect(await checkServer(server.client)).toEqual({ ok: true, value: { status: "ok" } });
-    expect(server.calls[0].headers["X-User-Id"]).toBe("7");
+    expect(server.calls[0].headers["X-User-Id"]).toBeUndefined();
+    expect(server.calls[0].headers["Authorization"]).toBeUndefined();
   });
 
   it("서버에 닿지 못하면 offline, 서버 오류 형식은 코드와 메시지를 읽고, 형식이 다르면 invalid", async () => {

@@ -67,10 +67,10 @@ export function TeamScreen() {
       </header>
       {!target ? (
         <TeamWelcome mode="offline" />
-      ) : !session || target.userId === null ? (
+      ) : !session ? (
         <TeamWelcome mode="login" />
       ) : (
-        <TeamLoader key={target.userId} client={target} userId={target.userId} />
+        <TeamLoader key={session.userId} client={target} userId={session.userId} />
       )}
     </div>
   );
