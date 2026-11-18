@@ -22,7 +22,16 @@ export function SettingsScreen() {
 
   async function handleDelete() {
     if (!window.confirm("지금 커리어를 지울까요? 되돌릴 수 없어요.")) return;
-    if (client) await deleteCareerOnServer(client, session ?? undefined, saveSession);
+    if (client && session) {
+      const result = await deleteCareerOnServer(client, session, saveSession, game.seed);
+      if (!result.ok) {
+        const is404 = result.error.kind === "http" && result.error.status === 404;
+        if (!is404) {
+          window.alert("서버 커리어를 지우지 못했어요. 잠시 뒤에 다시 시도해 주세요.");
+          return;
+        }
+      }
+    }
     deleteCareer();
     router.push("/");
   }

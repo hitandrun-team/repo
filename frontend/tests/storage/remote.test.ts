@@ -4,6 +4,7 @@ import { createSave, parseSave, type SaveFile } from "@/storage/saveFile";
 import {
   careerCreateBody,
   checkServer,
+  deleteCareerOnServer,
   pushCareer,
   rankingBoard,
   retiredCareerSave,
@@ -228,6 +229,31 @@ describe("은퇴 선수 불러오기 (내 구단)", () => {
       "GET /api/v1/careers/me/retired/20/save": { status: 200, body: { save_version: 10, actions: [], snapshot: { state: {} } } },
     });
     expect(await retiredCareerSave(broken.client, 20)).toEqual({ ok: false, error: { kind: "invalid" } });
+  });
+});
+
+describe("서버 커리어 삭제", () => {
+  it("seed 없이 호출하면 무조건 DELETE를 보낸다", async () => {
+    const server = fakeServer({ "DELETE /api/v1/careers/me": { status: 204 } });
+    expect(await deleteCareerOnServer(server.client)).toEqual({ ok: true, value: undefined });
+    expect(server.writes()).toEqual(["DELETE /api/v1/careers/me"]);
+  });
+
+  it("seed가 일치하면 DELETE를 보낸다", async () => {
+    const server = fakeServer({
+      "GET /api/v1/careers/me": { status: 200, body: career(3, "my-seed") },
+      "DELETE /api/v1/careers/me": { status: 204 },
+    });
+    expect(await deleteCareerOnServer(server.client, undefined, undefined, "my-seed")).toEqual({ ok: true, value: undefined });
+    expect(server.writes()).toEqual(["DELETE /api/v1/careers/me"]);
+  });
+
+  it("seed가 다르면 DELETE를 보내지 않는다", async () => {
+    const server = fakeServer({
+      "GET /api/v1/careers/me": { status: 200, body: career(5, "other-seed") },
+    });
+    expect(await deleteCareerOnServer(server.client, undefined, undefined, "my-seed")).toEqual({ ok: true, value: undefined });
+    expect(server.writes()).toEqual([]);
   });
 });
 
