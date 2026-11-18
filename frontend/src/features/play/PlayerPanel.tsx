@@ -28,11 +28,33 @@ import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
 import { TeamName } from "@/components/TeamName";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary } from "@/lib/stats";
+import { TRAINING } from "@/content/tuning";
 import styles from "@/components/game.module.css";
 import { formMark, formTone } from "./formText";
 import story from "./story.module.css";
 import { calculateOvr } from "@/engine/player/attributes";
 import { changedPlan, plannedCount, type TrainingPlan } from "./trainingPlan";
+
+// 테스트 피드백(2026-11-18): ★과 특별 훈련권의 뜻을 몰랐다. 숫자는 나이·한계 배율을 곱하기 전 기본값이다
+const gain = (efficiency: number) => Math.round(TRAINING.gain * efficiency * 10) / 10;
+
+function TrainingHelp() {
+  return (
+    <details className={styles.hint}>
+      <summary>★ 표시와 훈련 안내</summary>
+      <p>
+        <strong>★</strong>은 이 선수 유형의 주력 능력치예요. 일반 훈련 1번에 ★ 능력치는 약 {gain(TRAINING.primaryEfficiency)}·
+        {gain(TRAINING.secondaryEfficiency)}, 나머지는 약 {gain(TRAINING.otherEfficiency)} 올라요. 일반 훈련은 스프링캠프와 올스타
+        브레이크에 {TRAINING.perHub}번씩 있어요.
+      </p>
+      <p>
+        <strong>특별 훈련권</strong>은 올스타 브레이크에 {TRAINING.specialAtAllstar}장 더 받는 훈련 기회예요. ★과 상관없이 어떤 능력치든 약{" "}
+        {TRAINING.specialGain} 올라서, ★이 없는 약한 능력치를 메우기 좋아요(내구성은 덜 올라요).
+      </p>
+      <p>나이가 들거나 잠재력 최대치에 가까워지면 덜 오르고, 그때는 &lsquo;한계&rsquo; 표시가 붙어요.</p>
+    </details>
+  );
+}
 
 type Props = {
   game: GameState;
@@ -165,6 +187,7 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
       </div>
 
       <h3 className={styles.sectionTitle}>능력치</h3>
+      <TrainingHelp />
       <ul className={styles.bars}>
         {attributeKeys(player).map((attribute) => {
           const value = getAttribute(player, attribute);
