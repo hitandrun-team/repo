@@ -11,3 +11,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## 이 프로젝트의 작업 지침
 
 작업을 시작하기 전에 [`docs/CODEX_GUIDE.md`](../docs/CODEX_GUIDE.md)를 읽는다. 백엔드(`backend/`)는 고치지 않는다.
+
+배포 외 변경은 최신 `origin/dev`에서 별도 작업 브랜치(기본 `codex/작업명`)를 만들고, PR·병합 대상도 `dev`로 한다. `main`은 배포용으로 구분하며, 일반 변경을 `main`에 직접 커밋하거나 병합하지 않는다.
