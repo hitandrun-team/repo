@@ -6,11 +6,13 @@ from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.exceptions import AppExceptionMiddleware
-from app.db.session import AsyncSessionLocal
+from app.db.session import AsyncSessionLocal, get_db
 from app.services.ranking_service import build_ranking_snapshot
 
 logger = logging.getLogger(__name__)
@@ -85,3 +87,15 @@ async def start_ranking_scheduler() -> None:
 @app.get("/health")
 async def health_check():
     return {"status": "ok"}
+
+
+@app.get("/health/ready")
+async def health_ready():
+    try:
+        async with AsyncSessionLocal() as db:
+            version_result = await db.execute(text("SELECT version_num FROM alembic_version"))
+            migration = version_result.scalar()
+        return {"status": "ok", "db": "ok", "migration": migration}
+    except Exception:
+        logger.exception("health/ready db check failed")
+        return JSONResponse(status_code=503, content={"status": "error", "db": "unreachable", "migration": None})

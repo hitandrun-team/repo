@@ -158,10 +158,11 @@ describe("로그인 정보 저장", () => {
     expect(storage.data.size).toBe(0);
   });
 
-  it("로그인한 계정으로 보내면 계정 번호와 토큰을 머리글에 싣는다", async () => {
+  it("로그인한 계정으로 보내면 토큰을 머리글에 싣는다", async () => {
     const server = fakeServer({ "GET /health": { status: 200, body: { status: "ok" } } });
     await serverRequest(asUser(server.client, session), "/health");
-    expect(server.calls[0].headers).toMatchObject({ "X-User-Id": "2", Authorization: "Bearer access-1" });
+    expect(server.calls[0].headers).toMatchObject({ Authorization: "Bearer access-1" });
+    expect(server.calls[0].headers["X-User-Id"]).toBeUndefined();
   });
 });
 

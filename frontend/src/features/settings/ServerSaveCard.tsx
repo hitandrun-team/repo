@@ -28,7 +28,7 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
   const target = session ? withSession(client, session, saveSession) : client;
-  const canUpload = target.userId !== null;
+  const canUpload = session !== null;
 
   useEffect(() => {
     let alive = true;
@@ -82,7 +82,6 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
           {clientId
             ? "구글로 로그인하면 지금 커리어를 그 계정에 올려요."
             : "구글 클라이언트 ID(NEXT_PUBLIC_GOOGLE_CLIENT_ID)가 없어서 로그인 버튼을 쓸 수 없어요."}
-          {client.userId !== null && ` 지금은 개발용 사용자 ${client.userId}번으로 보내요.`}
         </p>
       )}
       <p className={styles.hint}>커리어 정보, 세이브, 시즌 기록을 함께 올려요.</p>

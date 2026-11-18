@@ -1,5 +1,9 @@
+import logging
+
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
+
+logger = logging.getLogger(__name__)
 
 
 class AppException(Exception):
@@ -23,5 +27,12 @@ class AppExceptionMiddleware:
             response = JSONResponse(
                 status_code=exc.status_code,
                 content={"success": False, "error": {"code": exc.code, "message": exc.message}},
+            )
+            await response(scope, receive, send)
+        except Exception:
+            logger.exception("unhandled error")
+            response = JSONResponse(
+                status_code=500,
+                content={"success": False, "error": {"code": "INTERNAL_ERROR", "message": "서버 오류"}},
             )
             await response(scope, receive, send)
