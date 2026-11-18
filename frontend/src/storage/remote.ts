@@ -230,13 +230,21 @@ export function getRetiredCareers(client: ServerClient) {
   return serverRequest(client, `${API_PREFIX}/careers/me/retired`, { schema: z.array(careerSchema) });
 }
 
-// 로컬에서 커리어를 지울 때 서버의 활성 커리어도 함께 삭제한다. 없어도 에러가 아니다
-export function deleteCareerOnServer(
+// 로컬에서 커리어를 지울 때 서버의 활성 커리어도 함께 삭제한다. 없어도 에러가 아니다.
+// seed를 전달하면 서버 커리어와 seed가 일치할 때만 삭제한다 (다른 기기의 커리어 보호).
+export async function deleteCareerOnServer(
   client: ServerClient,
   session?: Session,
   onRefresh?: (session: Session) => void,
+  seed?: string,
 ): Promise<ServerResult<void>> {
   const authedClient = session ? withSession(client, session, onRefresh ?? (() => {})) : client;
+  if (seed !== undefined) {
+    const current = await getMyCareer(authedClient);
+    if (current.ok && current.value.seed !== seed) {
+      return { ok: true, value: undefined };
+    }
+  }
   return serverRequest(authedClient, `${API_PREFIX}/careers/me`, { method: "DELETE" });
 }
 
