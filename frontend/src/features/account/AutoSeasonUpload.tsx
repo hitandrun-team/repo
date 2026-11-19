@@ -26,7 +26,7 @@ export function AutoSeasonUpload() {
     if (uploading.current) return;
     const { game: g, createdWith: cw, actions: acts, session: sess } = stateRef.current;
     if (!client || !g || !cw) return;
-    if (sess === null && client.userId === null) return;
+    if (sess === null) return;
     uploading.current = true;
     try {
       const authedClient = sess ? withSession(client, sess, saveSession) : client;

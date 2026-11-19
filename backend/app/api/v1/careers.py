@@ -15,7 +15,7 @@ router = APIRouter(prefix="/careers", tags=["careers"])
 
 @router.post("", response_model=CareerResponse, status_code=201)
 async def create_career(
-    req: CareerCreateRequest,
+req: CareerCreateRequest,
     user_id: int = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db),
 ):

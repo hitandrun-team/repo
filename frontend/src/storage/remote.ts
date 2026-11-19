@@ -1,9 +1,7 @@
 // 백엔드(FastAPI, backend/)와 주고받는 부분 (FE.md 6.4).
 // 서버 주소는 환경 변수 NEXT_PUBLIC_API_URL로 정하고, 없으면 서버 기능을 아예 끈다. 정적 빌드에 주소가 박히므로
 // NEXT_PUBLIC_ 값은 누구나 볼 수 있다. 비밀 값은 여기에 넣지 않는다.
-// 커리어 API는 아직 X-User-Id 머리글로 사용자를 정한다 (FE.md E22). 구글로 로그인했으면 그 계정 번호를, 아니면
-// 개발용 NEXT_PUBLIC_DEV_USER_ID를 보낸다. 로그인 토큰도 Authorization 머리글로 함께 보내 둔다.
-// 서버 응답도 바깥에서 온 데이터라서, Zod 스키마를 통과한 것만 쓴다.
+// 인증은 Authorization: Bearer 토큰만 사용한다. 서버 응답도 바깥에서 온 데이터라서, Zod 스키마를 통과한 것만 쓴다.
 
 import { z } from "zod";
 import { SPLITS } from "@/engine/model/values";
@@ -20,8 +18,6 @@ type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 
 export type ServerClient = {
   baseUrl: string;
-  // X-User-Id로 보낼 사용자 번호. 로그인 전에는 개발용 번호, 없으면 null
-  userId: number | null;
   // 로그인 토큰 (Authorization: Bearer)
   accessToken: string | null;
   fetch: Fetcher;
@@ -42,23 +38,20 @@ export type ServerError =
 
 export type ServerResult<T> = { ok: true; value: T } | { ok: false; error: ServerError };
 
-type Env = { url?: string; devUserId?: string };
-
 // 환경 변수에서 서버 연결 정보를 만든다. 주소가 없으면 null (서버 기능 끔).
 // Next.js는 process.env.NEXT_PUBLIC_... 를 글자 그대로 쓴 곳만 빌드할 때 값으로 바꿔 주므로 기본값에 그대로 적는다.
 export function serverClient(
-  env: Env = { url: process.env.NEXT_PUBLIC_API_URL, devUserId: process.env.NEXT_PUBLIC_DEV_USER_ID },
+  env: { url?: string } = { url: process.env.NEXT_PUBLIC_API_URL },
   fetcher: Fetcher = (input, init) => globalThis.fetch(input, init),
 ): ServerClient | null {
   const baseUrl = env.url?.trim().replace(/\/+$/, "");
   if (!baseUrl) return null;
-  const id = Number(env.devUserId);
-  return { baseUrl, userId: Number.isInteger(id) && id > 0 ? id : null, accessToken: null, fetch: fetcher };
+  return { baseUrl, accessToken: null, fetch: fetcher };
 }
 
 // 로그인한 계정으로 보내는 클라이언트 (갱신 없음)
 export function asUser(client: ServerClient, user: { userId: number; accessToken: string }): ServerClient {
-  return { ...client, userId: user.userId, accessToken: user.accessToken };
+  return { ...client, accessToken: user.accessToken };
 }
 
 // 로그인한 계정으로 보내되, 401 시 refresh token으로 자동 갱신한다.
@@ -125,7 +118,6 @@ async function _request<T = undefined>(
 ): Promise<ServerResult<T>> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
-  if (client.userId !== null) headers["X-User-Id"] = String(client.userId);
   if (client.accessToken !== null) headers.Authorization = `Bearer ${client.accessToken}`;
 
   const controller = new AbortController();
@@ -230,13 +222,21 @@ export function getRetiredCareers(client: ServerClient) {
   return serverRequest(client, `${API_PREFIX}/careers/me/retired`, { schema: z.array(careerSchema) });
 }
 
-// 로컬에서 커리어를 지울 때 서버의 활성 커리어도 함께 삭제한다. 없어도 에러가 아니다
-export function deleteCareerOnServer(
+// 로컬에서 커리어를 지울 때 서버의 활성 커리어도 함께 삭제한다. 없어도 에러가 아니다.
+// seed를 전달하면 서버 커리어와 seed가 일치할 때만 삭제한다 (다른 기기의 커리어 보호).
+export async function deleteCareerOnServer(
   client: ServerClient,
   session?: Session,
   onRefresh?: (session: Session) => void,
+  seed?: string,
 ): Promise<ServerResult<void>> {
   const authedClient = session ? withSession(client, session, onRefresh ?? (() => {})) : client;
+  if (seed !== undefined) {
+    const current = await getMyCareer(authedClient);
+    if (current.ok && current.value.seed !== seed) {
+      return { ok: true, value: undefined };
+    }
+  }
   return serverRequest(authedClient, `${API_PREFIX}/careers/me`, { method: "DELETE" });
 }
 

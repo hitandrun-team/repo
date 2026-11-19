@@ -4,14 +4,14 @@
 
 비밀 값(SECRET_KEY, GOOGLE_CLIENT_SECRET, DATABASE_URL)은 이 문서에 적지 않는다.
 
-마지막 갱신: 2026-11-18
+마지막 갱신: 2026-11-19
 
 ## 지금 상태 한눈에
 
 | 조각 | 상태 | 주소 |
 |---|---|---|
 | 프론트 | 게스트 전용으로 배포됨. main 병합 시 자동 배포 | https://hit-and-run.pages.dev |
-| CI | GitHub Actions `ci / frontend`, `ci / backend` 동작. main은 아직 빨간색(수정 PR 진행 중) | `.github/workflows/ci.yml` |
+| CI | GitHub Actions `ci / frontend`, `ci / backend` 동작. main은 아직 빨간색(`fix/ci-green` 병합 대기) | `.github/workflows/ci.yml` |
 | API | 아직 안 올림 | - |
 | DB | 아직 안 만듦 | - |
 
@@ -19,10 +19,11 @@
 
 | 단계 | 담당 | 상태 | 메모 |
 |---|---|---|---|
-| 0-1 CORS 환경 변수화, 시작 시 마이그레이션 제거, `pool_pre_ping`, `.env.example` 구글 변수 | 백엔드 | 미착수 | `main.py`가 여전히 `allow_origins=["http://localhost:3000"]` 고정. 이게 끝나야 API 배포(1-5) 가능 |
-| 0-2 서버 커리어 삭제 버그, 자동 은퇴 확인 창, DEV_USER_ID 제거 | 프론트 | 확인 필요 | PR #10·#17(충돌 선택 화면) 이후 결정서 10장 1·2번이 해소됐는지 다시 봐야 함 |
+| 0-1 CORS 환경 변수화, `pool_pre_ping`, `DEV_USER_ID` 제거 | 백엔드 | 완료 | CORS는 `settings.CORS_ORIGINS` 환경변수로 처리. `pool_pre_ping=True` 설정. `DEV_USER_ID`는 `frontend/src`에서 제거됨 |
+| 0-1 시작 시 마이그레이션 제거(`APP_ENV=production`이면 건너뜀) | 백엔드 | 미착수 | `run_migrations()`에 `APP_ENV` 분기 없음. 운영 배포 전 반드시 추가해야 함 |
+| 0-2 서버 커리어 삭제 버그, 자동 은퇴 확인 창 | 프론트 | 확인 필요 | PR #10·#17(충돌 선택 화면) 이후 결정서 10장 1·2번이 해소됐는지 다시 봐야 함 |
 | 0-3 CI 워크플로 | 수현 | 완료 | PR #20. 결정서 초안에서 `actions/checkout@v5`, `setup-node@v5`, `setup-python@v6`로 올림(Node 20 지원 종료 대비) |
-| main 초록색 만들기 | 수현 | PR 진행 중 | `fix/ci-green`. 아래 "CI가 찾아낸 문제" 참고 |
+| main 초록색 만들기 | 수현 | 병합 대기 | `fix/ci-green` 브랜치 준비 완료(lint, state 버그, const, 은퇴 테스트 수정). PR 열어서 병합만 하면 됨 |
 | 0-4 main 브랜치 보호 | 수현 | 대기 | main이 초록색이 된 뒤에 켠다. 지금 켜면 어떤 PR도 병합할 수 없다 |
 
 ## 1. 무료 시험 환경
@@ -75,8 +76,9 @@ CI를 처음 붙이자 그동안 아무도 몰랐던 문제가 드러났다. `fi
 
 ## 남은 할 일
 
-- [ ] `fix/ci-green` PR 병합 → main 초록색 확인
+- [ ] `fix/ci-green` PR 열어서 병합 → main 초록색 확인
 - [ ] 0-4 main 브랜치 보호 (`ci / frontend`, `ci / backend` 필수)
-- [ ] 백엔드 담당에게 0-1 요청 전달
+- [ ] `run_migrations()`에 `APP_ENV=production` 건너뛰기 추가 (0-1 잔여)
+- [ ] 0-2 서버 커리어 삭제 버그·자동 은퇴 확인 창 해소 여부 재확인
 - [ ] Next.js 16.4.4 보안 경고 대응(빌드 로그에 표시됨). 의존성 업그레이드는 별도 PR
 - [ ] Render 시험 DB·API (1-2 ~ 1-10)

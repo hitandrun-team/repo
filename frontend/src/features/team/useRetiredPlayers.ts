@@ -18,14 +18,14 @@ export function useRetiredPlayers(client: ServerClient): { load: RetiredLoad; re
   // 항상 최신 client를 가리키도록 ref로 추적한다
   const clientRef = useRef(client);
   useEffect(() => { clientRef.current = client; }, [client]);
-  const { baseUrl, userId } = client;
+  const { baseUrl } = client;
 
   useEffect(() => {
     let alive = true;
     // effect 실행 시점의 최신 client에서 snapshot — accessToken과 refresh는 deps에서 제외:
     // refresh 함수 참조 변경이 effect 재실행을 유발하면 token rotation 직후 중복 요청 발생
     const { accessToken, fetch, refresh } = clientRef.current;
-    const target: ServerClient = { baseUrl, userId, accessToken, fetch, refresh };
+    const target: ServerClient = { baseUrl, accessToken, fetch, refresh };
     (async () => {
       const list = await retiredCareers(target);
       if (!alive) return;
@@ -44,7 +44,7 @@ export function useRetiredPlayers(client: ServerClient): { load: RetiredLoad; re
     return () => {
       alive = false;
     };
-  }, [baseUrl, userId, attempt]);
+  }, [baseUrl, attempt]);
 
   const reload = useCallback(() => {
     setLoad({ status: "loading" });
