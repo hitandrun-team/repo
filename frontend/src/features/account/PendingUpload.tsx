@@ -40,6 +40,8 @@ export function PendingUpload() {
   const [phase, setPhase] = useState<Phase>({ kind: "uploading" });
   const started = useRef(false);
   const processing = useRef(false);
+  // ref는 중복 실행을 막고, state는 화면의 "처리 중" 표시를 다시 그리게 한다
+  const [resolving, setResolving] = useState(false);
   const uploading = Boolean(client && store.ready && session && pending && game && createdWith);
 
   useEffect(() => {
@@ -74,6 +76,7 @@ export function PendingUpload() {
   function handleKeepServer() {
     if (processing.current) return;
     processing.current = true;
+    setResolving(true);
     deleteCareer();
     clearPendingUpload();
     started.current = false;
@@ -83,6 +86,7 @@ export function PendingUpload() {
   async function handleKeepLocal() {
     if (!client || !session || !game || !createdWith || processing.current) return;
     processing.current = true;
+    setResolving(true);
     const conflictPhase = phase.kind === "conflict" ? phase : null;
     setPhase({ kind: "resolving" });
     const authedClient = withSession(client, session, saveSession);
@@ -95,12 +99,14 @@ export function PendingUpload() {
         if (!deleted.ok && !(deleted.error.kind === "http" && deleted.error.code === "CAREER_NOT_FOUND")) {
           // CAREER_NOT_FOUND는 이미 삭제된 것으로 간주하고 진행. 그 외 에러는 되돌림
           processing.current = false;
+          setResolving(false);
           setPhase(conflictPhase ?? { kind: "conflict", serverCareerId: 0, serverCareerName: "서버 선수", serverSave: null });
           return;
         }
       } else {
         // 다른 에러 → 충돌 화면으로 되돌림
         processing.current = false;
+        setResolving(false);
         setPhase(conflictPhase ?? { kind: "conflict", serverCareerId: 0, serverCareerName: "서버 선수", serverSave: null });
         return;
       }
@@ -119,7 +125,7 @@ export function PendingUpload() {
         localGame={game}
         onKeepServer={handleKeepServer}
         onKeepLocal={handleKeepLocal}
-        resolving={processing.current}
+        resolving={resolving}
       />
     );
   }

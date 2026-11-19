@@ -64,6 +64,8 @@ def _run_migrations_sync() -> None:
 
 @app.on_event("startup")
 async def run_migrations() -> None:
+    if settings.APP_ENV == "production":
+        return
     loop = asyncio.get_event_loop()
     with ThreadPoolExecutor() as pool:
         await loop.run_in_executor(pool, _run_migrations_sync)

@@ -37,6 +37,8 @@ export function ServerCareerRestore() {
   const [sync, setSync] = useState<SyncState>({ kind: "idle" });
   const started = useRef(false);
   const processing = useRef(false);
+  // ref는 중복 실행을 막고, state는 화면의 "처리 중" 표시를 다시 그리게 한다
+  const [resolving, setResolving] = useState(false);
 
   useEffect(() => {
     if (!client || !store.ready || !session || pending) return;
@@ -95,6 +97,7 @@ export function ServerCareerRestore() {
   function handleKeepServer() {
     if (processing.current) return;
     processing.current = true;
+    setResolving(true);
     deleteCareer();
     setSync({ kind: "idle" });
     started.current = false;
@@ -103,6 +106,7 @@ export function ServerCareerRestore() {
   async function handleKeepLocal() {
     if (!client || !session || !game || !createdWith || processing.current) return;
     processing.current = true;
+    setResolving(true);
     const conflictSync = sync.kind === "conflict" ? sync : null;
 
     const authedClient = withSession(client, session, saveSession);
@@ -112,11 +116,13 @@ export function ServerCareerRestore() {
         const deleted = await deleteCareerOnServer(authedClient);
         if (!deleted.ok && !(deleted.error.kind === "http" && deleted.error.code === "CAREER_NOT_FOUND")) {
           processing.current = false;
+          setResolving(false);
           setSync(conflictSync ?? { kind: "idle" });
           return;
         }
       } else {
         processing.current = false;
+        setResolving(false);
         setSync(conflictSync ?? { kind: "idle" });
         return;
       }
@@ -133,7 +139,7 @@ export function ServerCareerRestore() {
         localGame={game}
         onKeepServer={handleKeepServer}
         onKeepLocal={handleKeepLocal}
-        resolving={processing.current}
+        resolving={resolving}
       />
     );
   }
