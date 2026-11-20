@@ -104,7 +104,7 @@ npx vitest run
 ```
 
 ```bash
-npx tsc --noEmit -p .
+npm run typecheck
 ```
 
 ```bash
