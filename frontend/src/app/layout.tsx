@@ -18,7 +18,7 @@ const uiFont = IBM_Plex_Sans_KR({ weight: ["400", "500", "600"], subsets: ["lati
 const displayFont = Hahmlet({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-display" });
 
 export const metadata: Metadata = {
-  title: { default: "히트앤런", template: "%s · 히트앤런" },
+  title: { default: "hit-and-run", template: "%s · hit-and-run" },
   description: `고3 전국 대회와 드래프트, 만 ${START_AGE}세 데뷔부터 은퇴까지, 야구 선수 커리어 시뮬레이션`,
 };
 
