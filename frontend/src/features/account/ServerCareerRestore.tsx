@@ -92,7 +92,7 @@ export function ServerCareerRestore() {
         serverSave: saveResult.ok ? saveResult.value : null,
       });
     });
-  }, [client, store.ready, session, pending, game, dispatch]);
+  }, [client, store.ready, session, pending, game, actions.length, dispatch, deleteCareer]);
 
   function handleKeepServer() {
     if (processing.current) return;
@@ -109,27 +109,28 @@ export function ServerCareerRestore() {
     setResolving(true);
     const conflictSync = sync.kind === "conflict" ? sync : null;
 
-    const authedClient = withSession(client, session, saveSession);
-    const retired = await retireActiveCareer(authedClient);
-    if (!retired.ok) {
-      if (retired.error.kind === "http" && retired.error.code === "RETIRE_TOO_EARLY") {
-        const deleted = await deleteCareerOnServer(authedClient);
-        if (!deleted.ok && !(deleted.error.kind === "http" && deleted.error.code === "CAREER_NOT_FOUND")) {
-          processing.current = false;
-          setResolving(false);
+    try {
+      const authedClient = withSession(client, session, saveSession);
+      const retired = await retireActiveCareer(authedClient);
+      if (!retired.ok) {
+        if (retired.error.kind === "http" && retired.error.code === "RETIRE_TOO_EARLY") {
+          const deleted = await deleteCareerOnServer(authedClient);
+          if (!deleted.ok && !(deleted.error.kind === "http" && deleted.error.code === "CAREER_NOT_FOUND")) {
+            setSync(conflictSync ?? { kind: "idle" });
+            return;
+          }
+        } else {
           setSync(conflictSync ?? { kind: "idle" });
           return;
         }
-      } else {
-        processing.current = false;
-        setResolving(false);
-        setSync(conflictSync ?? { kind: "idle" });
-        return;
       }
-    }
 
-    await pushCareer(authedClient, createSave(createdWith, actions, game));
-    setSync({ kind: "idle" });
+      await pushCareer(authedClient, createSave(createdWith, actions, game));
+      setSync({ kind: "idle" });
+    } finally {
+      processing.current = false;
+      setResolving(false);
+    }
   }
 
   if (sync.kind === "conflict") {

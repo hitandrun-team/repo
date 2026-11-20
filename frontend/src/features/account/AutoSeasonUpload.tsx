@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createSave } from "@/storage/saveFile";
 import { withSession, pushCareer, serverClient } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
@@ -22,7 +22,7 @@ export function AutoSeasonUpload() {
   const stateRef = useRef({ game, createdWith, actions, session });
   useEffect(() => { stateRef.current = { game, createdWith, actions, session }; }, [game, createdWith, actions, session]);
 
-  async function upload() {
+  const upload = useCallback(async () => {
     if (uploading.current) return;
     const { game: g, createdWith: cw, actions: acts, session: sess } = stateRef.current;
     if (!client || !g || !cw) return;
@@ -34,7 +34,7 @@ export function AutoSeasonUpload() {
     } finally {
       uploading.current = false;
     }
-  }
+  }, [client]);
 
   useEffect(() => {
     if (!store.ready) return;
@@ -49,7 +49,7 @@ export function AutoSeasonUpload() {
     prevCount.current = count;
 
     upload();
-  }, [store.ready, game?.history.length, client]);
+  }, [store.ready, game?.history.length, upload]);
 
   // careerStatus가 "retired"로 바뀌면 은퇴 처리 포함 업로드. wrap_up에서 자진 은퇴 시 history·phase가
   // 변하지 않아 아래 두 effect가 트리거되지 않으므로 별도로 감지한다
@@ -68,7 +68,7 @@ export function AutoSeasonUpload() {
     if (status !== "retired") return;
 
     upload();
-  }, [store.ready, game?.careerStatus, client]);
+  }, [store.ready, game?.careerStatus, upload]);
 
   // phase가 바뀔 때마다(preseason→first_half→allstar→second_half→postseason→wrap_up) 중간 세이브 업로드.
   // preseason으로 돌아오는 것(= 시즌 종료)은 위 effect가 처리하므로 스킵
@@ -87,7 +87,7 @@ export function AutoSeasonUpload() {
     if (phase === "preseason") return;
 
     upload();
-  }, [store.ready, game?.phase, client]);
+  }, [store.ready, game?.phase, upload]);
 
   return null;
 }
