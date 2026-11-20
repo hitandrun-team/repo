@@ -309,7 +309,7 @@ async function pushSeasonRecords(client: ServerClient, history: SeasonRecord[]):
 async function _pushCareer(client: ServerClient, save: SaveFile): Promise<PushOutcome> {
   const { seed, careerStatus, retireReason } = save.state;
 
-  let current = await getMyCareer(client);
+  const current = await getMyCareer(client);
   if (current.ok && current.value.seed !== seed) {
     return fail({ kind: "other_career", careerId: current.value.id });
   }

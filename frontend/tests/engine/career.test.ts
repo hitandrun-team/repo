@@ -33,9 +33,16 @@ describe("커리어 전체와 은퇴 (GAME_RULES 2.4)", () => {
     expect(retired.age).toBe(40);
   });
 
-  it("시즌 결산에서는 권고가 없어도 스스로 은퇴할 수 있다", () => {
+  it("프로 5시즌을 마친 결산부터 권고 없이 자진 은퇴할 수 있다", () => {
     const log: Action[] = [];
-    const wrapUp = playToWrapUp(createGame("retire-now", BATTER), log);
+    let wrapUp = playToWrapUp(createGame("retire-now", BATTER), log);
+    while (wrapUp.history.length < 5) {
+      expect(canRetire(wrapUp)).toBe(false);
+      expect(() => step(wrapUp, { type: "retire" })).toThrow(EngineError);
+      const action = nextAction(wrapUp);
+      log.push(action);
+      wrapUp = playToWrapUp(step(wrapUp, action), log);
+    }
     expect(wrapUp.pendingDecision).not.toBe("retirement");
     expect(canRetire(wrapUp)).toBe(true);
 
@@ -43,7 +50,7 @@ describe("커리어 전체와 은퇴 (GAME_RULES 2.4)", () => {
     expect(retired.careerStatus).toBe("retired");
     expect(retired.retireReason).toBe("voluntary");
     expect(retired.age).toBe(wrapUp.age);
-    expect(retired.history).toHaveLength(1);
+    expect(retired.history).toHaveLength(5);
     // 이적 제안이 와 있었어도 답하지 않고 그만둘 수 있다
     expect(retired.pendingDecision).toBeNull();
     expect(retired.transferOffers).toEqual([]);
