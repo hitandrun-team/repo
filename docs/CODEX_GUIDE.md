@@ -104,11 +104,11 @@ npx vitest run
 ```
 
 ```bash
-npx tsc --noEmit -p .
+npm run typecheck
 ```
 
 ```bash
-npx eslint src tests
+npm run lint
 ```
 
 ```bash
@@ -116,6 +116,7 @@ npm run build
 ```
 
 - 테스트는 `tests/engine`, `tests/lib`, `tests/storage`, `tests/store`에 있다. 새 로직(분기, 계산, 저장 형식)에는 작은 테스트를 하나씩 더한다.
+- ESLint는 CI와 같은 `npm run lint`로 실행한다. `src tests`만 검사하면 `art`·`tools`의 오류를 놓친다. CommonJS 도구의 `require` 예외는 해당 `.cjs` 파일에만 적용하며, 브라우저 코드의 검사 규칙은 유지한다.
 - 밸런스를 바꾸면 여러 시드로 돌려 변경 전후의 평균과 분포를 비교한다. 수상, WAR, 이적, 연봉, 목표 달성 빈도에 미치는 영향도 함께 기록한다(`docs/FE.md` G37 참고).
 
 ## 5. 마무리

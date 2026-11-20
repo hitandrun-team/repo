@@ -4,11 +4,11 @@ const root = path.resolve(__dirname, '..'), cache = new Map();
 function load(rel) {
   const name = path.resolve(root, 'src', rel), file = fs.existsSync(name + '.ts') ? name + '.ts' : fs.existsSync(name + '/index.ts') ? name + '/index.ts' : name;
   if (cache.has(file)) return cache.get(file).exports;
-  const module = { exports: {} }; cache.set(file, module);
-  if (file.endsWith('.json')) return module.exports = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const loadedModule = { exports: {} }; cache.set(file, loadedModule);
+  if (file.endsWith('.json')) return loadedModule.exports = JSON.parse(fs.readFileSync(file, 'utf8'));
   const js = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
-  new Function('require', 'module', 'exports', js)(name => load(name.startsWith('@/') ? name.slice(2) : path.relative(path.join(root, 'src'), path.resolve(path.dirname(file), name))), module, module.exports);
-  return module.exports;
+  new Function('require', 'module', 'exports', js)(name => load(name.startsWith('@/') ? name.slice(2) : path.relative(path.join(root, 'src'), path.resolve(path.dirname(file), name))), loadedModule, loadedModule.exports);
+  return loadedModule.exports;
 }
 const { createGame, step } = load('engine'), { DEFAULT_LOOK, DEFAULT_GEAR } = load('content/appearance');
 const { emptyBattingLine, emptyPitchingLine } = load('engine/model/lines'), { selectNational } = load('engine/season/military'), { MILITARY } = load('content/tuning');

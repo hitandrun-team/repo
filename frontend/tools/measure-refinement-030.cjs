@@ -6,12 +6,12 @@ function loader(base, baseline=false){
  function load(rel){
   const name=path.resolve(base,'src',rel),file=fs.existsSync(name+'.ts')?name+'.ts':fs.existsSync(name+'/index.ts')?name+'/index.ts':name;
   if(cache.has(file))return cache.get(file).exports;
-  const module={exports:{}};cache.set(file,module);
-  if(file.endsWith('.json'))return module.exports=JSON.parse(fs.readFileSync(file,'utf8'));
+  const loadedModule={exports:{}};cache.set(file,loadedModule);
+  if(file.endsWith('.json'))return loadedModule.exports=JSON.parse(fs.readFileSync(file,'utf8'));
   let source=fs.readFileSync(file,'utf8');if(baseline&&file.endsWith('/progression/training.ts'))source=source.replace(' * (1 + draft.potentialLevel * POTENTIAL_SHOP.trainingPerLevel)','');
   const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
-  new Function('require','module','exports',js)(name=>load(name.startsWith('@/')?name.slice(2):path.relative(path.join(base,'src'),path.resolve(path.dirname(file),name))),module,module.exports);
-  return module.exports;
+  new Function('require','module','exports',js)(name=>load(name.startsWith('@/')?name.slice(2):path.relative(path.join(base,'src'),path.resolve(path.dirname(file),name))),loadedModule,loadedModule.exports);
+  return loadedModule.exports;
  }
  return load;
 }
@@ -41,7 +41,7 @@ const report={date:'2026-11-15',method:'32 seeds per role/upgrade level; fixed a
 fs.writeFileSync(path.join(root,'docs/refinement-030-measurement.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(Object.fromEntries(Object.entries(summary.after).filter(([key])=>key.endsWith('_0')||key.endsWith('_5')).map(([key,value])=>[key,{before:summary.before[key],after:value}]))));
 // No national medal or match outcomes depend on display playback.
-const load=loader(root),e=load('engine'),{DEFAULT_GEAR,DEFAULT_LOOK}=load('content/appearance'),mil=load('engine/season/military');
+const load=loader(root),e=load('engine'),{DEFAULT_GEAR,DEFAULT_LOOK}=load('content/appearance');
 const national={};
 for(const role of ['batter','starter','reliever']){
  const counts={gold:0,silver:0,bronze:0,none:0};let games=0;
