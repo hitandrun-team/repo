@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ImportSaveButton } from "@/components/ImportSaveButton";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { findTeam } from "@/content/teams";
 import { schoolPhaseLabel } from "@/content/highSchool";
@@ -128,7 +126,6 @@ function factsOf(game: GameState | null): CardFacts {
 // 홈 맨 위. 왼쪽은 무엇을 하는 게임인지, 오른쪽은 내 선수의 기록지 한 장(커리어가 없으면 무작위 선수)
 export function HomeHero() {
   const { store } = useGame();
-  const router = useRouter();
   const { game } = store;
   const [sample] = useState(sampleSpec);
   const active = game?.careerStatus === "active" ? game : null;
@@ -146,12 +143,9 @@ export function HomeHero() {
         <p className={home.lead}>훈련과 출전, 이적을 고를 때마다 시즌 기록이 한 줄씩 쌓이고, 그 기록이 커리어가 돼요.</p>
         <div className={home.heroActions}>
           {store.ready && !active && (
-            <>
-              <Link href="/create" className={home.cta}>
-                선수 만들기
-              </Link>
-              <ImportSaveButton className={home.ghost} onImported={() => router.push("/play")} />
-            </>
+            <Link href="/create" className={home.cta}>
+              선수 만들기
+            </Link>
           )}
           {active && (
             <>
