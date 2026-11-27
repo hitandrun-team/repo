@@ -31,6 +31,7 @@ import { formatSalary } from "@/lib/stats";
 import { TRAINING } from "@/content/tuning";
 import styles from "@/components/game.module.css";
 import { formMark, formTone } from "./formText";
+import { PotentialReveal } from "./PotentialReveal";
 import story from "./story.module.css";
 import { calculateOvr } from "@/engine/player/attributes";
 import { changedPlan, plannedCount, type TrainingPlan } from "./trainingPlan";
@@ -112,7 +113,7 @@ function TrainingResult({ game, previous }: TrainingResultProps) {
   const blocked = outlooks.some(([, outlook]) => outlook === "blocked");
   const slow = outlooks.filter(([, outlook]) => outlook === "slow").map(([attribute]) => ATTRIBUTE_LABELS[attribute]);
   const reason = blocked
-    ? `OVR이 잠재력 최대 ${player.potentialCap}에 닿아서 훈련해도 더 오르지 않아요`
+    ? `OVR이 잠재력 최대치에 닿아서 훈련해도 더 오르지 않아요`
     : slow.length > 0
       ? `${slow.join("·")}: 나이에 비해 한계선에 가까워 덜 올라요`
       : "";
@@ -180,9 +181,7 @@ export function PlayerPanel({ game, changeFrom, plan, onPlanChange }: Props) {
         <div className={styles.ovr}>
           <span>OVR</span>
           <strong>{game.ovr}</strong>
-          <small>
-            잠재력 {player.potential} · 최대 {player.potentialCap}
-          </small>
+          <PotentialReveal potential={player.potential} cap={player.potentialCap} />
         </div>
       </div>
 
