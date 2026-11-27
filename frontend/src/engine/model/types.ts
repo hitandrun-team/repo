@@ -1,4 +1,5 @@
 import type { JapanGroup } from "@/content/teams";
+import type { AllStarEventId } from "@/content/tuning";
 import type {
   Attribute,
   BatterArchetype,
@@ -140,7 +141,12 @@ export type AllStarRecord = {
   status: "pending" | "played" | "declined" | "injured" | "unselected";
   batting?: BattingLine;
   pitching?: PitchingLine;
+  // 참가했을 때 벌어진 브레이크 이벤트. 삽화와 인기·사기 효과가 함께 결정된다.
+  event?: AllStarEvent;
 };
+
+// 올스타 참가 뒤 벌어지는 이벤트 한 장면. 효과는 이미 record에 반영되어 있고, 여기선 화면 표시용 정보를 담는다.
+export type AllStarEvent = { id: AllStarEventId; image: string; title: string; popularity: number; morale: number };
 
 // 리그 순위표 한 줄. strength는 이번 시즌 구단 전력이고, 다른 구단끼리의 승부에만 쓴다 (GAME_RULES 5.3)
 export type Standing = TeamRecord & { teamCode: string; strength: number; group?: JapanGroup };
