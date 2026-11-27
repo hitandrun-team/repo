@@ -287,6 +287,46 @@ export const ALL_STAR = {
   participationPopularity: 3, participationMorale: 2,
 };
 
+// 올스타 브레이크 이벤트. 참가하면 친선 경기 뒤 삽화 한 장면이 뜨고, 그 장면의 효과가 참가 보상을 대신한다.
+// tier로 뽑히는 조건을 나눈다: highlight/flop은 친선 경기 성적, pitch는 투수 전용, fun은 누구에게나 뜨는 팬 퍼포먼스다.
+// 효과 수치는 art/allstar/README.md 기획값을 따르되, 기본 참가 보상(인기 +3·사기 +2)과 비슷한 눈높이로 맞췄다.
+export const ALL_STAR_EVENT_IDS = [
+  "mvp", "hr_king", "hr_last", "speedgun",
+  "monkey", "princess", "worst", "cheer",
+  "slide_fail", "mascot_dance", "statue", "bat_flip_bonk", "karaoke", "bench_nap",
+] as const;
+export type AllStarEventId = (typeof ALL_STAR_EVENT_IDS)[number];
+
+export type AllStarEventTier = "highlight" | "flop" | "pitch" | "fun";
+
+export type AllStarEventDef = {
+  id: AllStarEventId;
+  image: string; // public/allstar/<image>.png
+  title: string; // 결과 화면 캡션 한 줄
+  popularity: number;
+  morale: number;
+  tier: AllStarEventTier;
+  only?: "batter" | "pitcher";
+  weight: number;
+};
+
+export const ALL_STAR_EVENTS: readonly AllStarEventDef[] = [
+  { id: "mvp", image: "mvp", title: "올스타전 MVP! 단상에 올라 트로피를 들어올렸어요", popularity: 8, morale: 3, tier: "highlight", weight: 3 },
+  { id: "hr_king", image: "hr-king", title: "홈런레이스 왕! 헬멧 위에 금관이 얹혔어요", popularity: 6, morale: 2, tier: "highlight", only: "batter", weight: 4 },
+  { id: "hr_last", image: "hr-last", title: "홈런레이스 꼴찌… 헛스윙 끝에 전광판은 HR 0", popularity: 2, morale: -2, tier: "flop", only: "batter", weight: 3 },
+  { id: "speedgun", image: "speedgun", title: "스피드건 12km/h. 달팽이가 공을 앞질렀어요", popularity: 3, morale: 1, tier: "pitch", only: "pitcher", weight: 2 },
+  { id: "monkey", image: "monkey", title: "바나나 들고 OOK OOK! 원숭이 분장으로 등장", popularity: 5, morale: 1, tier: "fun", weight: 2 },
+  { id: "princess", image: "princess", title: "티아라에 벚꽃잎까지, 공주님 등장이에요", popularity: 5, morale: 1, tier: "fun", weight: 2 },
+  { id: "worst", image: "worst", title: "불꽃 마술이 터져 그을린 채 주저앉았지만 영상은 역주행", popularity: 4, morale: -3, tier: "fun", weight: 1 },
+  { id: "cheer", image: "cheer", title: "메가폰을 잡고 GO! GO! 응원단장 빙의", popularity: 4, morale: 2, tier: "fun", weight: 2 },
+  { id: "mascot_dance", image: "mascot-dance", title: "마스코트와 VS 댄스 배틀, 관중이 들썩여요", popularity: 4, morale: 1, tier: "fun", weight: 2 },
+  { id: "statue", image: "statue", title: "LEGEND 받침대 위 동상 챌린지… 비둘기가 머리에 앉았어요", popularity: 4, morale: 1, tier: "fun", weight: 1 },
+  { id: "bat_flip_bonk", image: "bat-flip-bonk", title: "멋지게 던진 배트가 떨어져 머리에 BONK!", popularity: 4, morale: -1, tier: "fun", weight: 1 },
+  { id: "karaoke", image: "karaoke", title: "등장곡 열창! 관중석이 휴대폰 불빛으로 떼창해요", popularity: 4, morale: 1, tier: "fun", weight: 2 },
+  { id: "slide_fail", image: "slide-fail", title: "세리머니 슬라이딩이 베이스를 한참 지나쳐 물보라만 SAFE?", popularity: 3, morale: -1, tier: "fun", weight: 1 },
+  { id: "bench_nap", image: "bench-nap", title: "더그아웃 낮잠이 LIVE 화면에 잡혔어요, Zzz", popularity: 2, morale: 3, tier: "fun", weight: 1 },
+];
+
 // 2시즌 복무와 28세 입영은 게임 기획값이다. 실제 병역 자격·기간을 재현하지 않는다.
 export const MILITARY = { minAge: 21, deadline: 28, seasons: 2,
   // 불펜은 투구량이 적어 WAR 누적이 작으므로 같은 역할의 활약을 비교할 때 3배로 환산한다.

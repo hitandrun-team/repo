@@ -7,7 +7,7 @@ import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
 import { findEvent } from "@/content/events";
 import { ALL_TOURNAMENTS, TOURNAMENT_ROUNDS, findSchoolAward, findTournament, tournamentsForSchool } from "@/content/highSchool";
 import { ALL_SCHOOLS, JAPAN_FARM_TEAMS, JAPAN_TEAMS, KBO_FUTURES_TEAMS, LEAGUE_TEAMS, PRO_TEAMS, findTeam, japanConferenceOf, japanFarmGroupOf, leagueOf, schoolCountry, schoolLeague } from "@/content/teams";
-import { ATTRIBUTE, DRAFT, TRANSFER } from "@/content/tuning";
+import { ALL_STAR_EVENT_IDS, ATTRIBUTE, DRAFT, TRANSFER } from "@/content/tuning";
 import {
   BATTER_ARCHETYPES,
   BATTER_ATTRIBUTES,
@@ -169,11 +169,14 @@ const standingsTable = z.array(standing).superRefine((rows, context) => {
 
 const eventRecord = z.object({ code, gameNumber: count, option: count, success: z.boolean() });
 
+const allStarEvent = z.object({ id: z.enum(ALL_STAR_EVENT_IDS), image: z.string(), title: z.string(), popularity: z.number(), morale: z.number() });
+
 const allStarRecord = z.object({
   ovr: count, popularity: statusValue, score: z.number().min(0).max(100),
   selection: z.enum(["starter", "reserve", "none"]),
   status: z.enum(["pending", "played", "declined", "injured", "unselected"]),
   batting: battingLine.optional(), pitching: pitchingLine.optional(),
+  event: allStarEvent.optional(),
 });
 
 const nationalRecord = z.object({
