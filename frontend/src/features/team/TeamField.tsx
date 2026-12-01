@@ -16,6 +16,7 @@ import {
   ROTATION_SLOTS,
   SLOT_LABELS,
   candidatesFor,
+  occupantAt,
   outOfPosition,
   slotGroup,
   slotOf,
@@ -23,6 +24,7 @@ import {
   type MyTeam,
   type RetiredPlayer,
   type SlotCode,
+  type SlotOccupant,
 } from "@/lib/myTeam";
 import team from "./team.module.css";
 import css from "./field.module.css";
@@ -64,7 +66,10 @@ type Props = {
 export function TeamField({ team: myTeam, players, onAssign }: Props) {
   const [picking, setPicking] = useState<SlotCode | null>(null);
   const byId = new Map(players.map((player) => [player.careerId, player]));
+  // 자리 고르기 팝업은 실제로 배치한 은퇴 선수만 안다 (샘플은 비울 수 없다)
   const playerAt = (slot: SlotCode) => byId.get(myTeam.slots[slot] ?? -1) ?? null;
+  // 자리에 그릴 선수: 배치한 은퇴 선수가 없으면 기본 샘플
+  const occupant = (slot: SlotCode) => occupantAt(byId, myTeam, slot);
   const lineup = teamRating(myTeam, players, LINEUP_SLOTS);
   const pitching = teamRating(myTeam, players, PITCHING_SLOTS);
 
@@ -79,7 +84,7 @@ export function TeamField({ team: myTeam, players, onAssign }: Props) {
             </h2>
           </div>
           <span className={css.summary}>
-            타선 {lineup.ovr ?? "–"} · {lineup.filled}/{LINEUP_SLOTS.length}명
+            타선 {lineup.ovr} · {lineup.filled}/{LINEUP_SLOTS.length}명
           </span>
         </div>
         <p className={css.hint}>자리를 눌러 선수를 넣거나 바꿔요. 원래 포지션이 아닌 자리에 서면 &lsquo;이동&rsquo; 표시가 붙어요.</p>
@@ -89,7 +94,7 @@ export function TeamField({ team: myTeam, players, onAssign }: Props) {
             <Spot
               key={slot}
               slot={slot}
-              player={playerAt(slot)}
+              occupant={occupant(slot)}
               onPick={() => setPicking(slot)}
               style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` }}
               placed
@@ -107,13 +112,13 @@ export function TeamField({ team: myTeam, players, onAssign }: Props) {
             </h2>
           </div>
           <span className={css.summary}>
-            마운드 {pitching.ovr ?? "–"} · {pitching.filled}/{PITCHING_SLOTS.length}명
+            마운드 {pitching.ovr} · {pitching.filled}/{PITCHING_SLOTS.length}명
           </span>
         </div>
         <p className={css.hint}>1선발은 위 경기장의 마운드에 서요.</p>
         <div className={`${css.dugout} ${team[myTeam.color]}`}>
-          <DugoutRow title="선발 로테이션" slots={DUGOUT_ROTATION} playerAt={playerAt} onPick={setPicking} />
-          <DugoutRow title="불펜" slots={BULLPEN_SLOTS} playerAt={playerAt} onPick={setPicking} />
+          <DugoutRow title="선발 로테이션" slots={DUGOUT_ROTATION} occupant={occupant} onPick={setPicking} />
+          <DugoutRow title="불펜" slots={BULLPEN_SLOTS} occupant={occupant} onPick={setPicking} />
         </div>
       </section>
 
@@ -135,12 +140,12 @@ export function TeamField({ team: myTeam, players, onAssign }: Props) {
 function DugoutRow({
   title,
   slots,
-  playerAt,
+  occupant,
   onPick,
 }: {
   title: string;
   slots: readonly SlotCode[];
-  playerAt: (slot: SlotCode) => RetiredPlayer | null;
+  occupant: (slot: SlotCode) => SlotOccupant;
   onPick: (slot: SlotCode) => void;
 }) {
   return (
@@ -149,7 +154,7 @@ function DugoutRow({
       <ul className={css.benchSlots}>
         {slots.map((slot) => (
           <li key={slot}>
-            <Spot slot={slot} player={playerAt(slot)} onPick={() => onPick(slot)} />
+            <Spot slot={slot} occupant={occupant(slot)} onPick={() => onPick(slot)} />
           </li>
         ))}
       </ul>
@@ -157,28 +162,31 @@ function DugoutRow({
   );
 }
 
-// 자리 하나. 경기장 위에서는 그림 좌표에 얼굴 가운데가 오도록 놓는다
+// 자리 하나. 경기장 위에서는 그림 좌표에 얼굴 가운데가 오도록 놓는다.
+// 은퇴 선수가 없으면 OVR 55짜리 기본 샘플을 그린다 — 눌러서 실제 선수를 넣을 수 있다
 function Spot({
   slot,
-  player,
+  occupant,
   onPick,
   style,
   placed = false,
 }: {
   slot: SlotCode;
-  player: RetiredPlayer | null;
+  occupant: SlotOccupant;
   onPick: () => void;
   style?: CSSProperties;
   placed?: boolean;
 }) {
+  const sample = occupant.kind === "sample";
+  const player = occupant.kind === "retired" ? occupant.player : null;
   const moved = player !== null && outOfPosition(player, slot);
-  const label = player
-    ? `${SLOT_LABELS[slot]} ${player.name}${moved ? ", 원래 포지션 아님" : ""}. 눌러서 바꾸기`
-    : `${SLOT_LABELS[slot]} 비어 있음. 눌러서 선수 넣기`;
+  const label = sample
+    ? `${SLOT_LABELS[slot]} 기본 선수 OVR ${occupant.ovr}. 눌러서 선수 넣기`
+    : `${SLOT_LABELS[slot]} ${player!.name}${moved ? ", 원래 포지션 아님" : ""}. 눌러서 바꾸기`;
   return (
     <button
       type="button"
-      className={`${css.spot} ${placed ? css.placed : ""} ${player ? css.filled : ""}`}
+      className={`${css.spot} ${placed ? css.placed : ""} ${css.filled} ${sample ? css.sample : ""}`}
       style={style}
       onClick={onPick}
       aria-label={label}
@@ -189,19 +197,18 @@ function Spot({
         ) : player ? (
           <span className={css.initial}>{player.name.slice(0, 1)}</span>
         ) : (
-          <span className={css.plus}>+</span>
+          <span className={css.plus}>＋</span>
         )}
-        {player?.card && <span className={css.ovr}>{player.card.bestOvr}</span>}
+        {(sample || player?.card) && <span className={css.ovr}>{sample ? occupant.ovr : player!.card!.bestOvr}</span>}
         {moved && <span className={css.moved}>이동</span>}
+        {sample && <span className={css.sampleTag}>기본</span>}
       </span>
       <span className={css.name} aria-hidden="true">
-        {player ? player.name : SLOT_LABELS[slot]}
+        {sample ? "기본 선수" : player!.name}
       </span>
-      {player && (
-        <span className={css.slotName} aria-hidden="true">
-          {SLOT_LABELS[slot]}
-        </span>
-      )}
+      <span className={css.slotName} aria-hidden="true">
+        {SLOT_LABELS[slot]}
+      </span>
     </button>
   );
 }
