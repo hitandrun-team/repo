@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { USA_TEAMS, leagueOf } from "@/content/teams";
-import { ALL_STAR } from "@/content/tuning";
 import { canRequestTrade, createCareer, createGame, currentContract, replay, step, suggestAction, type Action, type GameState } from "@/engine";
 import { selectAllStar } from "@/engine/season/allStar";
 import { computeAwards } from "@/engine/season/awards";
@@ -60,7 +59,11 @@ describe("올스타 선정과 출전", () => {
       expect(next.rngState).toBe(before.rngState);
       expect(next.money).toBe(before.money);
       expect(before.season.allStar?.status).toBe("pending");
-      expect(next.status.popularity).toBe(before.status.popularity + ALL_STAR.participationPopularity);
+      // 참가하면 브레이크 이벤트가 결정되고, 그 장면의 인기·사기 효과가 반영된다 (0~100 범위).
+      const event = next.season.allStar?.event;
+      expect(event).toBeTruthy();
+      expect(next.status.popularity).toBe(Math.min(100, Math.max(0, before.status.popularity + event!.popularity)));
+      expect(next.status.morale).toBe(Math.min(100, Math.max(0, before.status.morale + event!.morale)));
       expect(step(before, { type: "allstar_decision", participate: true })).toEqual(next);
       expect(() => step(next, { type: "allstar_decision", participate: true })).toThrow();
       if (input.playerType === "batter") expect(next.season.allStar?.batting?.pa).toBe(2);

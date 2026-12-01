@@ -22,6 +22,7 @@ import {
 } from "@/engine";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { formatSalary } from "@/lib/stats";
+import { PotentialReveal } from "./PotentialReveal";
 import { PotentialShop } from "./PotentialShop";
 import tabs from "./tabs.module.css";
 
@@ -56,9 +57,7 @@ export function PlayerTab({ game, onRaisePotential }: Props) {
           <div className={styles.ovr}>
             <span>OVR</span>
             <strong>{game.ovr}</strong>
-            <small>
-              잠재력 {player.potential} · 최대 {player.potentialCap}
-            </small>
+            <PotentialReveal potential={player.potential} cap={player.potentialCap} />
           </div>
         </div>
       </section>

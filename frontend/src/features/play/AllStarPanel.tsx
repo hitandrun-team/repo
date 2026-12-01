@@ -10,6 +10,8 @@ import { allStarFanReactions } from "@/lib/allStarFans";
 import { MatchScene } from "./MatchScene";
 import modal from "./modal.module.css";
 
+const signed = (value: number) => (value >= 0 ? `+${value}` : `${value}`);
+
 function AllStarResult({ game, onClose }: { game: GameState; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closed = useRef(false);
@@ -17,6 +19,7 @@ function AllStarResult({ game, onClose }: { game: GameState; onClose: () => void
   const [finished, setFinished] = useState(false);
   const done = finished || reduced;
   const reactions = allStarFanReactions(game);
+  const event = game.season.allStar?.event;
   useEffect(() => {
     dialog.current?.showModal();
     const timer = setTimeout(() => setFinished(true), 2400);
@@ -27,13 +30,20 @@ function AllStarResult({ game, onClose }: { game: GameState; onClose: () => void
   }}>
     <h2 id="allstar-result-title" className={modal.title}>{done ? "올스타전 출전 기록" : "올스타 무대에 올랐어요"}</h2>
     <MatchScene player={game.player} playing={!done} fast={false} />
+    {done && event && <figure className={modal.allStarEvent}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- 160×96 픽셀 삽화라 최적화 없이 원본을 그대로 띄운다 */}
+      <img src={`/allstar/${event.image}.png`} alt="" width={320} height={192} />
+      <figcaption>{event.title}</figcaption>
+    </figure>}
     {done && <AllStarRecord record={game.season.allStar} />}
     {done && reactions.length > 0 && <section className={modal.fanReactions} aria-label="가상 팬 반응">
       <header className={modal.fanHeading}><h3>올스타전 게시판</h3><span>댓글 {reactions.length}</span></header>
       <p className={modal.note}>출전 기록으로 구성한 가상 커뮤니티</p>
       <ul>{reactions.map((reaction) => <li key={reaction.author}><span className={modal.fanAuthor}>{reaction.author}</span><p>{reaction.text}</p></li>)}</ul>
     </section>}
-    <p className={modal.note}>참가 보상 · 인기 +{ALL_STAR.participationPopularity} · 사기 +{ALL_STAR.participationMorale} (최대 100)</p>
+    {event
+      ? <p className={modal.note}>오늘의 무대 보상 · 인기 {signed(event.popularity)} · 사기 {signed(event.morale)} (최대 100)</p>
+      : <p className={modal.note}>참가 보상 · 인기 +{ALL_STAR.participationPopularity} · 사기 +{ALL_STAR.participationMorale} (최대 100)</p>}
     <button type="button" autoFocus onClick={() => done ? dialog.current?.close() : setFinished(true)}>{done ? "닫기" : "건너뛰고 기록 보기"}</button>
   </dialog>;
 }
