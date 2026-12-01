@@ -3,7 +3,6 @@ import { MILITARY } from "@/content/tuning";
 import { batterWar, pitcherWar, regularBatting, regularPitching } from "@/lib/stats";
 import { EngineError } from "../errors";
 import type { GameState, MilitaryState, NationalRecord, SplitLines } from "../model/types";
-import { START_AGE } from "../model/rules";
 import { chance, createRng, seedToState, type Rng } from "../rng/rng";
 import { simulateMatch } from "../match/matchSimulator";
 import { newSeasonProgress } from "./seasonSimulator";
@@ -112,10 +111,10 @@ export function selectNational(game: GameState): void {
   // 사용자 기획 일정: 올림픽 2028/2032, 아시안게임 2030/2034부터 4년마다 열린다.
   const competition = game.year >= 2028 && game.year % 4 === 0 ? "olympics" : game.year >= 2030 && game.year % 4 === 2 ? "asian_games" : null;
   if (!competition) return;
-  const score = Math.round((game.ovr + performance(game, game.season) * MILITARY.nationalPerformanceWeight) * 10) / 10;
+  const weight = game.player.playerType === "batter" ? MILITARY.nationalPerformanceWeight.batter : MILITARY.nationalPerformanceWeight[game.player.position];
+  const score = Math.round((game.ovr + performance(game, game.season) * weight) * 10) / 10;
   const games = game.player.playerType === "batter" ? regularBatting(game.season).games : regularPitching(game.season).games;
-  const prospect = game.military?.status === "pending" && game.age >= START_AGE && game.age <= MILITARY.nationalProspectMaxAge;
-  const selected = games > 0 && (prospect || (game.level === "first_team" && score >= MILITARY.nationalMinScore));
+  const selected = games > 0 && game.level === "first_team" && score >= MILITARY.nationalMinScore;
   game.season.national = { competition, score, status: !selected ? "unselected" : game.injury ? "injured" : "pending" };
 }
 export function decideNational(game: GameState, participate: boolean): void {

@@ -332,9 +332,10 @@ export const MILITARY = { minAge: 21, deadline: 28, seasons: 2,
   // 불펜은 투구량이 적어 WAR 누적이 작으므로 같은 역할의 활약을 비교할 때 3배로 환산한다.
   performanceWeights: { batter: 1, SP: 1, RP: 3 },
   baseChance: 0.15, perPerformance: 0.12, minChance: 0.1, maxChance: 0.85,
-  nationalMinScore: 70, nationalPerformanceWeight: 2,
-  // 2026년 만18세 데뷔 선수도 2028년 첫 올림픽부터 기회를 받도록, 미필 유망주는 등급·성적 컷을 면제한다 (2026-11-15).
-  nationalProspectMaxAge: 20,
+  // 국대는 엘리트만 뽑는다. 점수 = OVR + 반시즌 WAR(performance) × 역할 가중치. 1군 OVR 상한이 ~74라
+  // OVR만으로는 nationalMinScore를 넘지 못하고, 그 시즌 상위권(대략 상위 10%) 활약이 있어야 통과한다.
+  // 역할 가중치는 타자·선발·불펜의 선발률이 서로 비슷해지도록 반시즌 WAR 분포로 맞췄다 (2026-11-28 측정).
+  nationalMinScore: 100, nationalPerformanceWeight: { batter: 10, SP: 14, RP: 12 },
   // 아시안게임은 부담을 완화하는 내부 밸런스. 선정 이후 참가한 선수의 우승 경로에만 적용하며 화면에 노출하지 않는다.
   asianGoldFloor: 0.7,
   nationalPopularity: 5, nationalEdge: 0,
