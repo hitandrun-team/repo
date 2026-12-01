@@ -4,17 +4,20 @@ import {
   ALL_SLOTS,
   DEFAULT_TEAM_NAME,
   EMPTY_TEAM,
+  SAMPLE_OVR,
   assign,
   candidatesFor,
   canFill,
   cleanTeamName,
   closestLeague,
   leagueLevelText,
+  occupantAt,
   outOfPosition,
   pruneTeam,
   retiredPlayer,
   slotGroup,
   slotOf,
+  slotPosition,
   sortRetired,
   teamRating,
   type MyTeam,
@@ -99,13 +102,39 @@ describe("자리 고르기 목록", () => {
   });
 });
 
+describe("빈 자리 기본 샘플 선수", () => {
+  it("배치한 은퇴 선수가 있으면 그 선수를, 없으면 OVR 55짜리 자리 포지션 샘플을 돌려준다", () => {
+    const byId = new Map(players.map((player) => [player.careerId, player]));
+    const team: MyTeam = { ...EMPTY_TEAM, slots: { SS: 1, CL: 4 } };
+    // 세이브를 읽은 은퇴 선수: 최고 OVR 그대로
+    expect(occupantAt(byId, team, "SS")).toEqual({ kind: "retired", player: shortstop, ovr: 90 });
+    // 세이브를 못 읽은 은퇴 선수: 베이스라인 55로 본다
+    expect(occupantAt(byId, team, "CL")).toEqual({ kind: "retired", player: closer, ovr: SAMPLE_OVR });
+    // 빈 자리: 그 자리 포지션의 샘플. 지명타자는 DH
+    expect(occupantAt(byId, team, "2B")).toEqual({ kind: "sample", position: "2B", ovr: SAMPLE_OVR });
+    expect(occupantAt(byId, team, "DH")).toEqual({ kind: "sample", position: "DH", ovr: SAMPLE_OVR });
+    expect(occupantAt(byId, team, "SP3")).toEqual({ kind: "sample", position: "SP", ovr: SAMPLE_OVR });
+    expect(occupantAt(byId, team, "RP2")).toEqual({ kind: "sample", position: "RP", ovr: SAMPLE_OVR });
+  });
+
+  it("자리의 자연 포지션: 타순은 그 자리, 선발은 SP, 불펜은 RP", () => {
+    expect(slotPosition("SS")).toBe("SS");
+    expect(slotPosition("DH")).toBe("DH");
+    expect(slotPosition("SP1")).toBe("SP");
+    expect(slotPosition("CL")).toBe("RP");
+  });
+});
+
 describe("팀 OVR", () => {
-  it("자리에 든 선수의 최고 OVR 평균이고, 세이브를 못 읽은 선수는 평균에서 뺀다", () => {
+  it("모든 자리의 평균이고 빈 자리는 샘플 55로 쳐서 항상 값이 나온다", () => {
     const team: MyTeam = { ...EMPTY_TEAM, slots: { SS: 1, C: 2, SP1: 3, CL: 4 } };
-    expect(teamRating(team, players)).toEqual({ ovr: 85, filled: 4, unknown: 1 });
+    // 90 + 80 + 86 + 55(세이브 못 읽은 CL) + 55×14(빈 자리) = 1081, 1081/18 ≈ 60
+    expect(teamRating(team, players)).toEqual({ ovr: 60, filled: 4, unknown: 1 });
     expect(teamRating(team, players, ["SS", "C"])).toEqual({ ovr: 85, filled: 2, unknown: 0 });
-    expect(teamRating(EMPTY_TEAM, players)).toEqual({ ovr: null, filled: 0, unknown: 0 });
-    expect(teamRating({ ...EMPTY_TEAM, slots: { CL: 4 } }, players).ovr).toBeNull();
+    // 아무도 안 넣으면 18자리 전부 샘플이라 55
+    expect(teamRating(EMPTY_TEAM, players)).toEqual({ ovr: SAMPLE_OVR, filled: 0, unknown: 0 });
+    // 세이브 못 읽은 선수만 하나 넣으면 베이스라인 그대로 55
+    expect(teamRating({ ...EMPTY_TEAM, slots: { CL: 4 } }, players)).toEqual({ ovr: SAMPLE_OVR, filled: 1, unknown: 1 });
   });
 
   it("팀 OVR과 가장 가까운 리그 수준을 알려 준다", () => {

@@ -164,6 +164,35 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 기본 샘플 선수: 은퇴 선수를 넣기 전 자리를 지키는 가상 선수라 흐리게 둔다 */
+.sample .face {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  box-shadow: none;
+}
+
+.sample .ovr {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+/* 기본 선수 표시: 얼굴 왼쪽 위 */
+.sampleTag {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-muted);
+  box-shadow: 0 0 0 1px var(--border-strong);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
 /* 원래 포지션이 아닌 자리: 얼굴 왼쪽 위 */
 .moved {
   position: absolute;

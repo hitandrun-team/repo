@@ -131,6 +131,30 @@ export function outOfPosition(player: Pick<RetiredPlayer, "position">, slot: Slo
   return player.position !== (group === "rotation" ? "SP" : "RP");
 }
 
+// 빈 자리를 채우는 기본 선수의 OVR. 은퇴 선수를 넣기 전까지 이 샘플이 자리를 지킨다
+export const SAMPLE_OVR = 55;
+
+// 자리에 선 선수: 배치한 은퇴 선수이거나, 비어 있으면 그 자리의 기본 샘플 선수.
+// 샘플은 저장하지 않고 빈 자리에서 그때그때 만든다 (가상 선수)
+export type SlotOccupant =
+  | { kind: "retired"; player: RetiredPlayer; ovr: number }
+  | { kind: "sample"; position: BatterPosition | PitcherPosition; ovr: number };
+
+// 그 자리의 원래(자연) 포지션. 지명타자는 포지션이 없어 "DH"로 둔다
+export function slotPosition(slot: SlotCode): BatterPosition | PitcherPosition {
+  const group = slotGroup(slot);
+  if (group === "lineup") return slot as BatterPosition;
+  return group === "rotation" ? "SP" : "RP";
+}
+
+// 자리에 선 선수. 배치한 은퇴 선수가 없으면 OVR 55짜리 기본 샘플을 돌려준다.
+// 은퇴 선수의 OVR은 카드가 있으면 최고 OVR, 못 읽었으면 베이스라인(55)으로 본다
+export function occupantAt(byId: Map<number, RetiredPlayer>, team: MyTeam, slot: SlotCode): SlotOccupant {
+  const player = byId.get(team.slots[slot] ?? -1);
+  if (player) return { kind: "retired", player, ovr: player.card?.bestOvr ?? SAMPLE_OVR };
+  return { kind: "sample", position: slotPosition(slot), ovr: SAMPLE_OVR };
+}
+
 // 자리 고르기 목록: 들어갈 수 있는 선수 중 그 자리가 원래 포지션인 선수가 먼저, 그다음 최고 OVR이 높은 순
 export function candidatesFor(players: RetiredPlayer[], slot: SlotCode): RetiredPlayer[] {
   return players
@@ -205,20 +229,20 @@ export function pruneTeam(team: MyTeam, players: RetiredPlayer[]): MyTeam {
 }
 
 export type TeamRating = {
-  // 최고 OVR을 아는 선수들의 평균. 아무도 없으면 null
-  ovr: number | null;
-  // 자리에 들어간 선수 수
+  // 모든 자리의 OVR 평균. 빈 자리는 샘플 55로 쳐서 항상 값이 나온다
+  ovr: number;
+  // 그 자리들에 들어간 실제 은퇴 선수 수 (샘플 제외)
   filled: number;
-  // 그중 세이브를 못 읽어서 평균에서 빠진 선수 수
+  // 그중 세이브를 못 읽어 베이스라인(55)으로 계산한 선수 수
   unknown: number;
 };
 
 export function teamRating(team: MyTeam, players: RetiredPlayer[], slots: readonly SlotCode[] = ALL_SLOTS): TeamRating {
   const byId = new Map(players.map((player) => [player.careerId, player]));
-  const placed = slots.flatMap((slot) => byId.get(team.slots[slot] ?? -1) ?? []);
-  const known = placed.flatMap((player) => (player.card ? [player.card.bestOvr] : []));
-  const ovr = known.length > 0 ? Math.round(known.reduce((sum, value) => sum + value, 0) / known.length) : null;
-  return { ovr, filled: placed.length, unknown: placed.length - known.length };
+  const occupants = slots.map((slot) => occupantAt(byId, team, slot));
+  const retired = occupants.filter((occupant) => occupant.kind === "retired");
+  const ovr = Math.round(occupants.reduce((sum, occupant) => sum + occupant.ovr, 0) / occupants.length);
+  return { ovr, filled: retired.length, unknown: retired.filter((occupant) => occupant.player.card === null).length };
 }
 
 // 팀 OVR과 가장 가까운 리그 (이적 제안의 팀 평균 OVR 기준, 💬G21)

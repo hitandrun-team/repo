@@ -15,6 +15,7 @@ import {
   TEAM_COLORS,
   TEAM_COLOR_LABELS,
   EMPTY_TEAM,
+  SAMPLE_OVR,
   TEAM_NAME_MAX,
   assign,
   cleanTeamName,
@@ -243,16 +244,16 @@ function TeamBuilder({ players, userId, missingSaves, client }: { players: Retir
               </div>
               <div className={css.rating}>
                 <span className={home.overline}>팀 OVR</span>
-                <strong>{overall.ovr ?? "–"}</strong>
-                <span>{overall.ovr === null ? "선수를 넣으면 계산돼요" : leagueLevelText(overall.ovr)}</span>
+                <strong>{overall.ovr}</strong>
+                <span>{leagueLevelText(overall.ovr)}</span>
                 <span>
-                  {overall.filled}/{ALL_SLOTS.length}명
+                  은퇴 {overall.filled}/{ALL_SLOTS.length}명
                 </span>
               </div>
             </section>
             {overall.filled === 0 && (
               <div className={css.callout}>
-                <p>아직 자리에 선 선수가 없어요. 팀 관리에서 야구장 자리를 눌러 선수를 세워 보세요.</p>
+                <p>아직 자리마다 기본 선수(OVR {SAMPLE_OVR})가 서 있어요. 팀 관리에서 야구장 자리를 눌러 은퇴 선수로 바꿔 보세요.</p>
                 <button type="button" className={styles.primary} onClick={() => setTab("manage")}>
                   팀 관리로
                 </button>
@@ -270,7 +271,7 @@ function TeamBuilder({ players, userId, missingSaves, client }: { players: Retir
                 <span className={css.muted}>{players.length}명</span>
               </div>
               {missingSaves > 0 && (
-                <p className={css.note}>{missingSaves}명은 서버에서 커리어 기록을 받지 못해서 그림과 OVR 없이 보여요. 팀 OVR에서도 빠져요.</p>
+                <p className={css.note}>{missingSaves}명은 서버에서 커리어 기록을 받지 못해서 그림과 OVR 없이 보여요. 자리에 서면 팀 OVR은 기본 {SAMPLE_OVR}로 쳐요.</p>
               )}
               <ul className={css.roster}>
                 {players.map((player) => (
