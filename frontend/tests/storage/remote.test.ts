@@ -13,6 +13,7 @@ import {
   saveUploadBody,
   serverClient,
   serverErrorMessage,
+  wakeServer,
   type ServerClient,
 } from "@/storage/remote";
 import { BATTER, STARTER, playCareer } from "../engine/helpers";
@@ -289,5 +290,14 @@ describe("전체 랭킹", () => {
 
     const broken = fakeServer({ "GET /api/v1/rankings": { status: 200, body: { ...board, entries: [{ ...board.entries[0], rank: 0 }] } } });
     expect(await rankingBoard(broken.client, "best_ovr")).toEqual({ ok: false, error: { kind: "invalid" } });
+  });
+});
+
+describe("잠든 서버 깨우기", () => {
+  it("/health를 한 번 부르고, 실패해도 오류를 던지지 않는다", async () => {
+    const { client, calls } = fakeServer({});
+    wakeServer(client);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls.map((call) => call.path)).toEqual(["/health"]);
   });
 });

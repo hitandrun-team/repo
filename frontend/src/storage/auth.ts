@@ -5,7 +5,7 @@
 // 클라이언트 ID(NEXT_PUBLIC_GOOGLE_CLIENT_ID)는 공개 값이다. 클라이언트 보안 비밀은 서버 .env에만 둔다.
 
 import { z } from "zod";
-import { API_PREFIX, serverRequest, withSession, type ServerClient, type ServerError, type ServerResult } from "./remote";
+import { API_PREFIX, WAKE_TIMEOUT_MS, serverRequest, withSession, type ServerClient, type ServerError, type ServerResult } from "./remote";
 
 export const GOOGLE_CALLBACK_PATH = "/auth/google/callback";
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -130,6 +130,7 @@ export async function finishGoogleLogin(
     method: "POST",
     body: { code },
     schema: loginResponseSchema,
+    timeoutMs: WAKE_TIMEOUT_MS,
   });
   if (!result.ok) return result;
   const { access_token, refresh_token, user_id, nickname } = result.value;
@@ -146,6 +147,7 @@ export async function reissueSession(client: ServerClient, session: Session): Pr
     method: "POST",
     body: { refresh_token: session.refreshToken },
     schema: reissueSchema,
+    timeoutMs: WAKE_TIMEOUT_MS,
   });
   if (!result.ok) return result;
   return { ok: true, value: { ...session, accessToken: result.value.access_token, refreshToken: result.value.refresh_token } };
