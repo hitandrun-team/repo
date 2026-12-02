@@ -60,7 +60,7 @@ export function GoogleCallback() {
           </div>
         </>
       ) : (
-        <p className={styles.hint}>로그인하는 중이에요. 서버가 쉬고 있었다면 1분 가까이 걸릴 수 있어요.</p>
+        <p className={styles.hint}>로그인하는 중이에요. 시간이 조금 걸릴 수 있어요.</p>
       )}
     </section>
   );
