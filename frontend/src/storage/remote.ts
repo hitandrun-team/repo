@@ -13,6 +13,8 @@ import type { MyTeam } from "@/lib/myTeam";
 
 export const API_PREFIX = "/api/v1";
 const TIMEOUT_MS = 8000;
+// 무료 서버(Render)는 15분 쉬면 잠들고, 깨어나는 데 1분 가까이 걸린다. 로그인 관련 요청만 그만큼 기다린다
+export const WAKE_TIMEOUT_MS = 60_000;
 
 type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -37,6 +39,11 @@ export type ServerError =
   | { kind: "other_career"; careerId: number };
 
 export type ServerResult<T> = { ok: true; value: T } | { ok: false; error: ServerError };
+
+// 잠든 서버를 미리 깨운다. 답은 쓰지 않고 실패해도 무시한다 (로그인 요청이 길게 기다리므로 깨우기만 하면 된다)
+export function wakeServer(client: ServerClient): void {
+  void client.fetch(`${client.baseUrl}/health`).catch(() => {});
+}
 
 // 환경 변수에서 서버 연결 정보를 만든다. 주소가 없으면 null (서버 기능 끔).
 // Next.js는 process.env.NEXT_PUBLIC_... 를 글자 그대로 쓴 곳만 빌드할 때 값으로 바꿔 주므로 기본값에 그대로 적는다.
@@ -109,6 +116,8 @@ type RequestOptions<T> = {
   body?: unknown;
   // 없으면 응답 본문을 읽지 않는다 (204 No Content)
   schema?: z.ZodType<T>;
+  // 기본 8초. 서버가 잠들어 있을 수 있는 요청은 더 길게
+  timeoutMs?: number;
 };
 
 async function _request<T = undefined>(
@@ -121,7 +130,7 @@ async function _request<T = undefined>(
   if (client.accessToken !== null) headers.Authorization = `Bearer ${client.accessToken}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? TIMEOUT_MS);
   let response: Response;
   try {
     response = await client.fetch(`${client.baseUrl}${path}`, {
