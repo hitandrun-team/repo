@@ -6,6 +6,7 @@ import { PendingUpload } from "@/features/account/PendingUpload";
 import { ServerCareerRestore } from "@/features/account/ServerCareerRestore";
 import styles from "@/components/game.module.css";
 import { START_AGE } from "@/engine/model/rules";
+import { SITE_URL } from "@/lib/site";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { GameProvider } from "@/store/GameProvider";
 import "./globals.css";
@@ -18,8 +19,12 @@ const uiFont = IBM_Plex_Sans_KR({ weight: ["400", "500", "600"], subsets: ["lati
 const displayFont = Hahmlet({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-display" });
 
 export const metadata: Metadata = {
-  title: { default: "hit-and-run", template: "%s · hit-and-run" },
+  metadataBase: new URL(SITE_URL),
+  title: { default: "히트앤런 - 야구 선수 커리어 시뮬레이션", template: "%s · 히트앤런" },
   description: `고3 전국 대회와 드래프트, 만 ${START_AGE}세 데뷔부터 은퇴까지, 야구 선수 커리어 시뮬레이션`,
+  // "./"는 화면마다 자기 주소를 대표 주소로 삼는다 (pages.dev 주소로 열려도 검색엔진은 hit-and-run.kr을 본다)
+  alternates: { canonical: "./" },
+  openGraph: { siteName: "히트앤런", locale: "ko_KR", type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
