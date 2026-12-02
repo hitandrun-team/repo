@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { EmptyCareer } from "@/components/EmptyCareer";
-import { isHighSchool, nextTeam, postCareerEligible, FORCED_RETIREMENT_AGE } from "@/engine";
+import { canRaisePotential, isHighSchool, nextTeam, postCareerEligible, FORCED_RETIREMENT_AGE } from "@/engine";
 import { PostCareerDialog } from "@/features/career/PostCareer";
 import { LoginPrompt } from "@/features/account/LoginPrompt";
 import { loginAvailable } from "@/features/account/login";
@@ -116,7 +116,7 @@ export function PlayScreen() {
         />
       )}
       {tab === "records" && <RecordsTab game={game} />}
-      <BottomTabs current={tab} onSelect={setTab} />
+      <BottomTabs current={tab} onSelect={setTab} playerHint={canRaisePotential(game, "money") === null || canRaisePotential(game, "coupon") === null} />
       {game.careerStatus === "retired" && postCareerEligible(game) && dismissedRetirement !== game.seed && !store.playback && !store.seasonSummary && !store.celebration && (
         <PostCareerDialog game={game} onAct={(action) => dispatch({ type: "act", action })} onClose={() => setDismissedRetirement(game.seed)} />
       )}

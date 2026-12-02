@@ -16,13 +16,14 @@ const TABS: { key: PlayTab; label: string; icon: ReactNode }[] = [
   { key: "records", label: "기록", icon: icon(<path d="M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v3M8 20h8M10 17h4v3h-4z" />) },
 ];
 
-type Props = { current: PlayTab; onSelect: (tab: PlayTab) => void };
+type Props = { current: PlayTab; onSelect: (tab: PlayTab) => void; playerHint?: boolean };
 
 // 경기 화면 아래에 붙는 탭
-export function BottomTabs({ current, onSelect }: Props) {
+export function BottomTabs({ current, onSelect, playerHint }: Props) {
   return (
     <nav className={tabs.bar} aria-label="경기 화면 메뉴">
       <div className={tabs.inner}>
+        {playerHint && current !== "player" && <span className={tabs.hint} role="status">잠재력 강화 가능!</span>}
         {TABS.map((tab) => (
           <button
             key={tab.key}

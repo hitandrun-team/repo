@@ -138,3 +138,31 @@
     flex-wrap: wrap;
   }
 }
+
+/* 선수 탭 위 말풍선. 선수 탭은 4칸 중 3번째 칸 */
+.inner { position: relative; }
+
+.hint {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 62.5%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--accent-strong);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hint::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--accent-strong);
+}
