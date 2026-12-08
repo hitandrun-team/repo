@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -12,6 +13,11 @@ from app.models.ranking import RankingSnapshot
 from app.models.user import User
 
 logger = logging.getLogger(__name__)
+
+
+def public_nickname(nickname: str | None) -> str | None:
+    # 닉네임 끝의 "_숫자6자리"는 구글 계정 번호 일부라 공개 순위표에 싣지 않는다
+    return re.sub(r"_\d{6}$", "", nickname) if nickname else nickname
 
 # 프론트엔드 content/teams.ts USA_TEAMS 목록과 동일
 MLB_TEAM_CODES: frozenset[str] = frozenset({
@@ -195,7 +201,7 @@ async def build_ranking_snapshot(db: AsyncSession) -> None:
             entries.append({
                 "career_id": career.id,
                 "player_name": career.name,
-                "nickname": user.nickname if user else None,
+                "nickname": public_nickname(user.nickname) if user else None,
                 "role": career.role,
                 "position": career.position,
                 "last_team_code": last_team,

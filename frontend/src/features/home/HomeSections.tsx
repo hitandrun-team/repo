@@ -15,6 +15,7 @@ import { beginGoogleLogin, loginAvailable } from "@/features/account/login";
 import { CARD_TIER_LABELS, cardTier, summarizeCareer } from "@/lib/careerCard";
 import { specOfPlayer } from "@/lib/character/avatar";
 import { careerTiles, gameTiles } from "@/lib/homeStats";
+import { displayName } from "@/lib/displayName";
 import { LEAGUE_NEWS_LABELS, leagueNews, todayKey, type LeagueNews } from "@/lib/leagueNews";
 import { seasonProgress as progressOf } from "@/lib/timeline";
 import { createSave } from "@/storage/saveFile";
@@ -137,7 +138,7 @@ export function AccountPanel() {
       <section className={`${home.panel} ${home.account}`}>
         <div className={home.accountText}>
           <span className={home.overline}>기록 보존</span>
-          <strong>{session.nickname} 계정에 연결돼 있어요</strong>
+          <strong>{displayName(session.nickname)} 계정에 연결돼 있어요</strong>
           <p>은퇴한 뒤에도 커리어 기록이 계정에 남아요.</p>
         </div>
       </section>
