@@ -78,4 +78,13 @@ describe("업데이트 소식", () => {
     expect([...dates].sort().reverse()).toEqual(dates);
     for (const date of dates) expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
+
+  it("주소 이름이 겹치지 않고 본문이 있다", () => {
+    const slugs = NEWS.map((item) => item.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const item of NEWS) {
+      expect(item.slug).toMatch(/^[a-z0-9-]+$/);
+      expect(item.body.length).toBeGreaterThan(0);
+    }
+  });
 });

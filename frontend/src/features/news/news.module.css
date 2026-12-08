@@ -1,0 +1,23 @@
+/* 소식 상세. 칸 모양은 홈(home.module.css)과 같이 쓰고, 본문 글자만 여기에 둔다 */
+
+.lead {
+  color: var(--text-muted);
+  font-size: 15px;
+  word-break: keep-all;
+}
+
+.block {
+  margin-top: 20px;
+}
+
+.block h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.block p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.6;
+  word-break: keep-all;
+}

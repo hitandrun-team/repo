@@ -3,11 +3,9 @@ import { TeamName } from "@/components/TeamName";
 import { AWARDS, type AwardContent } from "@/content/awards";
 import { SCHOOL_AWARDS, TOURNAMENTS, TOURNAMENT_ROUNDS } from "@/content/highSchool";
 import { PHASE_LABELS } from "@/content/labels";
-import { NEWS } from "@/content/news";
 import { LEAGUE_CODES, LEAGUE_LABELS, LEAGUE_TEAMS, type LeagueCode } from "@/content/teams";
 import { TRAINING } from "@/content/tuning";
 import { FORCED_RETIREMENT_AGE, PHASES, RETIREMENT_RECOMMEND_AGE, START_AGE } from "@/engine";
-import { NewsList } from "@/features/home/HomeSections";
 import home from "@/features/home/home.module.css";
 import guide from "./guide.module.css";
 
@@ -75,7 +73,6 @@ export function GuideScreen() {
           <a href="#leagues">리그와 구단</a>
           <a href="#school">고3 전국 대회</a>
           <a href="#awards">수상과 타이틀</a>
-          <a href="#news">업데이트 소식</a>
         </nav>
       </section>
 
@@ -143,11 +140,6 @@ export function GuideScreen() {
             </ul>
           </div>
         ))}
-      </section>
-
-      <section id="news" className={home.panel}>
-        <h2 className={home.panelTitle}>업데이트 소식</h2>
-        <NewsList items={NEWS} withSummary />
       </section>
 
       <div className={guide.back}>

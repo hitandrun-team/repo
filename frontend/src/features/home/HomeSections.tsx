@@ -324,7 +324,7 @@ export function NewsPanel({ count = 4 }: { count?: number }) {
             소식
           </h2>
         </div>
-        <Link href="/guide#news" className={home.more}>
+        <Link href="/news" className={home.more}>
           전체 보기 →
         </Link>
       </div>
@@ -341,7 +341,9 @@ export function NewsList({ items, withSummary = false }: { items: typeof NEWS; w
           <div className={home.newsHead}>
             <span className={home.chip}>{NEWS_KIND_LABELS[item.kind]}</span>
             {item.date === latestDate && <span className={home.newMark}>새 소식</span>}
-            <strong>{item.title}</strong>
+            <strong>
+              <Link href={`/news/${item.slug}`}>{item.title}</Link>
+            </strong>
           </div>
           {withSummary && <p className={home.newsSummary}>{item.summary}</p>}
           <p className={home.newsDate}>{item.date.replaceAll("-", ".")}</p>
