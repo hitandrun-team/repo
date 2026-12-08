@@ -3,6 +3,7 @@
 import { useState } from "react";
 import styles from "@/components/game.module.css";
 import { beginGoogleLogin } from "@/features/account/login";
+import { displayName } from "@/lib/displayName";
 import { googleClientId, logoutOnServer } from "@/storage/auth";
 import { serverClient, type ServerClient } from "@/storage/remote";
 import { forgetSession, saveSession, useSession } from "@/store/session";
@@ -41,7 +42,7 @@ function ServerSaveBody({ client }: { client: ServerClient }) {
       <h2 className={styles.cardTitle}>계정</h2>
       {session ? (
         <p className={styles.hint}>
-          구글 계정으로 로그인했어요 · <strong>{session.nickname}</strong>
+          구글 계정으로 로그인했어요 · <strong>{displayName(session.nickname)}</strong>
         </p>
       ) : (
         <p className={styles.hint}>
