@@ -15,7 +15,6 @@ import { findTeam } from "@/content/teams";
 import home from "@/features/home/home.module.css";
 import { useRetiredPlayers } from "@/features/team/useRetiredPlayers";
 import { specOfPlayer, type AvatarSpec } from "@/lib/character/avatar";
-import { displayName } from "@/lib/displayName";
 import {
   RANKING_CATEGORIES,
   RANKING_INFO,
@@ -208,7 +207,6 @@ function ServerBoard({ client, category }: { client: ServerClient; category: Ran
                 <span className={css.meta}>
                   {positionLabel(row.position, row.role)}
                   {row.last_team_code && findTeam(row.last_team_code) && ` · ${findTeam(row.last_team_code)?.name}`}
-                  {row.nickname && ` · ${displayName(row.nickname)}`}
                 </span>
               </span>
               <span className={css.value} title={formatScore(category, row.value)}>
