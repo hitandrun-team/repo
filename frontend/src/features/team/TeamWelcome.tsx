@@ -21,9 +21,11 @@ type Props = {
   mode: "login" | "offline" | "empty" | "error" | "expired";
   message?: string;
   onRetry?: () => void;
+  // 은퇴 선수가 없어도 기본 선수로 구단을 꾸며 볼 수 있게 관리 화면을 연다 (mode "empty")
+  onManage?: () => void;
 };
 
-export function TeamWelcome({ mode, message, onRetry }: Props) {
+export function TeamWelcome({ mode, message, onRetry, onManage }: Props) {
   const [error, setError] = useState<string | null>(null);
   const needsLogin = mode === "login" || mode === "expired";
   const canLogin = needsLogin && loginAvailable();
@@ -49,8 +51,10 @@ export function TeamWelcome({ mode, message, onRetry }: Props) {
           <div className={css.actions}>
             {canLogin ? (
               <button type="button" className={styles.primary} onClick={() => setError(beginGoogleLogin("/team"))}>구글로 로그인하고 구단 만들기</button>
+            ) : mode === "empty" && onManage ? (
+              <button type="button" className={styles.primary} onClick={onManage}>내 구단 관리하기</button>
             ) : (
-              <Link href="/play" className={styles.primaryLink}>{mode === "empty" ? "내 선수 커리어 이어가기" : "내 선수 키우러 가기"}</Link>
+              <Link href="/play" className={styles.primaryLink}>내 선수 키우러 가기</Link>
             )}
             <Link href="/guide" className={css.guideLink}>게임 가이드 보기 <span aria-hidden="true">→</span></Link>
           </div>
