@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -10,14 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.career import Career, CareerSave
 from app.models.ranking import RankingSnapshot
-from app.models.user import User
 
 logger = logging.getLogger(__name__)
-
-
-def public_nickname(nickname: str | None) -> str | None:
-    # 닉네임 끝의 "_숫자6자리"는 구글 계정 번호 일부라 공개 순위표에 싣지 않는다
-    return re.sub(r"_\d{6}$", "", nickname) if nickname else nickname
 
 # 프론트엔드 content/teams.ts USA_TEAMS 목록과 동일
 MLB_TEAM_CODES: frozenset[str] = frozenset({
@@ -171,7 +164,8 @@ def _rank_entries(
             "rank": rank,
             "career_id": entry["career_id"],
             "player_name": entry["player_name"],
-            "nickname": entry["nickname"],
+            # 공개 순위표에는 계정 이름을 싣지 않는다. 프론트 스키마가 null을 허용해서 필드는 남긴다
+            "nickname": None,
             "role": entry["role"],
             "position": entry["position"],
             "last_team_code": entry["last_team_code"],
@@ -183,15 +177,14 @@ def _rank_entries(
 
 async def build_ranking_snapshot(db: AsyncSession) -> None:
     result = await db.execute(
-        select(Career, CareerSave, User)
+        select(Career, CareerSave)
         .join(CareerSave, Career.id == CareerSave.career_id)
-        .outerjoin(User, Career.user_id == User.id)
         .where(Career.status == "retired")
     )
     rows = result.all()
 
     entries: list[dict[str, Any]] = []
-    for career, save, user in rows:
+    for career, save in rows:
         try:
             snapshot = save.snapshot
             scores = _compute_scores(snapshot)
@@ -201,7 +194,6 @@ async def build_ranking_snapshot(db: AsyncSession) -> None:
             entries.append({
                 "career_id": career.id,
                 "player_name": career.name,
-                "nickname": public_nickname(user.nickname) if user else None,
                 "role": career.role,
                 "position": career.position,
                 "last_team_code": last_team,

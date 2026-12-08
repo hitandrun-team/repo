@@ -1,10 +1,11 @@
-from app.services.ranking_service import public_nickname
+from app.services.ranking_service import _rank_entries
 
 
-def test_strips_numeric_suffix():
-    assert public_nickname("김수현_749284") == "김수현"
-
-
-def test_keeps_other_values():
-    assert public_nickname(None) is None
-    assert public_nickname("fan_123") == "fan_123"
+def test_public_ranking_hides_account_name():
+    entry = {
+        "career_id": 1, "player_name": "Su", "role": "pitcher", "position": "SP",
+        "last_team_code": None, "avatar_spec": None,
+        "_scores": {"mlb_mvp": 1, "best_ovr": 80, "career_value": 10},
+    }
+    rows = _rank_entries([entry], "mlb_mvp")
+    assert rows[0]["nickname"] is None
