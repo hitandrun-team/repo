@@ -307,7 +307,7 @@ export function seasonLog(game: GameState): LogEntry[] {
   if (goal) entries.push({ order: 0, when: "스프링캠프", text: `시즌 목표: ${goal.goal.label} ${goal.targetText}`, tone: "normal" });
   for (const attempt of game.potentialLog.filter((item) => item.seasonNo === game.seasonNo)) {
     const how = attempt.method === "money" ? "자금" : "쿠폰";
-    const result = attempt.success ? `성공 (${attempt.levelBefore}→${attempt.levelBefore + 1}단계, 잠재력 최대 ${attempt.capBefore}→${attempt.capAfter})` : `실패 (${attempt.levelBefore}단계 그대로)`;
+    const result = attempt.success ? `성공 (${attempt.levelBefore}→${attempt.levelBefore + 1}단계)` : `실패 (${attempt.levelBefore}단계 그대로)`;
     entries.push({
       order: HUB_ORDER[attempt.phase] ?? 0,
       when: attempt.phase === "allstar" ? "올스타 브레이크" : "스프링캠프",

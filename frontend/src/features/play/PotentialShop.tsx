@@ -5,14 +5,12 @@ import styles from "@/components/game.module.css";
 import {
   POTENTIAL_MAX_LEVEL,
   canRaisePotential,
-  potentialGain,
   potentialOdds,
   potentialPrice,
   type GameState,
   type PotentialAttempt,
   type PotentialMethod,
 } from "@/engine";
-import { POTENTIAL_SHOP } from "@/content/tuning";
 import { useReducedMotion } from "@/lib/motion";
 import { formatSalary } from "@/lib/stats";
 import modal from "./modal.module.css";
@@ -71,8 +69,6 @@ function RaiseDialog({ game, method, onRaise, onClose }: DialogProps) {
   }
 
   const level = game.potentialLevel;
-  const cap = game.player.potentialCap;
-  const gain = potentialGain(game, method);
   const odds = potentialOdds(game);
 
   return (
@@ -99,22 +95,13 @@ function RaiseDialog({ game, method, onRaise, onClose }: DialogProps) {
               </dd>
             </div>
             <div>
-              <dt>성공하면 잠재력 최대</dt>
-              <dd>
-                {gain > 0 ? `${cap} → ${cap + gain} (+${gain})` : `${cap} · 상한 유지`}
-              </dd>
-            </div>
-            <div>
-              <dt>훈련 성장 효율</dt><dd>+{Math.round((level + 1) * POTENTIAL_SHOP.trainingPerLevel * 100)}%</dd>
-            </div>
-            <div>
               <dt>비용</dt>
               <dd>{costText(method, game)}</dd>
             </div>
           </dl>
           <p>
             실패해도 {method === "money" ? "자금과 이번 시즌 자금 강화 기회" : "쿠폰 1장"}을 써요. 단계와 잠재력은 그대로고, 이 단계의 다음 도전 확률이 5%p 올라요.
-            성공하면 훈련 성장 효율도 높아져요. 지금 OVR이 바로 오르지는 않아요.
+            성공하면 선수의 숨은 가능성이 한 단계 더 열려요. 지금 OVR이 바로 오르지는 않아요.
           </p>
           <div className={styles.actions}>
             <button type="button" autoFocus onClick={() => dialog.current?.close()}>
@@ -169,10 +156,6 @@ function RaiseDialog({ game, method, onRaise, onClose }: DialogProps) {
           </h3>
           <dl className={styles.potentialFacts}>
             <div>
-              <dt>잠재력 최대</dt>
-              <dd>{attempt.success ? `${attempt.capBefore} → ${attempt.capAfter}` : `${attempt.capAfter} 그대로`}</dd>
-            </div>
-            <div>
               <dt>쓴 비용</dt>
               <dd>{attemptCost(attempt)}</dd>
             </div>
@@ -181,7 +164,7 @@ function RaiseDialog({ game, method, onRaise, onClose }: DialogProps) {
               <dd>{game.potentialLevel >= POTENTIAL_MAX_LEVEL ? "5단계 완료" : percent(potentialOdds(game).chance)}</dd>
             </div>
           </dl>
-          {attempt.success && <p>훈련 성장 효율 +{Math.round((attempt.levelBefore + 1) * POTENTIAL_SHOP.trainingPerLevel * 100)}%{attempt.capBefore === attempt.capAfter ? " · 최대 OVR은 99를 유지해요." : ""}</p>}
+          {attempt.success && <p>숨은 가능성이 한 단계 열렸어요.</p>}
           <p>{retryText(game)}</p>
           {method === "coupon" && canRaisePotential(game, "coupon") === null && (
             <button type="button" onClick={() => {
@@ -208,14 +191,13 @@ export function PotentialShop({ game, onRaise }: Props) {
   const byMoney = canRaisePotential(game, "money");
   const byCoupon = canRaisePotential(game, "coupon");
   const level = game.potentialLevel;
-  const cap = game.player.potentialCap;
   const odds = potentialOdds(game);
   const last = game.potentialLog[game.potentialLog.length - 1];
 
   return (
     <section className={`${styles.card} ${styles.potentialShop}`}>
       <h2 className={styles.sectionTitle}>잠재력 강화</h2>
-      <p className={styles.hint}>강화에 성공하면 최대 OVR과 훈련 성장 효율이 함께 올라요. 최대 OVR이 99여도 남은 단계의 성장 효율은 높일 수 있어요.</p>
+      <p className={styles.hint}>강화를 통해 선수의 성장 한계를 돌파할 수 있어요. 성공할 때마다 숨은 가능성이 한 단계씩 열려요.</p>
 
       <div className={styles.potentialRow}>
         <strong>강화 단계</strong>
@@ -228,20 +210,19 @@ export function PotentialShop({ game, onRaise }: Props) {
           {level}/{POTENTIAL_MAX_LEVEL}단계
         </span>
       </div>
-      <p className={styles.hint}>훈련 성장 효율 +{Math.round(level * POTENTIAL_SHOP.trainingPerLevel * 100)}% · 최대 OVR {cap}</p>
       {level < POTENTIAL_MAX_LEVEL && (
         <p className={styles.potentialNext}>
           다음 {level + 1}단계 · 기본 {percent(odds.base)}
-          {odds.bonus > 0 && ` + 실패 보정 ${percent(odds.bonus)}`} = <strong>{percent(odds.chance)}</strong> · 잠재력 최대 {cap}
+          {odds.bonus > 0 && ` + 실패 보정 ${percent(odds.bonus)}`} = <strong>{percent(odds.chance)}</strong>
         </p>
       )}
 
       <div className={styles.potentialButtons}>
         <button type="button" disabled={byMoney !== null} onClick={() => setMethod("money")}>
-          자금으로 도전 · {formatSalary(potentialPrice(game))} · {potentialGain(game, "money") > 0 ? `최대 OVR +${potentialGain(game, "money")}` : "상한 99 유지"} · 훈련 효율 +{Math.round(POTENTIAL_SHOP.trainingPerLevel * 100)}%
+          자금으로 도전 · {formatSalary(potentialPrice(game))}
         </button>
         <button type="button" disabled={byCoupon !== null} onClick={() => setMethod("coupon")}>
-          쿠폰으로 도전 · 보유 {game.coupons}장 · {potentialGain(game, "coupon") > 0 ? `최대 OVR +${potentialGain(game, "coupon")}` : "상한 99 유지"} · 훈련 효율 +{Math.round(POTENTIAL_SHOP.trainingPerLevel * 100)}%
+          쿠폰으로 도전 · 보유 {game.coupons}장
         </button>
         <button type="button" className={styles.quiet} disabled>
           쿠폰 사기 · 준비 중
@@ -253,7 +234,7 @@ export function PotentialShop({ game, onRaise }: Props) {
       {last && (
         <p className={last.success ? styles.potentialSuccess : styles.potentialFail}>
           지난 도전 ({METHOD_LABELS[last.method]}, {percent(last.chance)}):{" "}
-          {last.success ? `성공, 최대 OVR ${last.capAfter} · 훈련 성장 효율 +${Math.round((last.levelBefore + 1) * POTENTIAL_SHOP.trainingPerLevel * 100)}%` : `실패, ${attemptCost(last)} 사용`}
+          {last.success ? "성공" : `실패, ${attemptCost(last)} 사용`}
         </p>
       )}
 
