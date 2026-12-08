@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { beginGoogleLogin } from "@/features/account/login";
+import { displayName } from "@/lib/displayName";
 import { googleClientId } from "@/storage/auth";
 import { serverClient } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
@@ -24,7 +25,7 @@ export function AccountButton() {
   if (session) {
     return (
       <Link href="/settings" className={styles.account} title="계정과 서버 저장">
-        <span className={styles.accountName}>{session.nickname}</span>
+        <span className={styles.accountName}>{displayName(session.nickname)}</span>
       </Link>
     );
   }
