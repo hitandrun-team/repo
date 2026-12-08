@@ -25,7 +25,7 @@ export function HomeScreen() {
       <footer className={home.footer}>
         <nav className={home.footerLinks} aria-label="바로 가기">
           <Link href="/guide">게임 가이드</Link>
-          <Link href="/guide#news">업데이트 소식</Link>
+          <Link href="/news">업데이트 소식</Link>
           <Link href="/settings">설정</Link>
         </nav>
         <p>히트앤런 · 야구 선수 커리어 시뮬레이션</p>
