@@ -79,6 +79,7 @@ export function TeamScreen() {
 
 function TeamLoader({ client, userId }: { client: ServerClient; userId: number }) {
   const { load, reload } = useRetiredPlayers(client);
+  const [managing, setManaging] = useState(false);
 
   if (load.status === "loading") {
     return (
@@ -90,8 +91,8 @@ function TeamLoader({ client, userId }: { client: ServerClient; userId: number }
   if (load.status === "error") {
     return <TeamWelcome mode={load.authRequired ? "expired" : "error"} message={load.message} onRetry={reload} />;
   }
-  if (load.players.length === 0) {
-    return <TeamWelcome mode="empty" />;
+  if (load.players.length === 0 && !managing) {
+    return <TeamWelcome mode="empty" onManage={() => setManaging(true)} />;
   }
   return <TeamBuilder players={load.players} userId={userId} missingSaves={load.missingSaves} client={client} />;
 }
