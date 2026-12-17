@@ -55,11 +55,13 @@ class CareerService:
         return career
 
     async def retire(self, user_id: int, retire_reason: str) -> Career:
+        # 은퇴 자격(프로 5시즌 이상)은 결정론적 엔진의 canRetire가 이미 판정한다. 서버는 careerStatus를
+        # 스스로 만들 수 없고, 은퇴 요청이 오는 시점엔 프론트에서 자격 검증이 끝나 있다.
+        # 게다가 서버는 군복무 시즌을 올려받지 않아(pushSeasonRecords가 service 시즌 스킵) 시즌 수를
+        # 적게 세므로, 여기서 count_seasons로 다시 검증하면 군복무를 낀 커리어의 정당한 은퇴를
+        # 잘못 거부한다(RETIRE_TOO_EARLY). 스탯·수상 등 나머지를 모두 클라이언트 값으로 신뢰하는
+        # 설계와도 어긋나므로 서버 재검증은 하지 않는다.
         career = await self.get_my_career(user_id)
-        if retire_reason == "voluntary":
-            season_count = await self.career_repo.count_seasons(career.id)
-            if season_count < 5:
-                raise AppException(403, "RETIRE_TOO_EARLY", "5시즌 이상 플레이한 뒤에 은퇴할 수 있습니다.")
         career.status = "retired"
         career.retire_reason = retire_reason
         # careers.retired_at은 시간대 없는 timestamp 칸이라, UTC 시각에서 시간대 표시를 떼고 넣는다 (FE.md 💬E25).

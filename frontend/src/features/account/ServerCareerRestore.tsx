@@ -7,7 +7,6 @@ import {
   getMyCareer,
   getRetiredCareers,
   pushCareer,
-  retireActiveCareer,
   serverClient,
   withSession,
 } from "@/storage/remote";
@@ -111,18 +110,13 @@ export function ServerCareerRestore() {
 
     try {
       const authedClient = withSession(client, session, saveSession);
-      const retired = await retireActiveCareer(authedClient);
-      if (!retired.ok) {
-        if (retired.error.kind === "http" && retired.error.code === "RETIRE_TOO_EARLY") {
-          const deleted = await deleteCareerOnServer(authedClient);
-          if (!deleted.ok && !(deleted.error.kind === "http" && deleted.error.code === "CAREER_NOT_FOUND")) {
-            setSync(conflictSync ?? { kind: "idle" });
-            return;
-          }
-        } else {
-          setSync(conflictSync ?? { kind: "idle" });
-          return;
-        }
+      // 선택하지 않은 서버 선수는 보존하지 않고 삭제한다 (충돌 다이얼로그: "선택하지 않은 선수는 사라져요").
+      // 은퇴가 아니라 삭제여야 5시즌 미만 은퇴 제한(RETIRE_TOO_EARLY)에 걸리지 않고, 버린 선수가 은퇴 기록으로 남지도 않는다.
+      const deleted = await deleteCareerOnServer(authedClient);
+      if (!deleted.ok && !(deleted.error.kind === "http" && deleted.error.code === "CAREER_NOT_FOUND")) {
+        // CAREER_NOT_FOUND는 이미 삭제된 것으로 간주하고 진행. 그 외 에러는 충돌 화면으로 되돌림
+        setSync(conflictSync ?? { kind: "idle" });
+        return;
       }
 
       await pushCareer(authedClient, createSave(createdWith, actions, game));
