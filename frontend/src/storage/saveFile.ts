@@ -1,6 +1,11 @@
 // 세이브의 형식과 검사. 로컬 저장과 파일 가져오기가 함께 쓴다.
 // 세이브는 사용자가 고칠 수 있는 외부 데이터라서, 이 스키마를 통과한 것만 게임에 넣는다 (FE.md 9장).
-// GameState 구조를 바꾸면 스키마가 타입 검사에서 걸린다. 그때 SAVE_VERSION을 올리고 migrateSave를 추가한다.
+//
+// 호환성 규율: GameState 구조를 바꾸면 스키마가 타입 검사에서 걸린다. 그때 반드시 migrate.ts의
+// SAVE_VERSION을 올리고 "vN → v(N+1)" 변환을 migrateSave에 추가한다. 이걸 빼먹으면 서버·로컬에
+// 저장된 옛 세이브가 parseSave에서 거부되고, 로그인 복원(ServerCareerRestore)이 실패한다.
+// 복원 실패는 조용히 넘기지 않고(activeCareerSave가 {kind:"unreadable"}로 이유를 전달) 사용자에게
+// 알리며, 원본은 지우지 않는다 — 나중 버전이 마이그레이션을 붙이면 복구할 수 있도록.
 
 import { z } from "zod";
 import { BATS, GLOVES, LOOK_OPTION_COUNTS } from "@/content/appearance";
