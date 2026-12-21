@@ -33,6 +33,8 @@ export type ServerError =
   | { kind: "http"; status: number; code: string; message: string }
   // 답은 왔는데 형식이 예상과 다르다
   | { kind: "invalid" }
+  // 세이브는 받았는데 이 버전의 게임이 읽지 못한다 (마이그레이션/스키마 실패). message는 parseSave가 준 사람이 읽을 이유
+  | { kind: "unreadable"; message: string }
   // 서버 계정에 다른 커리어가 이미 있다. 계정당 커리어는 하나라 덮어쓰지 않는다 (FE.md 5.3, 💬G2)
   | { kind: "other_career"; careerId: number };
 
@@ -378,7 +380,7 @@ export async function activeCareerSave(client: ServerClient): Promise<ServerResu
   const body = await serverRequest(client, `${API_PREFIX}/careers/me/save`, { schema: saveBodySchema });
   if (!body.ok) return body;
   const parsed = parseSave(JSON.stringify(saveFromServer(body.value as ReturnType<typeof saveUploadBody>)));
-  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "invalid" } };
+  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "unreadable", message: parsed.message } };
 }
 
 // 은퇴한 커리어 하나의 세이브. 팀원에게 요청한 엔드포인트다 (FE.md 💬E28). 서버에 아직 없으면 404로 실패한다.
@@ -387,7 +389,7 @@ export async function retiredCareerSave(client: ServerClient, careerId: number):
   const body = await serverRequest(client, `${API_PREFIX}/careers/me/retired/${careerId}/save`, { schema: saveBodySchema });
   if (!body.ok) return body;
   const parsed = parseSave(JSON.stringify(saveFromServer(body.value as ReturnType<typeof saveUploadBody>)));
-  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "invalid" } };
+  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "unreadable", message: parsed.message } };
 }
 
 // 누구나 볼 수 있는 공개 커리어 세이브. 은퇴한 커리어라면 소유자 인증 없이 가져올 수 있다
@@ -395,7 +397,7 @@ export async function publicCareerSave(client: ServerClient, careerId: number): 
   const body = await serverRequest(client, `${API_PREFIX}/careers/${careerId}/save`, { schema: saveBodySchema });
   if (!body.ok) return body;
   const parsed = parseSave(JSON.stringify(saveFromServer(body.value as ReturnType<typeof saveUploadBody>)));
-  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "invalid" } };
+  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "unreadable", message: parsed.message } };
 }
 
 // ── 전체 랭킹 ──
@@ -493,6 +495,8 @@ export function serverErrorMessage(error: ServerError): string {
       return "서버가 너무 오래 답하지 않아요. 잠시 뒤에 다시 해 주세요.";
     case "invalid":
       return "서버 응답 형식이 예상과 달라요. 프론트와 백엔드 버전이 맞는지 확인해 주세요.";
+    case "unreadable":
+      return error.message;
     case "other_career":
       return `서버의 이전 커리어(${error.careerId}번)를 은퇴 처리하지 못했어요. 잠시 뒤에 다시 올려 주세요.`;
     case "http":

@@ -8,7 +8,9 @@ import {
   getRetiredCareers,
   pushCareer,
   serverClient,
+  serverErrorMessage,
   withSession,
+  type ServerError,
 } from "@/storage/remote";
 import { createSave, type SaveFile } from "@/storage/saveFile";
 import { useGame } from "@/store/GameProvider";
@@ -20,7 +22,17 @@ import { ConflictDialog } from "./PendingUpload";
 type SyncState =
   | { kind: "idle" }
   | { kind: "conflict"; serverCareerId: number; serverCareerName: string; serverSave: SaveFile | null }
-  | { kind: "already-retired"; serverCareerName: string };
+  | { kind: "already-retired"; serverCareerName: string }
+  // 서버에 커리어가 있는데 불러오지 못했다 (네트워크·형식 오류). 로컬은 비어 있으므로 조용히 넘기지 않고 알린다
+  | { kind: "restore-failed"; reason: string };
+
+// 복원 실패를 사용자가 읽을 문구로. 404(세이브 아직 없음)만 따로 안내하고 나머지는 공통 처리
+function describeRestoreError(error: ServerError): string {
+  if (error.kind === "http" && error.status === 404) {
+    return "서버에 이 커리어의 세이브가 아직 없어요. 잠시 뒤에 다시 시도해 주세요.";
+  }
+  return serverErrorMessage(error);
+}
 
 // 로그인 세션이 있으면 항상 서버의 커리어 상태를 확인해 로컬과 비교한다.
 // - 로컬 없음 + 서버 있음: 서버에서 복원
@@ -38,6 +50,9 @@ export function ServerCareerRestore() {
   const processing = useRef(false);
   // ref는 중복 실행을 막고, state는 화면의 "처리 중" 표시를 다시 그리게 한다
   const [resolving, setResolving] = useState(false);
+  // "다시 시도"를 누르면 올려서 effect를 한 번 더 돌린다
+  const [retryNonce, setRetryNonce] = useState(0);
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     if (!client || !store.ready || !session || pending) return;
@@ -47,9 +62,23 @@ export function ServerCareerRestore() {
     const authedClient = withSession(client, session, saveSession);
 
     getMyCareer(authedClient).then(async (careerResult) => {
-      // 서버에 활성 커리어 없음
       if (!careerResult.ok) {
-        if (!game) return;
+        const notFound = careerResult.error.kind === "http" && careerResult.error.status === 404;
+        // 404가 아니면(네트워크·서버 오류) 서버에 커리어가 있는지 알 수 없다.
+        // 로컬이 비어 있으면 조용히 빈 화면을 보이지 말고 실패를 알린다. 로컬이 있으면 그걸로 계속한다
+        if (!notFound) {
+          if (!game) {
+            setSync({ kind: "restore-failed", reason: describeRestoreError(careerResult.error) });
+            setRetrying(false);
+          }
+          return;
+        }
+        // 404 = 서버에 활성 커리어 없음. 로컬도 없으면 복원할 게 없다(빈 화면이 정상). 재시도 중이었다면 모달을 닫는다
+        if (!game) {
+          setSync({ kind: "idle" });
+          setRetrying(false);
+          return;
+        }
         // 로컬에 커리어 있음 → 서버 은퇴 목록에서 같은 seed 확인
         const retiredResult = await getRetiredCareers(authedClient);
         if (!retiredResult.ok) return;
@@ -66,7 +95,14 @@ export function ServerCareerRestore() {
       // 로컬 커리어 없음 → 서버에서 복원
       if (!game) {
         const saveResult = await activeCareerSave(authedClient);
-        if (saveResult.ok) dispatch({ type: "restore", save: saveResult.value });
+        if (saveResult.ok) {
+          dispatch({ type: "restore", save: saveResult.value });
+          setSync({ kind: "idle" });
+        } else {
+          // 서버엔 커리어가 있는데 세이브를 못 읽었다 → 조용히 넘기지 않고 알린다 (로컬은 그대로 둔다)
+          setSync({ kind: "restore-failed", reason: describeRestoreError(saveResult.error) });
+        }
+        setRetrying(false);
         return;
       }
 
@@ -91,7 +127,13 @@ export function ServerCareerRestore() {
         serverSave: saveResult.ok ? saveResult.value : null,
       });
     });
-  }, [client, store.ready, session, pending, game, actions.length, dispatch, deleteCareer]);
+  }, [client, store.ready, session, pending, game, actions.length, dispatch, deleteCareer, retryNonce]);
+
+  function handleRetry() {
+    setRetrying(true);
+    started.current = false;
+    setRetryNonce((n) => n + 1);
+  }
 
   function handleKeepServer() {
     if (processing.current) return;
@@ -143,7 +185,32 @@ export function ServerCareerRestore() {
     return <AlreadyRetiredDialog name={sync.serverCareerName} onClose={() => setSync({ kind: "idle" })} />;
   }
 
+  if (sync.kind === "restore-failed") {
+    return <RestoreFailedDialog reason={sync.reason} retrying={retrying} onRetry={handleRetry} />;
+  }
+
   return null;
+}
+
+// 서버에 커리어가 있는데 불러오지 못했을 때 뜬다. 로컬은 지우지 않았음을 알리고 다시 시도하게 한다
+function RestoreFailedDialog({ reason, retrying, onRetry }: { reason: string; retrying: boolean; onRetry: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, []);
+
+  return (
+    <dialog ref={dialog} className={modal.resultDialog} onCancel={(e) => e.preventDefault()}>
+      <span className={modal.resultBad}>불러오기 실패</span>
+      <h3>서버에서 커리어를 불러오지 못했어요</h3>
+      <p>{reason}</p>
+      <p className={modal.note}>이 기기의 기록은 지우지 않았어요. 다시 시도하거나 잠시 뒤에 열어 주세요.</p>
+      <button type="button" autoFocus disabled={retrying} onClick={onRetry}>
+        {retrying ? "다시 시도 중…" : "다시 시도"}
+      </button>
+    </dialog>
+  );
 }
 
 function AlreadyRetiredDialog({ name, onClose }: { name: string; onClose: () => void }) {
