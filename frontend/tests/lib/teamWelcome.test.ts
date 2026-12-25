@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   retired: vi.fn(),
 }));
 
-vi.mock("@/store/session", () => ({ useSession: () => mocks.session, saveSession: vi.fn() }));
+vi.mock("@/store/session", () => ({ useSession: () => mocks.session, saveSession: vi.fn(), expireSession: vi.fn() }));
 vi.mock("@/storage/remote", () => ({
   serverClient: () => ({ baseUrl: "http://example.test", userId: 7, accessToken: null }),
   withSession: (client: object, session: { userId: number }) => ({ ...client, userId: session.userId }),

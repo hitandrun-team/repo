@@ -15,7 +15,7 @@ import {
 import { createSave, type SaveFile } from "@/storage/saveFile";
 import { useGame } from "@/store/GameProvider";
 import { usePendingUpload } from "@/store/pendingUpload";
-import { saveSession, useSession } from "@/store/session";
+import { expireSession, saveSession, useSession } from "@/store/session";
 import modal from "@/features/play/modal.module.css";
 import { ConflictDialog } from "./PendingUpload";
 
@@ -54,12 +54,21 @@ export function ServerCareerRestore() {
   const [retryNonce, setRetryNonce] = useState(0);
   const [retrying, setRetrying] = useState(false);
 
+  // 세션이 null이 되면 (로그아웃·refresh token 무효화) 모달 상태와 시작 플래그를 초기화한다.
+  // 재로그인 시 effect가 다시 실행되도록 started.current도 되돌린다.
+  useEffect(() => {
+    if (!session) {
+      setSync({ kind: "idle" });
+      started.current = false;
+    }
+  }, [session]);
+
   useEffect(() => {
     if (!client || !store.ready || !session || pending) return;
     if (started.current) return;
     started.current = true;
 
-    const authedClient = withSession(client, session, saveSession);
+    const authedClient = withSession(client, session, saveSession, expireSession);
 
     getMyCareer(authedClient).then(async (careerResult) => {
       if (!careerResult.ok) {
@@ -168,6 +177,10 @@ export function ServerCareerRestore() {
       setResolving(false);
     }
   }
+
+  // 세션이 없으면 모달을 띄우지 않는다. forgetSession 직후 한 프레임 동안 sync가
+  // restore-failed 등으로 남아 있더라도 로그아웃 상태임을 우선한다.
+  if (!session) return null;
 
   if (sync.kind === "conflict") {
     return (

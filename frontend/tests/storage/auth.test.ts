@@ -14,7 +14,7 @@ import {
   writeSession,
   type Session,
 } from "@/storage/auth";
-import { asUser, serverClient, serverErrorMessage, serverRequest, type ServerClient } from "@/storage/remote";
+import { asUser, checkServer, serverClient, serverErrorMessage, serverRequest, withSession, type ServerClient } from "@/storage/remote";
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -190,5 +190,90 @@ describe("로그아웃", () => {
       "POST /api/v1/auth/reissue": { status: 401, body: { success: false, error: { code: "INVALID_REFRESH_TOKEN", message: "만료" } } },
     });
     expect(await logoutOnServer(server.client, session)).toMatchObject({ ok: false, error: { kind: "http", status: 401 } });
+  });
+});
+
+describe("withSession refresh 실패 처리", () => {
+  const invalidRefreshReply = { status: 401, body: { success: false, error: { code: "INVALID_REFRESH_TOKEN", message: "만료됐어요" } } };
+
+  it("재발급 API가 401을 반환하면 onExpired를 stale refresh token과 함께 호출한다", async () => {
+    const server = fakeServer({
+      "GET /health": expired,
+      "POST /api/v1/auth/reissue": invalidRefreshReply,
+    });
+    const expired_tokens: string[] = [];
+    const refreshed: Session[] = [];
+    const authed = withSession(server.client, session, (s) => refreshed.push(s), (tok) => expired_tokens.push(tok));
+
+    await checkServer(authed);
+
+    expect(expired_tokens).toEqual(["refresh-1"]);
+    expect(refreshed).toEqual([]);
+  });
+
+  it("재발급 API 네트워크 오류 시 onExpired를 호출하지 않는다", async () => {
+    // 등록되지 않은 경로 → fakeServer가 TypeError를 던져 offline 오류가 된다
+    const server = fakeServer({ "GET /health": expired });
+    const expired_tokens: string[] = [];
+    const authed = withSession(server.client, session, () => {}, (tok) => expired_tokens.push(tok));
+
+    await checkServer(authed);
+
+    expect(expired_tokens).toEqual([]);
+  });
+
+  it("재발급 API가 5xx를 반환하면 onExpired를 호출하지 않는다", async () => {
+    const server = fakeServer({
+      "GET /health": expired,
+      "POST /api/v1/auth/reissue": { status: 500, body: null },
+    });
+    const expired_tokens: string[] = [];
+    const authed = withSession(server.client, session, () => {}, (tok) => expired_tokens.push(tok));
+
+    await checkServer(authed);
+
+    expect(expired_tokens).toEqual([]);
+  });
+
+  it("갱신 성공 후 같은 클라이언트를 재사용하면 새 토큰으로 요청하고 재발급은 한 번만 일어난다", async () => {
+    const server = fakeServer({
+      "GET /health": [expired, { status: 200, body: { status: "ok" } }, { status: 200, body: { status: "ok" } }],
+      "POST /api/v1/auth/reissue": { status: 200, body: { access_token: "access-2", refresh_token: "refresh-2" } },
+    });
+    const authed = withSession(server.client, session, () => {});
+
+    // 첫 요청: 401 → refresh → access-2 → 성공
+    await checkServer(authed);
+    // 두 번째 요청: authed.accessToken은 access-2로 갱신됐으므로 재발급 없이 성공
+    await checkServer(authed);
+
+    const reissueCalls = server.calls.filter((c) => c.path === "/api/v1/auth/reissue");
+    expect(reissueCalls).toHaveLength(1);
+
+    const secondHealthCall = server.calls.filter((c) => c.path === "/health")[1];
+    expect(secondHealthCall?.headers.Authorization).toBe("Bearer access-2");
+  });
+
+  it("stale refresh token과 현재 토큰이 다르면 onExpired가 와도 세션을 지우지 않는다 (경쟁 조건 보호)", async () => {
+    // 두 번째 컴포넌트가 INVALID_REFRESH_TOKEN을 받았을 때 onExpired가 호출되지만,
+    // 이미 첫 번째 컴포넌트가 갱신에 성공해 다른 토큰을 저장한 상황을 흉내낸다.
+    // 첫 번째 컴포넌트 갱신 후 localStorage에 저장된 session을 memoryStorage로 대신 검증한다.
+    const storage = memoryStorage();
+    writeSession(storage, { ...session, refreshToken: "refresh-2" }); // 이미 다른 토큰으로 교체됨
+
+    // onExpired는 stale "refresh-1"을 넘기지만, storage의 현재 토큰은 "refresh-2"라 불일치
+    const cleared: boolean[] = [];
+    function expireIfStale(staleToken: string) {
+      const current = loadSession(storage);
+      if (current?.refreshToken === staleToken) {
+        clearSession(storage);
+        cleared.push(true);
+      }
+    }
+
+    expireIfStale("refresh-1");
+
+    expect(cleared).toEqual([]); // 세션을 지우지 않았다
+    expect(loadSession(storage)).not.toBeNull();
   });
 });

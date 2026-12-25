@@ -5,7 +5,7 @@
 // - 내 선수: 이 브라우저의 은퇴 커리어와 로그인한 계정의 은퇴 선수를 같은 계산(lib/rankings.ts)으로 줄 세운다
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { BUST_CROP, PlayerAvatar } from "@/components/PlayerAvatar";
 import { CareerCardDialog } from "@/components/CareerCardDialog";
 import { TeamName } from "@/components/TeamName";
@@ -25,9 +25,9 @@ import {
   type RankingEntry,
 } from "@/lib/rankings";
 import type { GameState } from "@/engine";
-import { asUser, publicCareerSave, rankingBoard, serverClient, serverErrorMessage, type ServerClient, type ServerRankingBoard, type ServerResult } from "@/storage/remote";
+import { publicCareerSave, rankingBoard, serverClient, serverErrorMessage, withSession, type ServerClient, type ServerRankingBoard, type ServerResult } from "@/storage/remote";
 import { useGame } from "@/store/GameProvider";
-import { useSession } from "@/store/session";
+import { expireSession, saveSession, useSession } from "@/store/session";
 import css from "./rankings.module.css";
 
 type Scope = "all" | "mine";
@@ -244,8 +244,13 @@ function MyBoard({ client, category }: { client: ServerClient | null; category: 
   const { store } = useGame();
   const session = useSession();
   const local = store.game?.careerStatus === "retired" && store.game.history.length > 0 ? store.game : null;
-  // 내 구단과 같이: 로그인했으면 그 계정으로, 아니면 개발용 사용자 번호로 서버의 은퇴 선수를 부른다
-  const target = client && session ? asUser(client, session) : client;
+  // TeamScreen과 동일하게 withSession으로 감싸야 access token 만료 시 자동 갱신된다
+  // session?.userId를 dep으로 써서 token rotation 후 새 클라이언트 생성을 막는다
+  const target = useMemo(
+    () => (client && session ? withSession(client, session, saveSession, expireSession) : client),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [client, session?.userId],
+  );
 
   if (target && session) {
     return <AccountBoard key={session.userId} client={target} local={local} category={category} />;
@@ -267,7 +272,7 @@ function AccountBoard({ client, local, category }: { client: ServerClient; local
   if (load.status === "error") {
     return (
       <>
-        <MyList entries={localEntry} category={category} />
+        {localEntry.length > 0 && <MyList entries={localEntry} category={category} />}
         <div className={css.waiting}>
           <p className={styles.bad}>계정의 은퇴 선수를 불러오지 못했어요. {load.message}</p>
           <div className={styles.actions}>

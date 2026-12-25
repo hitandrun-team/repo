@@ -30,7 +30,7 @@ import {
 import { prepareTeamEmblem } from "@/lib/teamEmblem";
 import { parseMyTeam, readTeamEmblem, writeTeamEmblem } from "@/storage/myTeam";
 import { fetchMyTeam, saveMyTeam, serverClient, withSession, type ServerClient } from "@/storage/remote";
-import { saveSession, useSession } from "@/store/session";
+import { expireSession, saveSession, useSession } from "@/store/session";
 import { TeamField } from "./TeamField";
 import { TeamWelcome } from "./TeamWelcome";
 import { useRetiredPlayers } from "./useRetiredPlayers";
@@ -51,7 +51,7 @@ export function TeamScreen() {
   // useMemo로 session이 바뀔 때만 새 클라이언트를 만든다 — 렌더링마다 새 객체가 생기면
   // useRetiredPlayers의 effect가 불필요하게 재실행되고, 동시 refresh 경쟁 조건이 발생한다.
   const target = useMemo(
-    () => (client && session ? withSession(client, session, saveSession) : client),
+    () => (client && session ? withSession(client, session, saveSession, expireSession) : client),
     // token rotation으로 session.accessToken이 바뀌어도 새 client를 만들지 않는다:
     // refreshableClient.accessToken이 이미 뮤테이션되어 있고, 새 client가 생기면
     // useRetiredPlayers effect가 불필요하게 재실행되어 중복 요청이 발생한다

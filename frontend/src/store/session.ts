@@ -42,3 +42,17 @@ export function forgetSession(): void {
   clearSession(window.localStorage);
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
+
+// refresh token이 무효화됐을 때 호출한다.
+// staleRefreshToken이 localStorage의 현재 토큰과 같아야만 세션을 지운다.
+// 다른 컴포넌트가 이미 갱신에 성공해 토큰을 교체한 경우엔 지우지 않는다.
+export function expireSession(staleRefreshToken: string): void {
+  try {
+    const current = parseSession(window.localStorage.getItem(SESSION_KEY));
+    if (current?.refreshToken === staleRefreshToken) {
+      forgetSession();
+    }
+  } catch {
+    // localStorage에 접근할 수 없는 환경에서는 무시한다
+  }
+}
