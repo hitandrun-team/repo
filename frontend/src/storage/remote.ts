@@ -35,6 +35,8 @@ export type ServerError =
   | { kind: "http"; status: number; code: string; message: string }
   // 답은 왔는데 형식이 예상과 다르다
   | { kind: "invalid" }
+  // 세이브는 받았는데 이 버전의 게임이 읽지 못한다 (마이그레이션/스키마 실패). message는 parseSave가 준 사람이 읽을 이유
+  | { kind: "unreadable"; message: string }
   // 서버 계정에 다른 커리어가 이미 있다. 계정당 커리어는 하나라 덮어쓰지 않는다 (FE.md 5.3, 💬G2)
   | { kind: "other_career"; careerId: number };
 
@@ -67,10 +69,17 @@ export function asUser(client: ServerClient, user: { userId: number; accessToken
 // 새 토큰으로 보낼 수 있도록 하기 위함이다. currentSession도 갱신해 refresh token rotate에 대응한다.
 // pendingRefresh: 동시에 여러 요청이 401을 받으면 갱신을 한 번만 실행하고 나머지는 같은 Promise를 기다린다.
 // (Strict Mode 이중 effect, pushCareer 내 병렬 요청 등에서 rotating token 경쟁 조건 방지)
+//
+// onExpired: 재발급 API 자체가 401을 반환하면(INVALID_REFRESH_TOKEN 등) 세션이 영구 무효화된 것이다.
+// 호출 측에서 staleRefreshToken을 받아 현재 localStorage의 토큰과 비교한 뒤 forgetSession을 결정한다.
+// 네트워크 오류·timeout·5xx는 일시적 장애라서 onExpired를 부르지 않는다.
+// 경쟁 조건: 두 컴포넌트가 같은 세션으로 갱신을 시도할 때 한 쪽이 먼저 성공해 토큰을 교체하면,
+// 뒤늦게 실패한 쪽의 staleRefreshToken은 localStorage의 현재 토큰과 달라 세션을 지우지 않는다.
 export function withSession(
   client: ServerClient,
   session: Session,
   onRefresh: (session: Session) => void,
+  onExpired?: (staleRefreshToken: string) => void,
 ): ServerClient {
   let currentSession = session;
   let pendingRefresh: Promise<string | null> | null = null;
@@ -81,7 +90,13 @@ export function withSession(
       pendingRefresh = (async () => {
         try {
           const renewed = await reissueSession(client, currentSession);
-          if (!renewed.ok) return null;
+          if (!renewed.ok) {
+            // 401만 세션 영구 무효화로 간주한다. offline·timeout·5xx는 일시적 장애이므로 세션을 보존한다.
+            if (renewed.error.kind === "http" && renewed.error.status === 401 && onExpired) {
+              onExpired(currentSession.refreshToken);
+            }
+            return null;
+          }
           currentSession = renewed.value;
           refreshableClient.accessToken = renewed.value.accessToken;
           onRefresh(renewed.value);
@@ -387,7 +402,7 @@ export async function activeCareerSave(client: ServerClient): Promise<ServerResu
   const body = await serverRequest(client, `${API_PREFIX}/careers/me/save`, { schema: saveBodySchema });
   if (!body.ok) return body;
   const parsed = parseSave(JSON.stringify(saveFromServer(body.value as ReturnType<typeof saveUploadBody>)));
-  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "invalid" } };
+  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "unreadable", message: parsed.message } };
 }
 
 // 은퇴한 커리어 하나의 세이브. 팀원에게 요청한 엔드포인트다 (FE.md 💬E28). 서버에 아직 없으면 404로 실패한다.
@@ -396,7 +411,7 @@ export async function retiredCareerSave(client: ServerClient, careerId: number):
   const body = await serverRequest(client, `${API_PREFIX}/careers/me/retired/${careerId}/save`, { schema: saveBodySchema });
   if (!body.ok) return body;
   const parsed = parseSave(JSON.stringify(saveFromServer(body.value as ReturnType<typeof saveUploadBody>)));
-  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "invalid" } };
+  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "unreadable", message: parsed.message } };
 }
 
 // 누구나 볼 수 있는 공개 커리어 세이브. 은퇴한 커리어라면 소유자 인증 없이 가져올 수 있다
@@ -404,7 +419,7 @@ export async function publicCareerSave(client: ServerClient, careerId: number): 
   const body = await serverRequest(client, `${API_PREFIX}/careers/${careerId}/save`, { schema: saveBodySchema });
   if (!body.ok) return body;
   const parsed = parseSave(JSON.stringify(saveFromServer(body.value as ReturnType<typeof saveUploadBody>)));
-  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "invalid" } };
+  return parsed.ok ? { ok: true, value: parsed.save } : { ok: false, error: { kind: "unreadable", message: parsed.message } };
 }
 
 // ── 전체 랭킹 ──
@@ -502,6 +517,8 @@ export function serverErrorMessage(error: ServerError): string {
       return "서버가 너무 오래 답하지 않아요. 잠시 뒤에 다시 해 주세요.";
     case "invalid":
       return "서버 응답 형식이 예상과 달라요. 프론트와 백엔드 버전이 맞는지 확인해 주세요.";
+    case "unreadable":
+      return error.message;
     case "other_career":
       return `서버의 이전 커리어(${error.careerId}번)를 은퇴 처리하지 못했어요. 잠시 뒤에 다시 올려 주세요.`;
     case "http":

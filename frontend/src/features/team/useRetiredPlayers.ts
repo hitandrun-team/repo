@@ -22,18 +22,17 @@ export function useRetiredPlayers(client: ServerClient): { load: RetiredLoad; re
 
   useEffect(() => {
     let alive = true;
-    // effect 실행 시점의 최신 client에서 snapshot — accessToken과 refresh는 deps에서 제외:
-    // refresh 함수 참조 변경이 effect 재실행을 유발하면 token rotation 직후 중복 요청 발생
-    const { accessToken, fetch, refresh } = clientRef.current;
-    const target: ServerClient = { baseUrl, accessToken, fetch, refresh };
     (async () => {
-      const list = await retiredCareers(target);
+      // clientRef.current를 직접 써서 token rotation 후에도 최신 토큰으로 요청한다.
+      // 목록 조회(retiredCareers)에서 refresh가 발생하면 refreshableClient.accessToken이
+      // 뮤테이션되므로, 이후 선수별 세이브 조회는 별도 refresh 없이 새 토큰으로 보낸다.
+      const list = await retiredCareers(clientRef.current);
       if (!alive) return;
       if (!list.ok) {
         setLoad({ status: "error", message: serverErrorMessage(list.error), authRequired: list.error.kind === "http" && list.error.status === 401 });
         return;
       }
-      const saves = await Promise.all(list.value.map((row) => retiredCareerSave(target, row.id)));
+      const saves = await Promise.all(list.value.map((row) => retiredCareerSave(clientRef.current, row.id)));
       if (!alive) return;
       const players = list.value.map((row, index) => {
         const save = saves[index];
