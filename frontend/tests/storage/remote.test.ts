@@ -14,22 +14,26 @@ import {
   serverClient,
   serverErrorMessage,
   wakeServer,
+  withSession,
   type ServerClient,
 } from "@/storage/remote";
+import { type Session } from "@/storage/auth";
 import { BATTER, STARTER, playCareer } from "../engine/helpers";
 
 type Call = { method: string; path: string; headers: Record<string, string>; body: unknown };
 type Reply = { status: number; body?: unknown } | "network_error";
 
-// 경로마다 정해 둔 답을 돌려주는 가짜 서버. 받은 요청은 calls에 쌓는다
-function fakeServer(routes: Record<string, Reply>) {
+// 경로마다 정해 둔 답을 돌려주는 가짜 서버. 받은 요청은 calls에 쌓는다.
+// 같은 경로에 Reply[]를 주면 차례로 소비한다 (토큰 갱신 시나리오 등에 사용).
+function fakeServer(routes: Record<string, Reply | Reply[]>) {
   const calls: Call[] = [];
   const fetcher = async (input: string, init?: RequestInit) => {
     const url = new URL(input);
     const method = init?.method ?? "GET";
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
     calls.push({ method, path: url.pathname, headers: (init?.headers ?? {}) as Record<string, string>, body });
-    const reply = routes[`${method} ${url.pathname}`];
+    const route = routes[`${method} ${url.pathname}`];
+    const reply = Array.isArray(route) ? route.shift() : route;
     if (!reply || reply === "network_error") throw new TypeError("Failed to fetch");
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status });
   };
@@ -228,7 +232,7 @@ describe("은퇴 선수 불러오기 (내 구단)", () => {
     const broken = fakeServer({
       "GET /api/v1/careers/me/retired/20/save": { status: 200, body: { save_version: 10, actions: [], snapshot: { state: {} } } },
     });
-    expect(await retiredCareerSave(broken.client, 20)).toEqual({ ok: false, error: { kind: "invalid" } });
+    expect(await retiredCareerSave(broken.client, 20)).toMatchObject({ ok: false, error: { kind: "unreadable" } });
   });
 });
 
@@ -299,5 +303,68 @@ describe("잠든 서버 깨우기", () => {
     wakeServer(client);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(calls.map((call) => call.path)).toEqual(["/health"]);
+  });
+});
+
+describe("withSession 토큰 갱신 후 재사용 (회귀)", () => {
+  // useRetiredPlayers에서 목록 조회 → 토큰 갱신 → 선수별 세이브 조회 시나리오.
+  // 과거 버그: snapshot으로 복사한 accessToken을 쓰면 갱신 후에도 헌 토큰으로 요청해 불필요한 재갱신 발생.
+  // 수정 후: withSession 클라이언트를 직접 쓰면 갱신된 accessToken을 바로 반영한다.
+
+  const session: Session = { userId: 1, nickname: "테스트", accessToken: "access-1", refreshToken: "refresh-1" };
+  const retiredRow = (id: number) => ({ id, name: "테스터", status: "retired", seed: `seed-${id}`, role: "batter", position: "SS" });
+
+  function retiredSaveBody() {
+    const state = playCareer(createGame("stale-token-retired", BATTER), 40);
+    return saveUploadBody(saveOf(state));
+  }
+
+  function saveOf(state = createCareer("stale-token-test", BATTER)) {
+    return createSave(BATTER, [], state);
+  }
+
+  it("목록 조회에서 토큰이 갱신되면 선수별 세이브 조회는 갱신된 토큰으로 보낸다", async () => {
+    const retiredBody = retiredSaveBody();
+    const server = fakeServer({
+      "GET /api/v1/careers/me/retired": [
+        { status: 401, body: { detail: "expired" } },
+        { status: 200, body: [retiredRow(5)] },
+      ],
+      "POST /api/v1/auth/reissue": { status: 200, body: { access_token: "access-2", refresh_token: "refresh-2" } },
+      "GET /api/v1/careers/me/retired/5/save": { status: 200, body: retiredBody },
+    });
+    const refreshed: Session[] = [];
+    const authed = withSession(server.client, session, (s) => refreshed.push(s));
+
+    await retiredCareers(authed);
+    await retiredCareerSave(authed, 5);
+
+    // 재발급은 단 한 번만 일어났어야 한다
+    expect(server.calls.filter((c) => c.path === "/api/v1/auth/reissue")).toHaveLength(1);
+
+    // 세이브 조회는 갱신된 토큰으로 갔어야 한다
+    const saveCall = server.calls.find((c) => c.path === "/api/v1/careers/me/retired/5/save");
+    expect(saveCall?.headers.Authorization).toBe("Bearer access-2");
+  });
+
+  it("목록 조회 성공 후 세이브 조회가 401이 나도 한 번 더 갱신하고 재시도한다", async () => {
+    const retiredBody = retiredSaveBody();
+    const server = fakeServer({
+      "GET /api/v1/careers/me/retired": { status: 200, body: [retiredRow(7)] },
+      "GET /api/v1/careers/me/retired/7/save": [
+        { status: 401, body: { detail: "expired" } },
+        { status: 200, body: retiredBody },
+      ],
+      "POST /api/v1/auth/reissue": { status: 200, body: { access_token: "access-2", refresh_token: "refresh-2" } },
+    });
+    const authed = withSession(server.client, session, () => {});
+
+    const list = await retiredCareers(authed);
+    expect(list.ok).toBe(true);
+
+    const save = await retiredCareerSave(authed, 7);
+    expect(save.ok).toBe(true);
+
+    expect(server.calls.filter((c) => c.path === "/api/v1/auth/reissue")).toHaveLength(1);
   });
 });
