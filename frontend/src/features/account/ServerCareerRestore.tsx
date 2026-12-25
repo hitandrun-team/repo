@@ -54,13 +54,19 @@ export function ServerCareerRestore() {
   const [retryNonce, setRetryNonce] = useState(0);
   const [retrying, setRetrying] = useState(false);
 
-  // 세션이 null이 되면 (로그아웃·refresh token 무효화) 모달 상태와 시작 플래그를 초기화한다.
-  // 재로그인 시 effect가 다시 실행되도록 started.current도 되돌린다.
+  // 세션이 null이 되면 (로그아웃·refresh token 무효화) 모달 상태를 초기화한다.
+  // React "이전 렌더 값 추적" 패턴: 렌더 중 setState는 DOM 커밋 없이 즉시 재렌더를 일으키므로
+  // useEffect 내 동기 setState(= cascading render 경고)보다 안전하다.
+  const [prevUserId, setPrevUserId] = useState<number | undefined>(session?.userId);
+  if (prevUserId !== session?.userId) {
+    setPrevUserId(session?.userId);
+    if (!session) setSync({ kind: "idle" });
+  }
+
+  // started ref는 effect 안에서만 뮤테이션한다 (렌더 중 ref 쓰기 금지).
+  // setSync는 위 render-time 조정으로 처리했으므로 여기선 ref 리셋만 한다.
   useEffect(() => {
-    if (!session) {
-      setSync({ kind: "idle" });
-      started.current = false;
-    }
+    if (!session) started.current = false;
   }, [session]);
 
   useEffect(() => {
